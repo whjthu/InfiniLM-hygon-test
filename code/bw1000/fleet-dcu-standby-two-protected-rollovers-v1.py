@@ -216,19 +216,25 @@ def renew(policy, publication):
         record = control["spawn"](root, node, {"parent": parent, "pci": pci}, 10800, request)
         need(record["label"] == label and record["node"] == node, "launch record identity differs")
         reply = dict(request=request, finished_predecessor=retired, node=node, parent=parent,
-                     physical=checked, preserved_CPU_steps=after, submission=record, running_confirmed=False)
+                     physical=checked, preserved_CPU_steps=after, submission=record,
+                     synthetic=True, rc=0, running_confirmed=False)
         control["write"](root, "submission-receipt.json", reply)
         return reply
 
 
 def run(claim, publication):
-    need(claim["schema"] == "bw1000.training80.protected_rollovers.v1" and len(claim["nodes"]) == 2,
+    policies = claim["nodes"]
+    scope_sizes = {"bw1000.training80.protected_rollovers.v1": 2,
+                   "bw1000.training80.rejected_controller_recovery.v1": 15}
+    need(len(policies) == scope_sizes.get(claim["schema"])
+         and len({policy["predecessor"]["node"] for policy in policies}) == len(policies)
+         and len({policy["request"] for policy in policies}) == len(policies),
          "unexpected published scope")
     os.umask(0o077)
     os.environ.update(TZ="UTC", LC_ALL="C", SLURM_TIME_FORMAT="standard")
     read(PROBE, 65536, PINS[PROBE])
     results = {}
-    for policy in claim["nodes"]:
+    for policy in policies:
         node = policy["predecessor"]["node"]
         try:
             results[node] = renew(policy, publication)
