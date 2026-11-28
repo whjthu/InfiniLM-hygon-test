@@ -48,7 +48,7 @@ def validate(calendar):
                     or not HEX32.fullmatch(group) or not HEX64.fullmatch(history["original_receipt_SHA256"])
                     or name in seen_nodes or step in seen_steps or not re.fullmatch(r"f\d\dr\d+n\d\d", name)
                     or not re.fullmatch(parent + r"\.\d+", step) or entry["label"] != label
-                    or not 10500 <= entry["budget_seconds"] <= 10800
+                    or type(entry["budget_seconds"]) is not int or not 0 < entry["budget_seconds"] <= 10800
                     or type(entry["probable_end"]) is not int
                     or any(not HEX64.fullmatch(entry[n]) for n in ("expected_SHA256", "worker_SHA256"))):
                 raise ValueError("Invalid predecessor identity, budget or attribution")

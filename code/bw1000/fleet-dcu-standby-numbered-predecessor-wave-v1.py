@@ -30,16 +30,31 @@ def raw_file(path, maximum, expected=None):
     return raw
 
 
+def receipt_members(receipt, historical, entries):
+    require(receipt["request"] == historical["request"] and receipt["synthetic"] is True,
+            "Original standby receipt scope changed")
+    kind = historical.get("receipt_kind", "batch")
+    if kind == "direct":
+        require(historical["node_count"] == len(entries) == 1 and receipt["running_confirmed"] is True,
+                "Direct predecessor was not independently observed running")
+        member = receipt["submission"]
+        item = entries[0]
+        require((member["node"], member["parent"], member["label"], member["worker_seconds"]) ==
+                (item["node"], historical["parent"], item["label"], item["budget_seconds"]),
+                "Direct predecessor assignment changed")
+        return
+    require(kind == "batch", "Unknown predecessor receipt format")
+    receipt_nodes = {x["node"] for x in receipt["submit_records"]}
+    require(len(receipt_nodes) == historical["node_count"] and {x["node"] for x in entries} <= receipt_nodes,
+            "Predecessors are outside the original assignment")
+
+
 def confirm_predecessors(batch, historical, query):
     parent = batch["parent"]
     entries = batch["predecessors"]
     root = ROOT / ("training80-dcu-standby-" + historical["request"])
     receipt = json.loads(raw_file(root / "submission-receipt.json", 64 << 10, historical["original_receipt_SHA256"]))
-    require(receipt["request"] == historical["request"] and receipt["synthetic"] is True,
-            "Original standby receipt scope changed")
-    receipt_nodes = {x["node"] for x in receipt["submit_records"]}
-    require(len(receipt_nodes) == historical["node_count"] and {x["node"] for x in entries} <= receipt_nodes,
-            "Predecessors are outside the original assignment")
+    receipt_members(receipt, historical, entries)
     ids = set(x["step"] for x in entries)
     account = {}
     for line in query("sacct", "-nP", "-j", ",".join(sorted(ids)), "-o",
