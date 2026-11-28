@@ -1,6 +1,7 @@
 """Stage the frozen InternVL CP25 holdout in bounded, acknowledged parts."""
 
 import argparse
+from base64 import b64decode
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path, PurePosixPath
@@ -13,7 +14,8 @@ from run_hygon_bound_payload import digest, document, send
 
 
 LABEL = original.STAGE_LABEL.removesuffix("-v1") + "-chunked-v2"
-CPU_LABEL = original.CPU_LABEL.removesuffix("-v1") + "-chunked-v2"
+CPU_LABEL = original.CPU_LABEL.removesuffix("-v1") + "-chunked-closure-v3"
+CPU_DEPENDENCY = "internvl_gqa_miopen_home.py"
 ROOT = PurePosixPath("/public/home/aclsylqidf/hygon-inference-refactor-20261014/results")
 BLOCK = 2 << 20
 NAMESPACE = LABEL + "-parts"
@@ -138,12 +140,18 @@ def run_call(ssh, mode, plan_sha, publication, data=b"", index=None):
     return response
 
 
-def cpu_probe(ssh, receipt, publication):
-    request = uuid4().hex
+def cpu_package(request, publication, upload_pin):
     original.STAGE_LABEL = LABEL
     original.CPU_LABEL = CPU_LABEL
     original.CPU_REQUEST = request
-    program, data = original.cpu_package(publication, receipt["receipt_SHA256"])
+    if CPU_DEPENDENCY not in original.cpu.MEMBERS:
+        original.cpu.MEMBERS += (CPU_DEPENDENCY,)
+    return original.cpu_package(publication, upload_pin)
+
+
+def cpu_probe(ssh, receipt, publication):
+    request = uuid4().hex
+    program, data = cpu_package(request, publication, receipt["receipt_SHA256"])
     result_path = LOCAL / f"internvl-cp25-val96-chunked-cpu-{request}"
     result = send(ssh, request=request, program=program, data=data,
                   send_token=result_path.with_name(result_path.name + "-send.json"), outcome_seconds=224)
@@ -158,7 +166,7 @@ def cpu_probe(ssh, receipt, publication):
 
 def verify_sources(publication):
     original.verify_publication(publication)
-    for path in (Path(__file__), Path(transfer.__file__)):
+    for path in (Path(__file__), Path(transfer.__file__), original.cpu.SOURCE / CPU_DEPENDENCY):
         path = path.resolve()
         relative = path.relative_to(original.REPO).as_posix()
         published = subprocess.check_output(
@@ -181,8 +189,14 @@ def main():
             raise ValueError("Remote staging directory must retain its POSIX representation")
         for mode in ("init", "part", "assemble", "status"):
             program(mode, "0" * 32, plan_sha, args.publication, 0)
+        _, data = cpu_package("0" * 32, args.publication, "0" * 64)
+        sources = json.loads(data)["files"]
+        helper = b64decode(sources[CPU_DEPENDENCY], validate=True)
+        if helper != (original.cpu.SOURCE / CPU_DEPENDENCY).read_text(encoding="utf-8").encode():
+            raise ValueError("Exact native CPU dependency is required")
         print(json.dumps(dict(parts=len(chunks), plan_SHA256=plan_sha, archive_SHA256=digest(packet),
-                              bytes=len(packet), gold_included=False, network=False), sort_keys=True))
+                              bytes=len(packet), gold_included=False, network=False,
+                              cpu_source_members=len(sources), cpu_helper_SHA256=digest(helper)), sort_keys=True))
         return
 
     verify_sources(args.publication)
