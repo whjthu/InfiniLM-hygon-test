@@ -134,7 +134,8 @@ def predecessor(policy, history):
     old = RESULTS / ("training80-dcu-standby-" + item["original_group"])
     target = old / node
     expected = json.loads(read(target / "expected.json", 16384, item["expected_SHA256"]))
-    terminal = json.loads(read(target / "terminal.json", 16384, policy["terminal_SHA256"]))
+    terminal_bytes = read(target / "terminal.json", 16384, policy["terminal_SHA256"])
+    terminal = json.loads(terminal_bytes)
     worker = json.loads(read(target / "worker.json", 16384, item["worker_SHA256"]))
     need((expected["parent"], expected["node"], expected["label"], expected["seconds"],
           expected["request"]) == (parent, node, item["label"], item["budget_seconds"], item["original_group"])
@@ -152,7 +153,7 @@ def predecessor(policy, history):
     pci = expected["pci"]
     need(len(pci) == len(set(pci)) == 8 and all(PCI.fullmatch(v) for v in pci),
          "predecessor PCI identity missing")
-    return rows[0], pci
+    return rows[0], pci, sha256(terminal_bytes).hexdigest()
 
 
 def probe(parent, node, pci, token, since):
@@ -199,7 +200,7 @@ def renew(policy, publication):
         need(not any(os.environ.get(key) for key in ("SLURM_OVERLAP", "SRUN_OVERLAP")),
              "inherited Slurm overlap")
         past = accounting(parent, since)
-        original, pci = predecessor(policy, past)
+        original, pci, predecessor_terminal_sha = predecessor(policy, past)
         need(not os.path.lexists(root) and not any(row[1] in (label, "training80-admit-" + token)
                                                  for row in past), "existing exact namespace")
         before = scheduler_gate(parent, node, policy)
@@ -212,7 +213,8 @@ def renew(policy, publication):
         root.mkdir(mode=0o700)
         control["write"](root, "intent.json", dict(request=request, publication=publication,
             parent=parent, node=node, nodes=[node], synthetic=True, replay_allowed=False,
-            predecessor=retired, predecessor_accounting=original, fresh_physical=checked,
+            predecessor=retired, predecessor_accounting=original,
+            predecessor_terminal_SHA256=predecessor_terminal_sha, fresh_physical=checked,
             preserved_before=before, preserved_after=after))
         with (root / "worker.py").open("xb") as stream:
             stream.write(worker)
@@ -250,3 +252,42 @@ def run(claim, publication):
                                  message=str(error) if type(error) is ValueError else None,
                                  error_SHA256=sha256(str(error).encode()).hexdigest())
     return results
+
+
+def scheduled(claim, publication, window):
+    need(claim["schema"] == "bw1000.training80.scheduled_direct_rollovers.v1"
+         and len(claim["nodes"]) == 16
+         and len({item["request"] for item in claim["nodes"]}) == 16
+         and len({item["predecessor"]["node"] for item in claim["nodes"]}) == 16,
+         "unexpected scheduled direct scope")
+    ordinals = claim["windows"][window]
+    need(ordinals and all(type(i) is int and 0 <= i < 16 for i in ordinals)
+         and len(ordinals) == len(set(ordinals)), "unexpected scheduled direct window")
+    os.umask(0o077)
+    os.environ.update(TZ="UTC", LC_ALL="C", SLURM_TIME_FORMAT="standard")
+    read(PROBE, 65536, PINS[PROBE])
+    result = {}
+    for ordinal in ordinals:
+        policy = claim["nodes"][ordinal]
+        old = policy["predecessor"]
+        earliest = old["probable_end"] + 4
+        node = old["node"]
+        if earliest > time.time() + 160:
+            result[node] = {"error": "outside one finite dispatch", "GPU_submit_attempted": False}
+            continue
+        time.sleep(max(0, earliest - time.time()))
+        stop_waiting = time.monotonic() + 22
+        try:
+            while True:
+                rows = accounting(old["parent"], "2026-11-28T00:00:00")
+                seen = [row for row in rows if row[0] == old["step"]]
+                if len(seen) == 1 and seen[0][2] not in ("PENDING", "RUNNING", "COMPLETING"):
+                    break
+                need(time.monotonic() < stop_waiting, "predecessor terminal still pending")
+                time.sleep(.8)
+            result[node] = renew(policy, publication)
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+            result[node] = dict(request=policy["request"], error=type(error).__name__,
+                                message=str(error) if type(error) is ValueError else None,
+                                error_SHA256=sha256(str(error).encode()).hexdigest())
+    return result
