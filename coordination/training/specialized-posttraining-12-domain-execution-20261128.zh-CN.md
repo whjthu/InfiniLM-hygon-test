@@ -156,3 +156,6 @@ InternVL 接续作业 `1103606.4783` 在第 4 步开始前因生产跳批函数�
 - **SF3D 两条 CC0 样本进入权重门。** 目标端原 A100 权重目的目录仍缺两个固定文件。公开官方仓库有访问门槛。保留两条已读输入，等有权使用的精确底座到位后立刻提取特征，再启动 36 张量材质头的首轮更新。 [目标目录核验](../../results/bw1000/2026-11-28/specialized-sf3d-original-weight-destination-metadata-recheck.json)
 
 - **SDXL 新六图的对照评分已归档。** `1194900.2823` 零卡评分 6/6，无缺失。三资产家族等权 CLIP ViT-B/32 余弦，四行 CP25 比基座高 0.03243，比两行 CP25 低 0.00576。保留两行 CP25 作为主观盲评的优先候选，保留四行检查点及恢复证据。盲评、独立扩大样本和正式 FID 待验。 [原评分及独立复算](../../results/bw1000/2026-11-28/specialized-sdxl-2823-six-new-images-three-arm-clip-diagnostic.json)
+
+- **HY-Motion B9 完成真实几何对照。** 128 帧的 Wooden22 关节名、父链和独立 FK 相符。目标骨盆前向留出角误差 3.471° RMS，原 BVH 直接前向投影没有有效帧。B9 仍属开发集，下一条训练候选单独核 Female1 B10，不沿用 B9 拟合量。 [实测回执](../../results/bw1000/2026-11-28/specialized-hymotion-b9-128-frame-wooden-heading-development-boundary.json)
+- **Gemma CP20 已在目标端全文复验。** 14 个原文件、共 358,258,232 字节逐件 SHA256 一致。诊断继续使用原只读检查点，正在准备专用启动入口。 [全文复验](../../results/bw1000/2026-11-28/specialized-gemma-851-cp20-fourteen-complete-sha256-reconciled.json)
