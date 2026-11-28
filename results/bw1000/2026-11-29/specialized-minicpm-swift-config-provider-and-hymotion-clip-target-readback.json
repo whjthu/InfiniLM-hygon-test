@@ -1,0 +1,271 @@
+{
+  "schema": "bw1000.domain.hymotion_text_and_minicpm_config_provider_original.v1",
+  "minicpm": {
+    "original_step": "1103606.5609",
+    "activation_original_request": "12811410030d433f97c324c3389d38af",
+    "static_probe_SHA256": "4b85a5e790078f9b78af2cf3a035c954911d0532684a4f83d0ef9cbf80d8f1d4",
+    "tuner_projection_request": "8b1d4f197bb044a29c49dc8959f25b8d",
+    "tuner_projection": {
+      "SHA256": "eaccb40ba11e132d647022d940ab6f396a36ac3227640be536fb0510a9e89fe8",
+      "actual_runtime_class_verified": false,
+      "bytes": 18778,
+      "call_sites": [
+        {
+          "callee": "LoRAConfig",
+          "has_expanded_kwargs": true,
+          "line": 166,
+          "node_SHA256": "e560c73e9b2aed7ef56ed41d91184360de65a40cb444fe45ed3843e9ed299a49",
+          "positional_symbols": [],
+          "semantics_keys": []
+        },
+        {
+          "callee": "LoraConfig",
+          "has_expanded_kwargs": true,
+          "line": 178,
+          "node_SHA256": "139a412eaa94940f3c3317c1c4ec91afc85a7f1a54945c8a328acf46df5ad609",
+          "positional_symbols": [],
+          "semantics_keys": [
+            "task_type"
+          ]
+        },
+        {
+          "callee": "lora_ga.entrypoint.get_lora_ga_model",
+          "has_expanded_kwargs": false,
+          "line": 189,
+          "node_SHA256": "d81908a3fe594907857916562415e60309054a77b816615d3c6e4f04148cc4ab",
+          "positional_symbols": [],
+          "semantics_keys": []
+        },
+        {
+          "callee": "UnslothModel.get_peft_model",
+          "has_expanded_kwargs": true,
+          "line": 212,
+          "node_SHA256": "6fd88a122b2080b935691b23fb91718cc17bc2d4c89dca95741df9a774d016b1",
+          "positional_symbols": [
+            "model"
+          ],
+          "semantics_keys": []
+        },
+        {
+          "callee": "AdaLoraConfig",
+          "has_expanded_kwargs": true,
+          "line": 228,
+          "node_SHA256": "5131dfd4301a56b6d1cc122d9f6e1f07fd8b06582def3c942941b453cbd37b78",
+          "positional_symbols": [],
+          "semantics_keys": [
+            "task_type"
+          ]
+        }
+      ],
+      "imports": [
+        {
+          "bound_as": "AdaLoraConfig",
+          "line": 147,
+          "module": "swift.tuners",
+          "name": "AdaLoraConfig"
+        },
+        {
+          "bound_as": "LongLoRAModelType",
+          "line": 147,
+          "module": "swift.tuners",
+          "name": "LongLoRAModelType"
+        },
+        {
+          "bound_as": "LoraConfig",
+          "line": 147,
+          "module": "swift.tuners",
+          "name": "LoraConfig"
+        },
+        {
+          "bound_as": "LoRAConfig",
+          "line": 147,
+          "module": "swift.tuners",
+          "name": "LoRAConfig"
+        }
+      ]
+    },
+    "provider_projection_request": "7aa13326db424581b04e2f73ddb426f6",
+    "provider_projection": {
+      "swift/pipelines/train/tuner.py": {
+        "SHA256": "eaccb40ba11e132d647022d940ab6f396a36ac3227640be536fb0510a9e89fe8",
+        "bytes": 18778,
+        "classes": [],
+        "peft_exact_branch": [
+          [
+            147,
+            "from swift.tuners import (AdaLoraConfig, AdapterConfig, BOFTConfig, LLaMAProConfig, LongLoRAModelType, LoraConfig,"
+          ],
+          [
+            148,
+            "LoRAConfig, ReftConfig, Swift, VeraConfig)"
+          ],
+          [
+            152,
+            "lora_kwargs = {"
+          ],
+          [
+            162,
+            "'init_lora_weights': args.init_weights,"
+          ],
+          [
+            164,
+            "if args.tuner_type in ('lora', 'longlora'):"
+          ],
+          [
+            166,
+            "lora_config = LoRAConfig(lora_dtype=args.lora_dtype, **lora_kwargs)"
+          ],
+          [
+            167,
+            "model = Swift.prepare_model(model, lora_config)"
+          ],
+          [
+            169,
+            "elif args.tuner_backend == 'peft':"
+          ],
+          [
+            177,
+            "lora_kwargs['target_parameters'] = args.target_parameters"
+          ],
+          [
+            178,
+            "lora_config = LoraConfig(task_type=task_type, lora_dtype=args.lora_dtype, **lora_kwargs)"
+          ]
+        ]
+      },
+      "swift/tuners/__init__.py": {
+        "SHA256": "cbcdb4dbcb03651b2bd828a668e9abaf7c55ae3f10f8db9aff4bac6f083fc7b4",
+        "bytes": 2880,
+        "classes": [],
+        "import_and_exports": [
+          {
+            "line": 11,
+            "value": "from .lora import LoRA, LoRAConfig"
+          },
+          {
+            "line": 14,
+            "value": "from .peft import AdaLoraConfig, BOFTConfig, LoftQConfig, LoHaConfig, LoKrConfig, LoraConfig, OFTConfig, PeftConfig, PeftModel, PeftModelForCausalLM, PeftModelForSeq2SeqLM, PeftModelForSequenceClassification, PeftModelForTokenClassification, PrefixTuningConfig, PromptEncoderConfig, PromptLearningConfig, PromptTuningConfig, VeraConfig, get_peft_config, get_peft_model, get_peft_model_state_dict"
+          }
+        ],
+        "reexport_lines": [
+          [
+            10,
+            "from .longlora.longlora import LongLoRA, LongLoRAConfig, LongLoRAModelType"
+          ],
+          [
+            11,
+            "from .lora import LoRA, LoRAConfig"
+          ],
+          [
+            14,
+            "from .peft import (AdaLoraConfig, BOFTConfig, LoftQConfig, LoHaConfig, LoKrConfig, LoraConfig, OFTConfig,"
+          ],
+          [
+            29,
+            "'lora': ['LoRA', 'LoRAConfig'],"
+          ],
+          [
+            30,
+            "'longlora.longlora': ['LongLoRAModelType', 'LongLoRAConfig', 'LongLoRA'],"
+          ],
+          [
+            38,
+            "'AdaLoraConfig', 'LoftQConfig', 'LoHaConfig', 'LoKrConfig', 'LoraConfig', 'VeraConfig', 'BOFTConfig',"
+          ]
+        ]
+      },
+      "swift/tuners/peft.py": {
+        "SHA256": "d6436ad1c76ab390bcd5992633d73fea5849887c49c42f50bdce1e2f0ec82598",
+        "bytes": 17707,
+        "classes": [
+          {
+            "annotated_fields": [
+              "lora_dtype",
+              "lorap_lr_ratio",
+              "lorap_emb_lr"
+            ],
+            "bases": [
+              "peft.LoraConfig"
+            ],
+            "line": 41,
+            "name": "LoraConfig"
+          }
+        ],
+        "import_and_exports": [],
+        "reexport_lines": [
+          [
+            12,
+            "from peft import (AdaLoraConfig, BOFTConfig, BOFTModel, LoftQConfig, LoHaConfig, LoKrConfig, LoraModel, OFTConfig,"
+          ],
+          [
+            41,
+            "class LoraConfig(peft.LoraConfig):"
+          ],
+          [
+            49,
+            "def to_peft_config(self) -> peft.LoraConfig:"
+          ],
+          [
+            54,
+            "return peft.LoraConfig(**_dict)"
+          ],
+          [
+            71,
+            "self = super(LoraConfig, cls).from_pretrained(pretrained_model_name_or_path, subfolder, **kwargs)"
+          ],
+          [
+            73,
+            "if type(self) == peft.LoraConfig:"
+          ],
+          [
+            74,
+            "self = LoraConfig(**self.to_dict())"
+          ],
+          [
+            149,
+            "LoraConfig) or self.peft_config[self.active_adapter].lorap_lr_ratio is None:"
+          ],
+          [
+            345,
+            "def __new_init__(self, model: torch.nn.Module, config: Dict[str, LoraConfig], *args, **kwargs):"
+          ],
+          [
+            371,
+            "PeftConfigMixin.from_pretrained = LoraConfig.from_pretrained"
+          ],
+          [
+            427,
+            "LoraConfig = wrap_module(LoraConfig)"
+          ],
+          [
+            428,
+            "AdaLoraConfig = wrap_module(AdaLoraConfig)"
+          ]
+        ]
+      }
+    },
+    "conclusion": "The deployed PEFT branch imports Swift's LoraConfig re-export. Its source class subclasses peft.LoraConfig, includes Swift-specific fields, and is wrapped near the end of the module. The captured runtime observation only retained type equality against the base class, so runtime configuration fields and identity still require positive observation before updating the diagnostic."
+  },
+  "hymotion": {
+    "post_geometry_read_request": "8b1d4f197bb044a29c49dc8959f25b8d",
+    "previous_CLIP_preflight": "82246ff7cfc24b11a159fe58aadee0b2",
+    "observed": {
+      "checkpoint_bytes_read": 0,
+      "exact_namespace": false,
+      "expected_regular_member_bytes": {
+        "assembly.json": null,
+        "config.json": null,
+        "merges.txt": null,
+        "model.safetensors": null,
+        "receipt.json": null,
+        "special_tokens_map.json": null,
+        "tokenizer.json": null,
+        "tokenizer_config.json": null,
+        "vocab.json": null
+      }
+    },
+    "conclusion": "At the named candidate destination there was no observed CLIP derivative. This is a bounded observation of a single exact destination, with no conclusion about other roots or the prior request's execution. The official text-prefix receipt and current target mount are separate prerequisites."
+  },
+  "training_updates": 0,
+  "domain_models_delivered": 0
+}
