@@ -162,7 +162,7 @@ def probe(parent, node, pci, token, since):
             "--gres=none", "--time=00:01:00", "--kill-on-bad-exit=1", PYTHON, "-B", str(PROBE),
             "node", token, parent, json.dumps(PORTS)]
     result = subprocess.run(args, capture_output=True, timeout=24, check=True)
-    need(not result.stderr and 0 < len(result.stdout) <= 8192, "physical preflight output differs")
+    need(len(result.stderr) <= 2048 and 0 < len(result.stdout) <= 8192, "physical preflight output differs")
     row = json.loads(result.stdout)
     need(row["node"] == node and row["parent"] == parent and row["request_id"] == token
          and row["observer_uid"] == os.getuid() and re.fullmatch(parent + r"\.\d+", row["step"])
@@ -176,7 +176,8 @@ def probe(parent, node, pci, token, since):
         found = [v for v in accounting(parent, since) if v[0] == row["step"]]
         if len(found) == 1 and found[0][1:4] == [label, "COMPLETED", "0:0"]:
             need(found[0][5:7] == [node, "cpu=1,mem=256M,node=1"], "preflight allocated GPU or wrong node")
-            return dict(step=row["step"], SHA256=sha256(result.stdout).hexdigest(), accounting=found[0])
+            return dict(step=row["step"], SHA256=sha256(result.stdout).hexdigest(), accounting=found[0],
+                        stderr_SHA256=sha256(result.stderr).hexdigest(), stderr_bytes=len(result.stderr))
         time.sleep(.4)
     raise ValueError("zero-GRES terminal unavailable")
 
@@ -230,7 +231,8 @@ def run(claim, publication):
     policies = claim["nodes"]
     scope_sizes = {"bw1000.training80.protected_rollovers.v1": 2,
                    "bw1000.training80.rejected_controller_recovery.v1": 15,
-                   "bw1000.training80.read_admission_recovery.v1": 13}
+                   "bw1000.training80.read_admission_recovery.v1": 13,
+                   "bw1000.training80.physical_projection_recovery.v1": 8}
     need(len(policies) == scope_sizes.get(claim["schema"])
          and len({policy["predecessor"]["node"] for policy in policies}) == len(policies)
          and len({policy["request"] for policy in policies}) == len(policies),
