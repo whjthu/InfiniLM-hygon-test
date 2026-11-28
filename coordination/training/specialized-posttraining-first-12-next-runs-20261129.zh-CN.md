@@ -2,6 +2,13 @@
 
 先为每个底座交一份具备独立盲测改善、实际训练更新和新进程复载证据的产物。已有检查点直接进入适用的评测或恢复工序。新的领域方向统一走原生训练框架注册入口，继续使用各模型既有模板、训练范围与冻结层。17 项平台适配、A100 正式验收与领域模型交付保留各自分母。 [统一框架用例表](training-case-acceptance-matrix-v1.zh-CN.md) · [50 项路线](specialized-posttraining-50-v1.zh-CN.md)
 
+## 11 月 29 日新证据与优先顺序
+
+1. **先兑现 Gemma、SDXL、InternVL 的已有检查点。** Gemma 的地震图表盲测由 40/96 提升到 52/96，优先完成恢复和通用能力保持。SDXL 先完成未见商品家族的盲评。InternVL 的 192 个预测槽已经封存，等待本轮冻结答案的跨环境评分授权。
+2. **HY-Motion 推进到实际训练缓存。** 集群零卡步骤 1103606.5619 已完成 384 帧 × 201 维原生几何复验。三组关键点最大差均为 2.39×10⁻⁷ 米以内，归一化最大差均为 1.44×10⁻⁶ 以内。接着核对原生文本条件、实际缓存键和 128 帧 mask，随后以一个真实更新核验第一条训练输入。 [目标原生几何复验](../../results/bw1000/2026-11-29/specialized-hymotion-5619-wooden-native-384-frames-and-post.json)
+3. **MiniCPM 先核配置类与历史优化器顺序。** 封存的实际入口调用已返回 372 个可训练 LoRA 张量，其他可训练张量为零。诊断停在 PEFT 配置类的精确身份检查。核实配置类及有效字段，再依据实际名称与原 AdamW 参数顺序验证 CP2→CP3。 [原生适配器独立核对](../../results/bw1000/2026-11-29/specialized-minicpm-5609-original-one-constructor-372-trainables.json)
+4. **并行补齐四路商品资产和其余底座。** 对已核许可的网格先按商品家族冻结划分，再制备 SDXL、HunyuanVideo、TRELLIS.2 和 SF3D 的专用输入。Qwen 继续收敛 OCR 首步，LLaVA 查生成终止，Z-Image 推进已封存样本的双盲评，VGGT 保留已复载的相机头并推进位姿留出。 [Poly Haven 资产许可](https://polyhaven.com/license)
+
 | 底座 | 首交付方向及训练方式 | 接下来要拿到的实际证据 |
 | --- | --- | --- |
 | **Gemma-3-4B-IT** | USGS 地震图表读数与单位。保留现有 512 序列语言 LoRA CP25。新数据按地震事件 ID 分组，覆盖深度、数值变化和混合单位。 | 原 96 题答对 52，底座 40，配对提升 12.5 个百分点，95% 区间 [3.125, 20.833]。现有适配器两件已按完整字节重新核验。完成 CP20→21 恢复定位、TextVQA 和 COCO CIDEr 保持性。 [评分、复载与恢复差异](../../results/bw1000/2026-11-27/specialized-gemma-usgs-cp25-release-audit.json) · [USGS 官方目录](https://earthquake.usgs.gov/fdsnws/event/1/) |
