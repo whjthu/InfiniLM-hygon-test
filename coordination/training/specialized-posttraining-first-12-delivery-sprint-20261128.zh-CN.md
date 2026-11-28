@@ -39,3 +39,12 @@ VGGT 的补充训练先验证 TartanAir V2 官方示例中的 `ArchVizTinyHouseD
 2. **准备五项真实训练储备。** Qwen 街景 OCR、SDXL 商品棚拍、SF3D 材质头、HY-Motion 转向动作、TRELLIS.2 形状流各保留一个工单。数据、模型权重、启动命令、机器放置与有效更新计划均有回执后才进入可直接提交计数。训练位置开出后，仅替换所需的保底作业。已训模型的复载、评分与制备工作单独记录。
 3. **一套框架贯穿全部底座。** 使用既有原生后端、冻结模板及优化器；新数据经统一清单绑定底座 SHA、许可证、数据集 SHA、划分组、训练命令、失败计数、检查点和评分器版本。复用商品资产家族划分，分别生成图像、视频、几何和材质的原生输入。升级到偏好优化或 RL 前，先完成同预算 SFT 对照。
 4. **达到领域交付才计数。** 冻结主要指标、实际提升门槛、盲集和求解失败口径，再执行原底座与候选对照。公开原生可加载产物、训练和恢复证据、载入命令及独立配对指标。保留原 17 项平台验收和 A100 吞吐、留出集效果的独立分母。
+
+## 11 月 29 日零点后的执行顺序
+
+1. **Gemma 优先兑现地震图表候选。** 独立 96 题中，候选 52 题、底座 40 题。八卡步骤 5349 的缓存目录只读，未完成更新。修正版 5358 在同镜像、同 Swift 入口读回并核验全部 800 行，实际缓存创建发生在请求私有目录。下一条工作是把这项修复绑定到新的八卡 owner 和 keeper，完成从 CP20 到第 21 步，并补通用能力保持性。 [终态与缓存实证](../../results/bw1000/2026-11-29/specialized-gemma-5358-native-cache-pass-minicpm-5356-mask-boundary-and-sf3d-package.json)
+2. **SDXL、InternVL、LLaVA、Z-Image、HunyuanVideo 和 VGGT 优先使用已有检查点。** SDXL 先评已封存商品棚拍盲样，选择独立商品家族的人工结果与 CLIP 同方向者。InternVL 用 GQA 关系题、LLaVA 用 CLEVR 并接真实图、Z-Image 用科学插图盲评、HunyuanVideo 用未见商品转台、VGGT 用独立 TUM 录制序列。各用相同输入比较原底座与候选，并保留所有失败。
+3. **MiniCPM 保留包装规格方向。** 八 rank 零卡在原 800 行上恢复出下一步 32 个数据槽，历史 64 个输入长度全部对齐，监督 token 数每条仍相差 4 个。先定位模板、collator 与模型入参之间的标签掩码差异，再承接 CP2 的真实更新。 [训练数据与掩码证据](../../results/bw1000/2026-11-29/specialized-gemma-5358-native-cache-pass-minicpm-5356-mask-boundary-and-sf3d-package.json)
+4. **Qwen、SF3D、HY-Motion、TRELLIS.2 并行准备首步。** Qwen 街景 OCR 使用已核 41 条训练输入，按原始图片合并去重。SF3D 用 CC0 工具柜和漆木凳，原 36 张量的首步入口和本机双样本验证已完成，目标端仍缺指定底座权重。HY-Motion 优先闭合 Female1 B10 跨源标定；TRELLIS.2 先确认一个完整网格的官方 O-Voxel 与条件编码可读。四项都以正学习率下的真实参数变化和可读回检查点作为下一完成条件。 [Poly Haven 资产许可](https://polyhaven.com/license) · [TRELLIS.2 官方制备](https://github.com/microsoft/TRELLIS.2/blob/main/data_toolkit/README.md)
+
+本轮领域交付仍为 **0/12 底座、0/50 模型**。每项必须交实际更新、独立留出效果和新进程加载。跨过原基础训练、恢复和 A100 口径的进度仍按各自的验收记录记账。
