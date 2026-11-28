@@ -45,9 +45,13 @@ def read(path, limit, expected=None):
 
 
 def query(*argv):
-    result = subprocess.run(argv, capture_output=True, timeout=9, check=True)
-    need(not result.stderr and len(result.stdout) <= 2 << 20, "Slurm query is incomplete")
-    return result.stdout.decode().splitlines()
+    for delay in (0, .35, .75, 1.25):
+        if delay:
+            time.sleep(delay)
+        result = subprocess.run(argv, capture_output=True, timeout=9, check=True)
+        if not result.stderr and len(result.stdout) <= 2 << 20:
+            return result.stdout.decode().splitlines()
+    raise ValueError(f"Slurm query is incomplete: {argv[0]} stderr SHA256 {sha256(result.stderr).hexdigest()}")
 
 
 def fields(line):
@@ -225,7 +229,8 @@ def renew(policy, publication):
 def run(claim, publication):
     policies = claim["nodes"]
     scope_sizes = {"bw1000.training80.protected_rollovers.v1": 2,
-                   "bw1000.training80.rejected_controller_recovery.v1": 15}
+                   "bw1000.training80.rejected_controller_recovery.v1": 15,
+                   "bw1000.training80.read_admission_recovery.v1": 13}
     need(len(policies) == scope_sizes.get(claim["schema"])
          and len({policy["predecessor"]["node"] for policy in policies}) == len(policies)
          and len({policy["request"] for policy in policies}) == len(policies),
