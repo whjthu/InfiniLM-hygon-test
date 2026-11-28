@@ -20,10 +20,13 @@ NAMESPACE = LABEL + "-parts"
 LOCAL = original.LOCAL
 
 INIT = r"""
-assert not any(os.path.lexists(path) for path in (original, final, dest))
+if any(os.path.lexists(path) for path in (original, final, dest)):
+    raise ValueError('EXISTING_SOURCE_OR_DESTINATION')
 plan = sys.stdin.buffer.read(16385)
-assert 0 < len(plan) <= 16384 and pin(plan) == PLAN_PIN
-assert json.loads(plan)['archive_SHA256'] == PACKET_SHA
+if not (0 < len(plan) <= 16384 and pin(plan) == PLAN_PIN):
+    raise ValueError('FROZEN_PART_PLAN_EXTENT_OR_SHA')
+if json.loads(plan)['archive_SHA256'] != PACKET_SHA:
+    raise ValueError('FROZEN_ARCHIVE_SHA')
 os.umask(0o077)
 dest.mkdir(mode=0o700)
 save(dest/'plan.json', plan)
@@ -106,7 +109,18 @@ def program(mode, request, plan_sha, publication, index=None):
     template = {"init": INIT, "part": transfer.PART, "assemble": ASSEMBLE + original.upload.REMOTE,
                 "status": STATUS}[mode]
     source = transfer.BASE + "\noriginal=Path(ROOT)/ORIGINAL_LABEL\nfinal=Path(ROOT)/LABEL\n" + template
-    return original.bindings(values, source)
+    # Keep a typed terminal reply even if an operation fails before it can write its receipt.
+    # The operation-specific source retains its own exception and namespace policy.
+    wrapped = "try:\n" + "\n".join("    " + line if line else line for line in source.splitlines()) + r"""
+except (OSError, ValueError, AssertionError, KeyError) as error:
+    import errno, traceback
+    guard = str(error) if type(error) is ValueError and str(error).isupper() else None
+    print(json.dumps(dict(request=REQUEST, rc=1, error_type=type(error).__name__, guard=guard,
+                          error_errno=errno.errorcode.get(getattr(error,'errno',None)),
+                          line=traceback.extract_tb(error.__traceback__)[-1].lineno,
+                          detail_SHA256=pin(str(error).encode())),sort_keys=True),flush=True)
+"""
+    return original.bindings(values, wrapped)
 
 
 def run_call(ssh, mode, plan_sha, publication, data=b"", index=None):
