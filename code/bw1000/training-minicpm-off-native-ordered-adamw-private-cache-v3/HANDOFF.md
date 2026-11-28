@@ -1,0 +1,7 @@
+# MiniCPM native two-update producer private cache v3
+
+V2 used the inherited Apptainer command and lacked the scratch and cache settings qualified in MiniCPM CP3 v5. This successor grafts the runtime layout. The original .5503 scratch test and .5514 exact 800-row private Arrow write remain separate. The fresh optimizer callback, input transform, checkpoint verifier, rates and optimizer witnesses stay in place.
+
+Render with python -B bundle.py --output NEW. Put the rendered source directory under code/bw1000 in a target checkout carrying the same pinned companions. Use the v2 stage and owner CLI with a new request, port and rendered manifest. The label is training-minicpm-off-order2-cache- plus the first 12 request characters. Stage creates owned 0700 private tmp and var-tmp directories. The owner requires both to be empty and uses the contained Apptainer runtime and two explicit binds. Framework, source and data view are bound read-only.
+
+The guest cache_route.py runs before Swift and verifies the expected source/guest aliases and mount identities, a cold cache, the exact 800-row view, and the qualified environment. Its native-cache-route.json establishes layout only. The worker refuses inherited recipe cache overrides. Swift still has to load the actual rows during the workflow. Placement, scheduler and resource ownership, independent accounting and reload, and actual GPU authority remain separate. This source did not run the container or submit a job.
