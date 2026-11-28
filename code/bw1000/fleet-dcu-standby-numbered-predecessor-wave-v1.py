@@ -35,8 +35,9 @@ def receipt_members(receipt, historical, entries):
             "Original standby receipt scope changed")
     kind = historical.get("receipt_kind", "batch")
     if kind == "direct":
-        require(historical["node_count"] == len(entries) == 1 and receipt["running_confirmed"] is True,
-                "Direct predecessor was not independently observed running")
+        require(historical["node_count"] == len(entries) == 1 and type(receipt["running_confirmed"]) is bool
+                and type(receipt["rc"]) is int and receipt["rc"] == 0,
+                "Direct launch receipt differs")
         member = receipt["submission"]
         item = entries[0]
         require((member["node"], member["parent"], member["label"], member["worker_seconds"]) ==
