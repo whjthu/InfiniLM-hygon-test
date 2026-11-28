@@ -1,0 +1,21 @@
+# Gemma USGS CP20 to update 21 keeper
+
+This HOST scheduler adapter consumes completed zero-card stage 1103606.5283 without replay. It uses original CP20 and the immutable staged worker. Only the historical accounting reference to 1194900.851 is superseded, by independently sealed actual 1103606.851, .852 and .853.
+
+Install SOURCE_FILES.json and its three exact members in a private directory visible from login and compute. Supply the actual installed original resume20to25 supervisor source as --base. The adapter checks the original manifest a0ae36f5c810ee4294fda03be4c0cc340a52b413ceb2534d455c4441f81d37db and loads the exact contract, controller, process/RSS, accounting and snapshot providers. The original v1 worker and stage sources stay in their already qualified paths.
+
+Run start on the login host under the authenticated one-shot ROOT carrier. Its private mode-0600 grant contains request beee3228972146a0a68d2fc4f23fcaa1, parent 1103606, node f13r1n12, label gemma-usgs72-resume21-beee32289721, keeper_manifest_SHA256, worker_manifest_SHA256, stage_SHA256, correction_SHA256, holder_release_SHA256, dispatch_request (distinct fresh 32-hex), issued_epoch, valid_until, root_GO true, ordinary_excluded true, single_gpu_attempt true and no_incumbent_signal true. Times are Unix seconds. Before and after pre, the grant must be at most 65 seconds old and cover the full 2400-second reserve. An existing authenticated carrier must bind its exact bytes and SHA, including actual external ordinary exclusion.
+
+The release file has holder_row, post_row, post_physical, holder_owner_SHA256, authenticated_original_holder true, independent_observer true and observation_request. Both rows contain nine UTC columns. The exact independently observed original holder must have eight DCUs, complete successfully and precede its zero-card post. The unmodified post_physical uses observation_request as request_id, phase post, correct numbered step, full boot/PCI/holder/FD evidence, same staged port known free, verified reaping and empty owned process list. The keeper requires fresh Slurm sightings of both rows.
+
+The shared lock at R/results/.training80-dcu-standby.lock remains locked through pre, GPU terminal and independent post. This may temporarily serialize unrelated standby changes. Unknown holder, active node, unclassified placement or duplicate phase labels prevent starting. The keeper sends no signals to an incumbent. The original outer process owner must allow 2400 seconds including the 1980-second native window and cleanup reserve.
+
+    /usr/local/python3.12/bin/python3 -I -S -B /approved/keeper/keeper.py start --base "$installed_original_supervisor" --manifest-sha "$keeper_manifest_sha" --grant "$approved_private_grant" --grant-sha "$grant_sha" --release "$independent_original_release"
+
+The keeper calls the original execute_step for 2CPU/8192MiB/0GRES pre, one 64CPU/224000MiB/8-DCU GPU and an independent 2CPU/8192MiB/0GRES post. It uses explicit TZ=UTC for seven original columns plus Start/End. It checks the correction, original gate, fourteen CP20 pins and stage exact row before worker root_GO. It verifies both scheduler views, latest holder and one-shot phase history before and after pre. It runs the same immutable worker argv under a held owned PID, authenticates startticks/cgroup, then uses original group cleanup, owned descendants and RSS. Post is attempted after a known exact GPU terminal even when the training fails. Unknowns stay distinct. Preserve any unknown scratch contents and all failure evidence.
+
+## Independent terminal result
+
+    /usr/local/python3.12/bin/python3 -I -S -B /approved/keeper/keeper.py terminal --base "$installed_original_supervisor" --manifest-sha "$keeper_manifest_sha" --outcome-sha "$keeper_outcome_sha"
+
+Use a separate authenticated read scope. Reopens actual accounting, historical correction, staged pins and all eight rank receipts. Verifies resume from original CP20 with exact native state and assigned RNG restores, four finite forwards per rank and one update at 21, two bounded light receipts, and exact independent post. The successful reader alone writes keeper-independent-terminal.json and credits the update. Diagnostic only. Recovery qualification remains open.
