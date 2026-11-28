@@ -131,11 +131,14 @@ def predecessor(policy, history):
     target = old / node
     expected = json.loads(read(target / "expected.json", 16384, item["expected_SHA256"]))
     terminal = json.loads(read(target / "terminal.json", 16384, policy["terminal_SHA256"]))
-    read(old / "worker.py", 16384, item["worker_SHA256"])
+    worker = json.loads(read(target / "worker.json", 16384, item["worker_SHA256"]))
     need((expected["parent"], expected["node"], expected["label"], expected["seconds"],
           expected["request"]) == (parent, node, item["label"], item["budget_seconds"], item["original_group"])
          and terminal["state"] == "WORKER_RETURNED" and terminal["step"] == handle
-         and terminal["node"] == node, "predecessor filesystem evidence differs")
+         and terminal["node"] == node and worker["synthetic"] is True
+         and worker["step"] == handle and worker["node"] == node
+         and int(worker["epoch"] + expected["seconds"]) == item["probable_end"],
+         "predecessor filesystem evidence differs")
     rows = [row for row in history if row[0] == handle]
     need(len(rows) == 1 and rows[0][1:4] == [item["label"], "COMPLETED", "0:0"]
          and rows[0][5:7] == [node, "cpu=8,gres/dcu=8,mem=16G,node=1"], "predecessor did not return")
