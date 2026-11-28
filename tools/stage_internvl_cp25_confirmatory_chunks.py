@@ -3,7 +3,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import subprocess
 from uuid import uuid4
 
@@ -14,7 +14,7 @@ from run_hygon_bound_payload import digest, document, send
 
 LABEL = original.STAGE_LABEL.removesuffix("-v1") + "-chunked-v2"
 CPU_LABEL = original.CPU_LABEL.removesuffix("-v1") + "-chunked-v2"
-ROOT = Path("/public/home/aclsylqidf/hygon-inference-refactor-20261014/results")
+ROOT = PurePosixPath("/public/home/aclsylqidf/hygon-inference-refactor-20261014/results")
 BLOCK = 2 << 20
 NAMESPACE = LABEL + "-parts"
 LOCAL = original.LOCAL
@@ -177,6 +177,8 @@ def main():
     chunks, plan = packet_plan(packet)
     plan_sha = digest(plan)
     if args.mode == "check":
+        if not isinstance(ROOT, PurePosixPath) or not ROOT.is_absolute() or "\\" in ROOT.as_posix():
+            raise ValueError("Remote staging directory must retain its POSIX representation")
         for mode in ("init", "part", "assemble", "status"):
             program(mode, "0" * 32, plan_sha, args.publication, 0)
         print(json.dumps(dict(parts=len(chunks), plan_SHA256=plan_sha, archive_SHA256=digest(packet),
