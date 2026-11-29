@@ -32,19 +32,25 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 def user_held_nodes(repo=PROJECT_ROOT):
     """Project resources explicitly reserved by the user, including CPU-only steps."""
-    path = repo / 'coordination/training/user-slurm-node-holds.json'
-    try:
-        record = json.loads(path.read_bytes())
-    except FileNotFoundError:
-        return set()
-    require(record['schema'] == 'training80.user-node-hold.v1'
-            and record['state'] in ('HELD_BY_USER', 'RELEASED_BY_USER'),
-            'invalid user node reservation')
-    nodes = record['nodes']
-    require(isinstance(nodes, list) and nodes
-            and all(isinstance(n, str) and re.fullmatch(r'f[0-9]{2}r[0-9]+n[0-9]{2}', n) for n in nodes)
-            and len(nodes) == len(set(nodes)), 'invalid user-held node list')
-    return set(nodes) if record['state'] == 'HELD_BY_USER' else set()
+    held = set()
+    directory = repo / 'coordination' / 'training'
+    for name, schema, active in (
+        ('user-slurm-node-holds.json', 'training80.user-node-hold.v1', 'HELD_BY_USER'),
+        ('infiniops-slurm-node-hold.json', 'training80.infiniops-node-hold.v1', 'HELD_FOR_INFINIOPS'),
+    ):
+        try:
+            record = json.loads((directory / name).read_bytes())
+        except FileNotFoundError:
+            continue
+        require(record['schema'] == schema and record['state'] in (active, 'RELEASED_BY_USER'),
+                'invalid user node reservation')
+        nodes = record['nodes']
+        require(isinstance(nodes, list) and nodes
+                and all(isinstance(n, str) and re.fullmatch(r'f[0-9]{2}r[0-9]+n[0-9]{2}', n) for n in nodes)
+                and len(nodes) == len(set(nodes)), 'invalid user-held node list')
+        if record['state'] == active:
+            held.update(nodes)
+    return held
 
 def canonical(x):
     return json.dumps(x, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode()
