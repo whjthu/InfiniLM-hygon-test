@@ -55,7 +55,7 @@ def owner(item, controller):
     step = w['step']
     if ((e['request'], e['label'], e['parent'], e['node'], e['seconds'], w['node'], w['synthetic']) !=
             (request, label, parent, node, item['worker_seconds'], node, True) or
-            len(e['pci']) != 8 or len(set(e['pci'])) != 8 or not re.fullmatch(parent + r'.d+', step)):
+            len(e['pci']) != 8 or len(set(e['pci'])) != 8 or not re.fullmatch(parent + r'\.\d+', step)):
         raise ValueError('Worker identity differs from the exact submission')
     rows = cmd('sacct', '-nP', '-j', step, '-o', 'JobIDRaw,JobName%128,State,ExitCode,ElapsedRaw,NodeList,AllocTRES,Start,End')
     row, = [text.split('|') for text in rows if text.startswith(step + '|')]
@@ -119,7 +119,7 @@ def main():
     args = parser.parse_args()
     path = args.receipt.resolve(strict=True)
     if not path.is_relative_to(LOCAL.resolve(strict=True)) or not re.fullmatch(
-            r"training80-next53-window-[0-9]{2}-[0-9a-f]{32}.json", path.name):
+            r"training80-next53-window-[0-9]{2}-[0-9a-f]{32}\.json", path.name):
         raise ValueError("Expected one exact local dispatch response")
     raw = path.read_bytes()
     if len(raw) > 131072:
