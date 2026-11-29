@@ -12,6 +12,13 @@ import sys
 from resume_binding import require
 
 
+ANCILLARY = {
+    "README.md": {"bytes": 5382, "SHA256": "5da801cc043766b9a07ce20979e58979df586db31bc57543fa69ad004b2cea44"},
+    "additional_config.json": {"bytes": 67, "SHA256": "c7799462ebedae6557ffad31566029e2d2f958b7b40e46e972cf901bcaf45733"},
+    "training_args.bin": {"bytes": 6993, "SHA256": "706e87b782759030cc5c4a1dd5ff40a93eb6eab1ea0092fed48d2fb548f2e651"},
+}
+
+
 def readback(run, scope_sha):
     scope_raw = (run / "off-scope.json").read_bytes()
     require(sha256(scope_raw).hexdigest() == scope_sha, "Unexpected resume source scope")
@@ -55,14 +62,18 @@ def readback(run, scope_sha):
                 "The checkpoint inventory changed before readback")
         members = read(inventory)["files"]
         ckpt = run / "resumed/train" / f"checkpoint-{checkpoint_step}"
-        require({path.name for path in ckpt.iterdir()} == set(members), "Checkpoint member set differs")
+        require(len(members) == 14 and not set(members) & set(ANCILLARY)
+                and {path.name for path in ckpt.iterdir()} == set(members) | set(ANCILLARY),
+                "Checkpoint member set differs")
+        require(all(file_pin(ckpt / name, 1 << 20) == expected for name, expected in ANCILLARY.items()),
+                "Native checkpoint ancillary files changed")
         data = pinned_checkpoint(ckpt, members, 8)
         states = [rank["steps"][checkpoint_step - 3]["state"] for rank in ranks]
         require(data["state"]["global_step"] == checkpoint_step and data["state"]["max_steps"] == 25
                 and data["state"]["epoch"] == checkpoint_step / 25 and len(data["RNG"]) == 8
                 and all(all(state[key] == data[key] for key in ("adapter", "optimizer", "scheduler"))
                         for state in states), "Checkpoint payload differs from the observed native state")
-        verified.append(dict(global_step=checkpoint_step, inventoried_files=len(members), rng_states=8,
+        verified.append(dict(global_step=checkpoint_step, inventoried_files=len(members), ancillary_files_hashed=3, rng_states=8,
                              file_pin=file_pin(inventory)))
     require(not torch.cuda.is_initialized(), "Unexpected device initialization during CPU readback")
     return dict(request=scope["request"], actual_step=scope["parent"] + "." + step, actual_DCU=0,
