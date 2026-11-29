@@ -103,7 +103,7 @@ def execute(body, request, expected_claim):
                "--nodes=1", "--ntasks=1", f"--nodelist={NODE}", "--cpus-per-task=4", "--mem=8192M",
                "--gres=none", "--time=00:03:00", "--kill-on-bad-exit=1", APPTAINER, "exec", "--contain", "--no-home",
                "--bind", f"{run}:{run}:ro", "--bind", f"{root}:{root}:ro", "--bind", f"{runtime}:/swift-runtime:ro",
-               str(image), "/bin/bash", "-c", "source /opt/dtk/env.sh && "
+               str(image), "/bin/bash", "-c", "source /opt/dtk/env.sh >&2 && "
                "export CUDA_VISIBLE_DEVICES=-1 HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1 OMP_NUM_THREADS=1 "
                f"PYTHONPATH={shlex.quote(str(run / 'src') + ':/swift-runtime/site')} && exec {python}"]
     report = dict(request=request, attempted=True, passed=False)
