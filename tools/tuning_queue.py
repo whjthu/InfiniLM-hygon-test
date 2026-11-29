@@ -27,6 +27,24 @@ RUNG_PAIR_COUNTS = (3, 9, 27)
 STAGES = ('source', 'CPU', 'component', 'model', 'quality', 'service')
 TRAINING80_LEDGER = (Path(__file__).resolve().parents[1] / 'coordination' /
                      'training' / 'training80-active-node-task-map-v1.json')
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+
+def user_held_nodes(repo=PROJECT_ROOT):
+    """Project resources explicitly reserved by the user, including CPU-only steps."""
+    path = repo / 'coordination/training/user-slurm-node-holds.json'
+    try:
+        record = json.loads(path.read_bytes())
+    except FileNotFoundError:
+        return set()
+    require(record['schema'] == 'training80.user-node-hold.v1'
+            and record['state'] in ('HELD_BY_USER', 'RELEASED_BY_USER'),
+            'invalid user node reservation')
+    nodes = record['nodes']
+    require(isinstance(nodes, list) and nodes
+            and all(isinstance(n, str) and re.fullmatch(r'f[0-9]{2}r[0-9]+n[0-9]{2}', n) for n in nodes)
+            and len(nodes) == len(set(nodes)), 'invalid user-held node list')
+    return set(nodes) if record['state'] == 'HELD_BY_USER' else set()
 
 def canonical(x):
     return json.dumps(x, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode()
@@ -417,7 +435,9 @@ class Queue:
             if reservation.get('dispatch_ticket') and not dispatch_window_open(reservation, now, boot_anchor):
                 expired[row['id']] = row['seq']
         active_placeholders = ','.join('?' for _ in ACTIVE)
-        queue_held_nodes = set()
+        queue_held_nodes = user_held_nodes() & fleet['nodes'].keys()
+        for names in free.values():
+            names[:] = [name for name in names if name not in queue_held_nodes]
         for row in self.db.execute(f'SELECT id,nodes FROM runs WHERE state IN ({active_placeholders})', ACTIVE):
             if row['id'] in expired:
                 continue
@@ -605,6 +625,7 @@ class Queue:
             parent = reservation.get('parent')
             require(parent is None or handle.get('parent') == parent, 'dispatch parent differs from reservation')
             require(handle.get('nodes') == json.loads(row['nodes']), 'dispatch nodes differ from reservation')
+            require(not user_held_nodes().intersection(handle['nodes']), 'node is reserved for the user')
             self.db.execute('UPDATE runs SET state="DISPATCHING",handle=? WHERE id=?',
                             (canonical(handle).decode(), ident))
             self.event(ident, 'dispatch_claimed', {'dispatch_ticket': ticket, 'handle': handle})

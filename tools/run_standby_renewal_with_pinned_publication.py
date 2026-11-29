@@ -12,6 +12,8 @@ import sys
 from time import monotonic, time
 from types import SimpleNamespace
 
+from tuning_queue import user_held_nodes
+
 
 REPO = Path(__file__).resolve().parents[1]
 FROZEN = REPO / "local-only/run-training80-2035-ordinary-renewal-once.py"
@@ -104,6 +106,7 @@ def child_reservation(batch, nodes, dirs):
     need(re.fullmatch(r'[a-f0-9]{32}', dirs), 'original batch invocation is not bound')
     need(1 <= len(nodes) <= 8 and len(set(nodes)) == len(nodes)
          and all(re.fullmatch(r'f[0-9]{2}r[0-9]+n[0-9]{2}', node) for node in nodes), 'invalid exact child nodes')
+    need(not user_held_nodes(REPO).intersection(nodes), 'standby nodes are reserved for the user')
     seen = set()
     for node in nodes:
         for path in JOURNAL.glob(f'{node}-*-*.json'):
@@ -193,8 +196,15 @@ def run_batch(batch, dispatch, *, reserve_override=None):
         return subprocess.run(argv, *args, **kwargs)
 
     original.__globals__['subprocess'] = SimpleNamespace(run=route, TimeoutExpired=subprocess.TimeoutExpired)
-    original.__globals__['reserve_node'] = reserve_override or (
+    reserve = reserve_override or (
         lambda journal, node, step, intent: reserve_after_publication_timeout(journal, node, step, intent, base, proof))
+
+    def reserve_available_node(journal, node, step, intent):
+        if node in user_held_nodes(REPO):
+            return False
+        return reserve(journal, node, step, intent)
+
+    original.__globals__['reserve_node'] = reserve_available_node
     return original(batch, dispatch)
 
 

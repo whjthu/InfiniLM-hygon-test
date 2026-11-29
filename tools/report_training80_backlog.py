@@ -17,7 +17,7 @@ from training_dispatch_allocation import (DEVICE_RECEIPT_KINDS, REPLACEMENT_KIND
                                           SURVIVOR_KIND, SURVIVOR_LEDGER, allocation, stale_step_projection,
                                           survivor_placements)
 from tuning_queue import (ACTIVE, DIRECT_CLOSED_STATES, DIRECT_STAGE, SNAPSHOT_MAX_AGE_S, TRAINING80_LEDGER,
-                          digest, training80_inventory)
+                          digest, training80_inventory, user_held_nodes)
 from verify_training80_manifest import verify_package_members
 
 
@@ -336,7 +336,8 @@ def plan(snapshot, backlog, *, repo=REPO, ledger_path=None, holds=(), now=None, 
     need(type(minimum) is int and minimum >= 5, 'minimum ready training must be at least five')
     identities, workload_ids, request_ids, rows, proposed = set(), set(), set(), [], []
     occupied = set()
-    queue_held = {node for item in holds for node in item['nodes'] if node in nodes}
+    queue_held = ({node for item in holds for node in item['nodes'] if node in nodes}
+                  | (user_held_nodes(repo) & nodes.keys()))
     ordered = sorted(backlog['items'], key=lambda job: (PRIORITY[job['kind']], job['priority'], job['id']))
     direct_states = direct_request_states(holds)
     workloads = direct_workloads(holds)

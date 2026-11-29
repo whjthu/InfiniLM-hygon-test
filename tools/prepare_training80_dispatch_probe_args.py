@@ -10,7 +10,7 @@ from report_training80_backlog import (BACKLOG, PRIORITY, QUEUE_DB, REPO, TRAINI
                                       invocation, need, pin_file, prior_workload_claims, read_original_holds, read_queue_holds,
                                       replacement_parent_matches, verify_launch)
 from training_dispatch_allocation import REPLACEMENT_KIND, allocation
-from tuning_queue import DIRECT_CLOSED_STATES
+from tuning_queue import DIRECT_CLOSED_STATES, user_held_nodes
 
 
 def probe_arguments(repo, backlog, ledger, holds, preflight=(), *, priority_only=False, active_ledger=None):
@@ -27,7 +27,8 @@ def probe_arguments(repo, backlog, ledger, holds, preflight=(), *, priority_only
         if not replacement:
             need(all(historical.get(node) == parent for node, parent in ownership.items()),
                  'active allocation differs from the frozen roster')
-    queue_held = {node for row in holds for node in row['nodes'] if node in ownership}
+    queue_held = ({node for row in holds for node in row['nodes'] if node in ownership}
+                  | (user_held_nodes(repo) & ownership.keys()))
     direct_states = direct_request_states(holds)
     workloads = direct_workloads(holds)
     original_holds, errors, resolved = read_original_holds(repo, backlog['items'], historical.keys() | ownership.keys(), holds)

@@ -15,6 +15,10 @@ ROOT=Path(__file__).resolve().parents[1]
 class TuningTest(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.held_nodes = set()
+        holds = patch('tuning_queue.user_held_nodes', side_effect=lambda: set(self.held_nodes))
+        holds.start()
+        self.addCleanup(holds.stop)
         self.path=Path(self.tmp.name)/'q.sqlite3';self.q=Queue(self.path);self.addCleanup(self.q.db.close)
         self.campaign=json.loads((ROOT/'coordination/tuning/bw1000-campaign-v1.json').read_bytes())
         self.rows=expand(self.campaign);self.q.seed(self.rows)
@@ -36,6 +40,22 @@ class TuningTest(unittest.TestCase):
         return dict(request_id='request1',intent='original-intent',terminal=True,post_clean=True,
                     evidence_SHA256='e'*64,planned=20,completed=12,failed=0,rejected=3,canceled=2,missing=3,
                     qualification='model',keeper_passed=False,passed=False,promote=False)
+
+    def test_user_hold_excludes_placement_and_revokes_stale_ticket(self):
+        ident = self.ready(count=1)
+        original = self.q.plan(self.fleet)
+        reserved_nodes = original['jobs'][0]['nodes']
+        self.held_nodes.update(reserved_nodes)
+        alternate = self.q.plan(self.fleet)
+        self.assertEqual(alternate['jobs'][0]['run'], ident)
+        self.assertFalse(self.held_nodes.intersection(alternate['jobs'][0]['nodes']))
+
+        self.held_nodes.clear()
+        ticket = self.q.reserve(original, self.fleet, claimable=True)[ident]
+        self.held_nodes.update(reserved_nodes)
+        with self.assertRaisesRegex(ValueError, 'node is reserved for the user'):
+            self.q.claim_dispatch(ident, ticket, dict(request_id='hold-test', intent='no-send', nodes=reserved_nodes))
+        self.q.release_unclaimed(ident, ticket)
 
     def active(self, unknown=False):
         ident=self.ready();plan=self.q.plan(self.fleet);self.q.reserve(plan,self.fleet)
