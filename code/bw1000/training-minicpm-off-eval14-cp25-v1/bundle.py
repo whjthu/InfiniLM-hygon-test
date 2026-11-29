@@ -65,6 +65,8 @@ CP_ADAPTER = {ADAPTER!r}
     host = replace(host, '{"contract.py","host.py","native.py","check_local.py","HANDOFF.md"}',
                    '{"contract.py","host.py","native.py","checkpoint.py"}')
     host = replace(host, "tres[\"mem\"]==\"64000M\"", 'tres["mem"] in {"64000M", "62.50G", "62.5G"}')
+    host = replace(host, '         "EXACT_NATIVE_TERMINAL_TRES")\n    if not',
+                   '         "EXACT_NATIVE_TERMINAL_TRES")\n    result["submitted"] = True\n    if not')
     host = replace(host, '"--jobid="+parent,"--job-name="+label(request)',
                    '"--threads=1","--jobid="+parent,"--job-name="+label(request)')
     native = source["native.py"].decode()
