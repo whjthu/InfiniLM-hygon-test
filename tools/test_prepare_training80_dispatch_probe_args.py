@@ -132,7 +132,8 @@ class DispatchProbeCollectionTest(unittest.TestCase):
         self.assertEqual([row[2:] for row in probe_batches(nodes, ['d', 'b'])],
                          [('10', 0, ['b']), ('11', 0, ['d']), ('10', 1, ['a']), ('11', 1, ['c'])])
 
-    def collect_fixture(self, *, priority, held, ports=(), priority_only=False, unavailable_node=None):
+    def collect_fixture(self, *, priority, held, ports=(), priority_only=False, strict_priority_only=False,
+                        unavailable_node=None):
         fixture = membership_fixtures.RealPlacementFixtureTest()
         fixture.setUp()
         for parent in fixture.groups:
@@ -162,7 +163,8 @@ class DispatchProbeCollectionTest(unittest.TestCase):
         request = 'a' * 32
         with patch('collect_training80_dispatch_snapshot.os.getuid', return_value=1234, create=True):
             report = collect(request, TRAINING80_LEDGER.read_bytes(), pins, list(ports),
-                             priority_nodes=priority, held_nodes=[held], priority_only=priority_only, run=run)
+                             priority_nodes=priority, held_nodes=[held], priority_only=priority_only,
+                             strict_priority_only=strict_priority_only, run=run)
         self.assertEqual(sorted(views), ['1087656', '1087656', '1103606', '1103606'])
         self.assertEqual(len(set(request_id for request_id, _ in requests)), len(requests))
         return report, {node for _, nodes in requests for node in nodes}, set(pins)
@@ -269,6 +271,17 @@ class DispatchProbeCollectionTest(unittest.TestCase):
         self.assertEqual(report['device_probe_scope'], 'FULL_FLEET_FALLBACK')
         self.assertEqual(report['deferred_device_probe_nodes'], [])
         self.assertEqual(tried, nodes - {held})
+
+    def test_strict_priority_does_not_touch_other_nodes_when_named_node_is_held(self):
+        held = 'f13r1n10'
+        report, tried, nodes = self.collect_fixture(priority=[held], held=held, priority_only=True,
+                                                   strict_priority_only=True)
+        self.assertEqual(report['device_probe_scope'], 'PRIORITY_ONLY')
+        self.assertEqual(tried, set())
+        self.assertEqual(report['deferred_device_probe_nodes'], sorted(nodes - {held}))
+        self.assertEqual(report['nodes'][held]['probe_error'], 'LOCAL_QUEUE_HELD')
+        self.assertTrue(all(not r['device_probe_observed'] for r in report['nodes'].values()))
+        self.assertEqual(report['membership']['distinct_nodes'], 80)
 
 
 if __name__ == '__main__':

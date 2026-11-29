@@ -23,11 +23,17 @@ if ([regex]::Matches($entry, [regex]::Escape($oldBranch)).Count -ne 1) {
     throw 'The original admission branch changed'
 }
 $entry = $entry.Replace($oldBranch, $newBranch)
+$oldBoundary = 'arguments.extend(["--priority-only",*("--priority-node="+node for node in priority)])'
+$strictBoundary = 'arguments.extend(["--priority-only","--strict-priority-only",*("--priority-node="+node for node in priority)])'
+if ([regex]::Matches($entry, [regex]::Escape($oldBoundary)).Count -ne 1) {
+    throw 'The exact targeted device admission boundary changed'
+}
+$entry = $entry.Replace($oldBoundary, $strictBoundary)
 $python = 'C:/Users/WangHaojie/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe'
 $OutputEncoding = [Text.UTF8Encoding]::new($false)
 
 if ($VerifyOnly) {
-    $entry | & $python -B -X utf8 -c 'import ast,json,sys; tree=ast.parse(sys.stdin.read()); verify={n.test.id for n in tree.body if isinstance(n,ast.If) and isinstance(n.test,ast.Name)}; assert {"admission_via_compute","via_compute"}<=verify; print(json.dumps(dict(direct_admission=True, compute_bridge_dispatch=True, network_operations=0)))'
+    $entry | & $python -B -X utf8 -c 'import ast,json,sys; tree=ast.parse(sys.stdin.read()); verify={n.test.id for n in tree.body if isinstance(n,ast.If) and isinstance(n.test,ast.Name)}; assert {"admission_via_compute","via_compute"}<=verify; assert sum(isinstance(n,ast.Constant) and n.value=="--strict-priority-only" for n in ast.walk(tree))==1; print(json.dumps(dict(direct_admission=True, strict_priority_only=True, compute_bridge_dispatch=True, network_operations=0)))'
     exit $LASTEXITCODE
 }
 if (-not $Node -or $Node.Count -gt 8 -or @($Node | Sort-Object -Unique).Count -ne $Node.Count) {

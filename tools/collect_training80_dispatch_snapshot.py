@@ -149,13 +149,15 @@ def read_worker_rows(raw, request, parent, nodes, ports, uid):
 
 
 def collect(request, ledger_raw, pins, ports, *, priority_nodes=(), held_nodes=(), priority_only=False,
-            stale_step_probe_only=False, run=None, clock=time.monotonic):
+            strict_priority_only=False, stale_step_probe_only=False, run=None, clock=time.monotonic):
     require(re.fullmatch(r'[0-9a-f]{32}', request), 'request ID must be the original 32 hex digest')
     kind, groups, owners = allocation(ledger_raw)
     require_pins(owners, pins)
     ports = validate_ports(ports)
     priority_nodes = validate_scope_nodes(priority_nodes, owners)
     held_nodes = set(validate_scope_nodes(held_nodes, owners))
+    require(not strict_priority_only or (priority_only and priority_nodes and not stale_step_probe_only),
+            'strict priority mode requires an explicit priority-only device scope')
     require(not stale_step_probe_only or kind == REPLACEMENT_KIND, 'probe-only mode requires the replacement ledger')
     require(not stale_step_probe_only or not any(os.environ.get(key) for key in ('SLURM_OVERLAP', 'SRUN_OVERLAP')),
             'probe-only mode forbids inherited Slurm overlap')
@@ -291,7 +293,7 @@ def collect(request, ledger_raw, pins, ports, *, priority_nodes=(), held_nodes=(
                        for parent, names in candidates.items() for index, name in enumerate(names)]
     elif priority_only:
         priority_batches = [batch for batch in batch_specs if batch[0] == 0]
-        if priority_batches:
+        if priority_batches or strict_priority_only:
             scope = 'PRIORITY_ONLY'
             deferred = {node for tier, _, _, _, names in batch_specs if tier != 0 for node in names}
             batch_specs = priority_batches
@@ -389,6 +391,8 @@ def main():
     host.add_argument('--priority-node', action='append', default=[])
     host.add_argument('--held-node', action='append', default=[])
     host.add_argument('--priority-only', action='store_true')
+    host.add_argument('--strict-priority-only', action='store_true',
+                      help='Do not fall back to other devices when no named priority node qualifies')
     host.add_argument('--stale-step-probe-only', action='store_true')
     node = modes.add_parser('node')
     node.add_argument('request')
@@ -402,7 +406,8 @@ def main():
         require(digest(raw) == args.pci_pins_sha256, 'PCI inventory bytes differ from the pinned source')
         print(json.dumps(collect(args.request, args.ledger.read_bytes(), json.loads(raw), args.port,
                      priority_nodes=args.priority_node, held_nodes=args.held_node,
-                     priority_only=args.priority_only, stale_step_probe_only=args.stale_step_probe_only), allow_nan=False))
+                     priority_only=args.priority_only, strict_priority_only=args.strict_priority_only,
+                     stale_step_probe_only=args.stale_step_probe_only), allow_nan=False))
 
 
 if __name__ == '__main__':
