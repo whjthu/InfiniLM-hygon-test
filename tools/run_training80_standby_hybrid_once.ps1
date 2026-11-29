@@ -1,6 +1,6 @@
 param(
     [ValidatePattern('^f[0-9]{2}r[0-9]+n[0-9]{2}$')]
-    [string]$Node,
+    [string[]]$Node,
     [switch]$VerifyOnly
 )
 
@@ -30,13 +30,13 @@ if ($VerifyOnly) {
     $entry | & $python -B -X utf8 -c 'import ast,json,sys; tree=ast.parse(sys.stdin.read()); verify={n.test.id for n in tree.body if isinstance(n,ast.If) and isinstance(n.test,ast.Name)}; assert {"admission_via_compute","via_compute"}<=verify; print(json.dumps(dict(direct_admission=True, compute_bridge_dispatch=True, network_operations=0)))'
     exit $LASTEXITCODE
 }
-if (-not $Node) {
-    throw 'Supply one node after reconciling the previous request and Slurm step'
+if (-not $Node -or $Node.Count -gt 8 -or @($Node | Sort-Object -Unique).Count -ne $Node.Count) {
+    throw 'Supply one to eight distinct nodes after reconciling previous requests and Slurm steps'
 }
 
 $oldNodes = $env:HYGON_STANDBY_ONLY_NODES
 $oldBridge = $env:HYGON_STANDBY_VIA_COMPUTE
-$env:HYGON_STANDBY_ONLY_NODES = $Node
+$env:HYGON_STANDBY_ONLY_NODES = $Node -join ' '
 $env:HYGON_STANDBY_VIA_COMPUTE = '1'
 Push-Location -LiteralPath $workspace
 try {

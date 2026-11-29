@@ -1,0 +1,57 @@
+"""Derive the bounded resume launchers from the actual MiniCPM V4 runtime."""
+
+from render_owner import render_owner
+from render_worker import change, render_worker
+from resume_binding import SOURCE_RUN
+
+
+RUNTIME_MEMBERS = ("resume_binding.py", "resume_callback.py", "resume_runtime.py")
+
+
+def worker(original, scope, stage_sha):
+    source = render_worker(original, scope, stage_sha).decode()
+    members = ",".join(repr(name) for name in RUNTIME_MEMBERS)
+    source = change(source, "'private_lock.py')", f"'private_lock.py',{members})")
+    source = change(source, "'private_lock.py'},'OFF_OVERLAY_MEMBERS'",
+                    f"'private_lock.py',{members}}},'OFF_OVERLAY_MEMBERS'")
+    source = change(source, "    return {'continuous':plan}",
+                    "    from resume_runtime import source_plan\n"
+                    "    return {'resumed':source_plan(RUN,PORT,file_pin)}")
+    start = source.index("    if arm=='resumed':\n        saved=read(")
+    end = source.index("    cfg=run/", start)
+    source = source[:start] + '''    from resume_runtime import witness_binding
+    witness.update(witness_binding(plan,CHECKPOINT_NAMES))
+''' + source[end:]
+    source = change(source, "expected=8", "expected=92")
+    source = change(source, "steps==[1,2]", "steps==list(range(3,26))")
+    source = change(source, "value['completed_global_step']==2", "value['native_resume_window_complete'] is True")
+    source = change(source, "value['saved_checkpoints']==[2] and value['request']==REQUEST",
+                    "value['saved_checkpoints']==[10,20,25]")
+    source = source.replace("planned_updates=2,", "planned_updates=23,").replace("planned_micro_per_rank=8,", "planned_micro_per_rank=92,")
+    source = change(source, "planned_total_optimizer_updates=2,planned_native_forwards=64,planned_arms=['continuous']",
+                    "planned_total_optimizer_updates=23,planned_native_forwards=736,planned_arms=['resumed']")
+    source = change(source, "for arm in ('continuous',):", "for arm in ('resumed',):")
+    source = change(source, "checkpoint_inventory(RUN,arm,2,budget)",
+                    "for step in (10,20,25):checkpoint_inventory(RUN,arm,step,budget)")
+    start = source.index("        from scope_contract import audit_ranks\n")
+    end = source.index("        outcome['passed']=True", start)
+    source = source[:start] + '''        from resume_runtime import outcome as resume_outcome
+        save(RUN/'off-resume25.json',resume_outcome(RUN,REQUEST,read,file_pin))
+''' + source[end:]
+    compile(source, "resume worker", "exec")
+    return source.encode()
+
+
+def owner(original, scope, stage_sha):
+    source = render_owner(original, scope, stage_sha).decode()
+    source = change(source, "for arm in ('continuous',)", "for arm in ('resumed',)")
+    source = change(source, "(RUN/'framework', None, 'ro'), (RUN/'src', None, 'ro'), (RUN/'view', None, 'ro'),",
+                    "(RUN/'framework', None, 'ro'), (RUN/'src', None, 'ro'), (RUN/'view', None, 'ro'),\n"
+                    f"             (Path({str(SOURCE_RUN)!r}), None, 'ro'),")
+    source = change(source, "planned_native_forwards=64, planned_updates=2",
+                    "planned_native_forwards=736, planned_updates=23")
+    source = change(source, "off-first-two.json", "off-resume25.json")
+    source = change(source, "recovery['same_update_on_all_ranks'] is True and recovery['native_forwards']==64 and recovery['actual_optimizer_updates']==2",
+                    "recovery['rank_agreement'] is True and recovery['native_forwards']==736 and recovery['actual_optimizer_updates']==23")
+    compile(source, "resume owner", "exec")
+    return source.encode()
