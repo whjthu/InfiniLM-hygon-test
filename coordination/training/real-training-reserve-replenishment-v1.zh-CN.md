@@ -2,15 +2,15 @@
 
 ## 2026-12-01 当前补位顺序
 
-专职 Astra（`/root/astra_training_reserve_planner`）管理真实训练库存。当前 63 条训练记录中，47 条终态、14 条待补前提、2 条待原请求对账，可立即提交为 0/5。HunyuanVideo 第 21 步两臂、SDXL ratchet 两次更新、HY Motion 三次更新及 MiniCPM 第 3 步已派发。此前补货一度串行依赖单个候选的宿主交接或训练恢复核验，后继准备慢于派发。
+专职 Astra（`/root/astra_training_reserve_planner`）管理真实训练库存。当前 65 条训练记录中，49 条终态、14 条待补前提、2 条待原请求对账，可立即提交为 0/5。Gemma .6375 和 VGGT .6379 已实际派发、失败并独立清场，各保留原训练分母。两台节点已恢复保底，16 卡在约 10 秒内逐卡确认计算计数增加。 [原训练终态](../../results/bw1000/2026-12-01/training-gemma6375-vggt6379-original-terminal-and-clean-post.json) · [两台复填实测](../../results/bw1000/2026-12-01/training-6375-6379-post-refill-16-compute.json)
 
 报告采用台账的 `reserve_preparation_order`。Astra 在现有算力巡检及每次入库、实际提交、归档后，根据 `dispatchable_shortfall` 和 `verified_waiting_by_dispatch_state` 分别安排补包与清理资源阻塞。按批次拟提交数量 (k) 将补货线设为 (5+k)；高优先级作业可先提交，随后即时扣减并记录缺口。Sol 实现训练包，根协调者完成目标核验、资源准入和一次性启动。提交结果未知的条目立即移入原请求对账。
 
 |顺序|真实训练和准备动作|
 |---|---|
-|1 VGGT|两臂从 TUM RGB-D 原 CP10 各执行一次第 11 步，分别用 `2e-5` 和 `1e-5`。Sol 已封 n01 宿主源码并验证本机入口。目标端依赖核验、原 .6342 归还、独立单卡准入及调用绑定待完成。|
-|2 Gemma VizWiz|从 CP3 以原八 rank 配方推进第 4 步并保存 CP4。目标端已找到 .6291 原 stdout。原 32 槽冻结请求还在对账，Sol 并行准备生产跳批、keeper 和八卡训练入口。|
-|3 HunyuanVideo|从已验证的两份 CP21 分别恢复到第 22 步，先核相同输入和各自 RNG，再以同一学习率各更新一次，保存两份 CP22。|
+|1 Gemma VizWiz|原 .6375 在第一个前向前拒绝 Swift RNG 包装方法。验证实际 SwiftMixin 和 Trainer 的两层绑定，同镜像零卡通过后以新业务身份恢复原 CP3；沿用已冻结的 32 个输入槽并独立读回 CP4。|
+|2 VGGT|原 .6379 两臂均在视觉 patch 卷积失败。先用原输入获取实际 dtype、shape、stride、设备及 MIOpen 提供者，单卡定位故障。待隔离变量后才冻结两臂训练。|
+|3 HunyuanVideo|从已独立验证的两份 CP21 各运行一次第 22 步，读取原 .6311 stdout 证据。两臂均用 `1e-5`，第二臂更新前严格核同输入和 RNG。guest 和 CP22 reader 已通过本机检查，待接宿主与现场准入。|
 |4 InternVL|用 A100 八 rank 首微批元数据定位 HIP 的输入指纹差异，并据此准备原八卡训练入口。原放置先清除待对账持有。|
 |5 LLaVA CLEVR|先核 .5798 图像在原 64 行的唯一对应，再做同前缀真实 EOS 诊断。证据支持后冻结新训练视图，完成两次正学习率更新。|
 
