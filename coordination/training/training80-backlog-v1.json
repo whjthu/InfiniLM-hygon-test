@@ -1,14 +1,36 @@
 {
   "minimum_ready_training": 5,
   "reserve_preparation_order": [
-    "reserve-vggt-tum-native-cp10-update11-lr-pair",
-    "reserve-gemma-vizwiz-native-cp3-to4",
+    "reserve-gemma-vizwiz-native-cp4-rng-provider",
+    "reserve-vggt-tum-native-cp10-miopen-qualification",
     "reserve-hunyuanvideo-native-cp21-to22-muon-pair",
     "internvl-original-native-first-update",
     "reserve-llava-clevr-eos-causal-repair-first2",
     "gemma-usgs-render72-exposure25-resume20"
   ],
   "items": [
+    {
+      "id": "reserve-gemma-vizwiz-native-cp4-rng-provider",
+      "case": "T02.domain-vizwiz-native-cp3-to4",
+      "kind": "training",
+      "state": "blocked",
+      "priority": 5,
+      "placement": {"f13r1n12": 8},
+      "min_updates": 1,
+      "next_action": "以原 .6375 失败为证据，绑定 SwiftMixin 原 _load_rng_state 与 super() 的实际 Trainer 方法；同镜像零卡核实际 trainer MRO。派生新业务绑定承接原 32 个输入槽，随后用新 scope 从原 CP3 恢复到第 4 步并独立读回。",
+      "source": "code/bw1000/training-gemma-vizwiz-cp3-resume4-v1/callback.py"
+    },
+    {
+      "id": "reserve-vggt-tum-native-cp10-miopen-qualification",
+      "case": "T12.domain-vggt-tum-cp10-update11-lr-pair",
+      "kind": "training",
+      "state": "blocked",
+      "priority": 5,
+      "placement": {"f13r1n01": 1},
+      "min_updates": 2,
+      "next_action": "原 .6379 两臂均在视觉 patch_embed Conv2d 触发 miopenStatusUnknownError。先对照曾通过的 .3493 容器、MIOpen 库与缓存、输入 dtype/shape/stride，再用同形状一张 DCU 定位。依据实测只更正一个变量后才封新 CP10 到 CP11 双臂范围。",
+      "source": "code/bw1000/training-vggt-cp10-step11-n01-owner-v1/host.py"
+    },
     {
       "id": "minicpm-off-eval14-native-root-guarded",
       "case": "T05.domain-packaging-eval14",
@@ -2024,7 +2046,7 @@
       "id": "reserve-gemma-vizwiz-native-cp3-to4",
       "case": "T02.domain-vizwiz-native-cp3-to4",
       "kind": "training",
-      "state": "blocked",
+      "state": "terminal",
       "priority": 5,
       "placement": {
         "f13r1n12": 8
@@ -2032,7 +2054,10 @@
       "min_updates": 1,
       "direct_request": "efdeb7c6b2714ca08b6d87663b3be548",
       "attempt_receipts": ["local-only/vizwiz-cp4-run-efdeb7c6b271-once-send.json"],
-      "next_action": "零卡 .6373 独立核实 17 CP3 文件、九只读覆盖、实际 Accelerate 和 32 个新槽绑定。原 .6299 自然归还已核。使用原业务身份一次提交，由 keeper 做当前八卡准入、一次真实第 4 步更新、独立清场和 CP4 读回。",
+      "next_action": "原 .6375 FAILED 2:0，.6376 独立清场通过，CP4 有效更新见证为零。保留原分母；RNG 提供者修复使用另立候选。",
+      "slurm_step": "1103606.6375",
+      "clean_post_handle": "1103606.6376",
+      "verified_optimizer_updates": 0,
       "evidence": {
         "path": "results/bw1000/2026-12-01/training-vizwiz-6289-actual-native-cp3-terminal-and-readback.json",
         "bytes": 2830,
@@ -2094,7 +2119,7 @@
       "id": "reserve-vggt-tum-native-cp10-update11-lr-pair",
       "case": "T12.domain-vggt-tum-cp10-update11-lr-pair",
       "kind": "training",
-      "state": "blocked",
+      "state": "terminal",
       "priority": 5,
       "placement": {
         "f13r1n01": 1
@@ -2102,7 +2127,10 @@
       "min_updates": 2,
       "direct_request": "4883bbfb172f47688fd9f7bdf1f15897",
       "attempt_receipts": ["local-only/vggt-cp10-step11-4883bbfb172f-handoff-once-send.json"],
-      "next_action": "n01 零卡 .6372 已完成，核对原 CP10、396 框架源、69 上游源及 65 数据文件。使用已验证的一次性交接入口核实并归还原 .6342，独立清场后在同一 DCU 派发两个第 11 步恢复臂。",
+      "next_action": "原 .6379 FAILED 1:0，两臂均未产有效更新见证；.6380 独立清场通过。阶段 .6372 和原 .6342 正常归还独立保留，卷积故障转另立候选。",
+      "slurm_step": "1103606.6379",
+      "clean_post_handle": "1103606.6380",
+      "verified_optimizer_updates": 0,
       "evidence": {
         "path": "results/bw1000/2026-11-25/training-r45-vggt-3493-native-fifteen-update-resume-independent.json",
         "bytes": 2364,
@@ -2171,13 +2199,13 @@
       "priority": 5,
       "placement": {"f13r3n13": 1},
       "min_updates": 2,
-      "next_action": "分别恢复已读回的两份 CP21。先核第 22 步输入、数据游标及各自 RNG 能配对，再以相同正学习率各做一次真实 Muon 更新并保存、独立读回两份 CP22。另建原运行范围并核新单卡准入。",
+      "next_action": "CP21 到 CP22 新 guest 和独立 reader 已通过本机检查，原 .6311 stdout 已按 SHA 复原。接入已验证的 v3 宿主入口、实际终态和载入收据，核 n13 单卡准入。两臂均以 1e-5 做一次原生 Muon 更新，第二臂更新前严格核相同输入、噪声、timestep 和 RNG。",
       "evidence": {
         "path": "results/bw1000/2026-12-01/training-hunyuanvideo-6309-cp21-real-muon-pair-and-independent-cpu-read.json",
         "bytes": 4576,
         "SHA256": "8dca7449f3a3626caad9eb0c5ec9664902ea660f8885a054c74a354ed4a20769"
       },
-      "source": "code/bw1000/training-hunyuanvideo-t09-cp20-step21-paired-lr-v1/pair.py"
+      "source": "code/bw1000/training-hunyuanvideo-t09-cp21-step22-paired-v1/guest.py"
     },
     {
       "id": "gemma-vizwiz-native-three-v1-original-6133",
