@@ -220,6 +220,12 @@ class BacklogTest(unittest.TestCase):
             recorded_submitted=1, recorded_terminal=1))
         self.assertEqual(result['outstanding_training_ready'], 2)
         self.assertEqual(result['training_ready_deficit'], 3)
+        supply = result['training_supply']
+        self.assertEqual(supply['declared_ready'], 3)
+        self.assertEqual(supply['verified_remaining_if_proposals_submit'], 1)
+        self.assertEqual(supply['preparations_needed_to_restore_minimum'], 4)
+        self.assertEqual({row['id'] for row in supply['preparation_queue']}, {blocked['id'], invalid['id']})
+        self.assertEqual(supply['original_reconciliation'], [reconcile['id']])
         self.assertIn(validation['id'], result['proposed_for_root'])
 
     def test_kfd_holder_or_occupied_port_prevents_placement(self):

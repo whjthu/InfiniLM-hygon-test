@@ -468,6 +468,27 @@ def plan(snapshot, backlog, *, repo=REPO, ledger_path=None, holds=(), now=None, 
         recorded_submitted=training_states['submitted'], recorded_terminal=training_states['terminal'])
     if len(nodes) == 40 or training_states['awaiting_current_allocation']:
         training_pipeline['outside_live_allocation'] = training_states['awaiting_current_allocation']
+    # A proposed dispatch consumes one verified entry. Start replenishment
+    # against that post-dispatch balance, while keeping proposals eligible.
+    after_proposed_dispatch = ready_training - ready_to_dispatch
+    prepare_shortfall = max(0, minimum - after_proposed_dispatch)
+    preparation_states = {
+        'blocked', 'manual_launcher_binding_required', 'awaiting_current_allocation', 'invalid_launch_evidence',
+    }
+    preparation = [
+        dict(id=row['id'], case=row['case'], state=row['candidate_state'], next_action=row['next_action'])
+        for row in training if row['candidate_state'] in preparation_states
+    ]
+    supply = dict(
+        declared_ready=sum(job['kind'] == 'training' and job['state'] == 'ready' for job in ordered),
+        verified_unsubmitted=ready_training,
+        dispatchable_now=ready_to_dispatch,
+        minimum=minimum,
+        verified_remaining_if_proposals_submit=after_proposed_dispatch,
+        preparations_needed_to_restore_minimum=prepare_shortfall,
+        preparation_queue=preparation[:prepare_shortfall],
+        original_reconciliation=[row['id'] for row in training if row['candidate_state'] == 'reconcile'],
+    )
     groups = {}
     for node, value in sorted(nodes.items()):
         group = groups.setdefault(value['zone'], {}).setdefault(value['parent'], {})
@@ -493,7 +514,7 @@ def plan(snapshot, backlog, *, repo=REPO, ledger_path=None, holds=(), now=None, 
                 device_admitted_unheld_DCU_lower_bound=(sum(node['admission'] == 'clear' and name not in held
                                                             for name, node in nodes.items()) * 8 if fresh else None),
                 outstanding_training_ready=ready_training, minimum_training_ready=minimum,
-                training_pipeline=training_pipeline,
+                training_pipeline=training_pipeline, training_supply=supply,
                 training_ready_deficit=max(0, minimum - ready_training),
                 blocked_or_reconciliation_training=training_states['blocked'] + training_states['reconcile'],
                 proposed_for_root=proposed, proposed_DCU=sum(row['requested_DCU'] for row in rows
