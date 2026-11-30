@@ -92,6 +92,26 @@ class BacklogTest(unittest.TestCase):
                     dict(minimum_ready_training=5, items=jobs), repo=self.repo,
                     holds=holds, now=self.now, boot_anchor=self.anchor if anchor is None else anchor)
 
+    def test_reserve_order_keeps_two_backups_without_changing_dispatch(self):
+        jobs = [self.trial(index) for index in range(1, 10)]
+        for job in jobs[1:-1]:
+            job.pop('launch')
+            job['state'] = 'blocked'
+        jobs[-1].pop('launch')
+        jobs[-1]['state'] = 'reconcile'
+        jobs[-1]['placement'] = {'f13r1n10': 8}
+        order = ['trial-9', 'trial-8', 'trial-6', 'trial-1']
+        result = plan(self.verified_snapshot(),
+                      dict(minimum_ready_training=5, items=jobs, reserve_preparation_order=order),
+                      repo=self.repo, now=self.now, boot_anchor=self.anchor)
+        supply = result['training_supply']
+        self.assertEqual(result['proposed_for_root'], ['trial-1'])
+        self.assertEqual(supply['verified_remaining_if_proposals_submit'], 0)
+        self.assertEqual([row['id'] for row in supply['preparation_queue']],
+                         ['trial-8', 'trial-6', 'trial-2', 'trial-3', 'trial-4'])
+        self.assertEqual([row['id'] for row in supply['preparation_backups']], ['trial-5', 'trial-7'])
+        self.assertEqual(supply['original_reconciliation'], ['trial-9'])
+
     def test_membership_alone_or_expired_never_admits(self):
         for receipt in (self.membership, self.verified_snapshot(age=60)):
             result = self.run_plan(self.trial(), snapshot=receipt)

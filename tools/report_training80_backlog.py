@@ -479,6 +479,13 @@ def plan(snapshot, backlog, *, repo=REPO, ledger_path=None, holds=(), now=None, 
         dict(id=row['id'], case=row['case'], state=row['candidate_state'], next_action=row['next_action'])
         for row in training if row['candidate_state'] in preparation_states
     ]
+    reserve_order = backlog.get('reserve_preparation_order', [])
+    training_ids = {row['id'] for row in training}
+    need(isinstance(reserve_order, list) and all(isinstance(ident, str) and ident in training_ids
+         for ident in reserve_order) and len(set(reserve_order)) == len(reserve_order),
+         'reserve preparation order must contain unique registered training IDs')
+    reserve_rank = {ident: index for index, ident in enumerate(reserve_order)}
+    preparation.sort(key=lambda row: reserve_rank.get(row['id'], len(reserve_rank)))
     supply = dict(
         declared_ready=sum(job['kind'] == 'training' and job['state'] == 'ready' for job in ordered),
         verified_unsubmitted=ready_training,
@@ -487,6 +494,7 @@ def plan(snapshot, backlog, *, repo=REPO, ledger_path=None, holds=(), now=None, 
         verified_remaining_if_proposals_submit=after_proposed_dispatch,
         preparations_needed_to_restore_minimum=prepare_shortfall,
         preparation_queue=preparation[:prepare_shortfall],
+        preparation_backups=preparation[prepare_shortfall:prepare_shortfall + 2],
         original_reconciliation=[row['id'] for row in training if row['candidate_state'] == 'reconcile'],
     )
     groups = {}
