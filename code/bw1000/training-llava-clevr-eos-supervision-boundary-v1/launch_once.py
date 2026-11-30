@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import time
 
@@ -42,6 +43,8 @@ def check_node(label):
 
 
 def launch(request, audit, audit_sha, reserved_nodes):
+    if not re.fullmatch(r"[0-9a-f]{32}", request):
+        raise ValueError("expected an exact 32-character request")
     if NODE in reserved_nodes or sha256(audit).hexdigest() != audit_sha:
         raise ValueError("scope or audit SHA mismatch")
     label = "llava-eos-label-boundary-" + request[:12]
@@ -77,6 +80,12 @@ def launch(request, audit, audit_sha, reserved_nodes):
         "srun", f"--jobid={PARENT}", "--exact", "--immediate=5", "--threads=1",
         f"--nodelist={NODE}", "--nodes=1", "--ntasks=1", "--cpus-per-task=8",
         "--mem=12288M", "--gres=none", "--time=00:04:00", f"--job-name={label}",
+        "/bin/bash", "--noprofile", "--norc", "-c",
+        'set -eu; test "${SLURM_JOB_ID-}" = "$1"; shift; '
+        'case "${SLURM_STEP_ID-}" in ""|*[!0-9]*) exit 4;; esac; '
+        'for key in SLURM_JOB_ID SLURM_STEP_ID SLURM_STEP_GPUS SLURM_GPUS_ON_NODE; do '
+        'if [[ -v $key ]]; then export "APPTAINERENV_${key}=${!key}"; fi; done; exec "$@"',
+        "native-slurm", PARENT,
         "/public/software/apps/apptainer/1.3.4/bin/apptainer", "exec", "--containall",
         "--no-mount", "home,cwd", "--pwd", "/",
     ]
@@ -88,6 +97,7 @@ def launch(request, audit, audit_sha, reserved_nodes):
         "export CUDA_VISIBLE_DEVICES=-1 HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1 "
         "HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 "
         "PYTHONPATH=/vision:/swift-runtime/site HOME=/clevr-run/home TMPDIR=/clevr-run/tmp; "
+        'printf "native_cpu_job=%s step=%s node=%s\n" "${SLURM_JOB_ID-}" "${SLURM_STEP_ID-}" "$(hostname -s)"; '
         'exec /usr/bin/python3 -B "$@"', "native-cpu", "/audit/audit.py",
         "--source", "/original-source/probe.py", "native", "--parent", PARENT, "--node", NODE, "--seconds", "210",
         "--data", "/clevr-train", "--binding", "/original-source/INPUTS.json",
