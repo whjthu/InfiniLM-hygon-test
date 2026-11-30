@@ -196,10 +196,23 @@ def load_originals():
     return {name: path.read_bytes() for name, path in source.items()}
 
 
+def attempt_directory(journal, constants, resume_unsent):
+    if not resume_unsent:
+        return journal
+    prior = json.loads((journal / "transport.json").read_bytes())
+    first = json.loads((journal / "intent.json").read_bytes())
+    if (prior["request"] != constants["REQUEST"] or prior["remote_outcome"] != "PAYLOAD_NOT_SENT"
+            or any(prior[name] is not False for name in ("remote_received", "payload_send_attempted", "payload_flushed"))
+            or first["PINS"] != constants["PINS"]):
+        raise ValueError("The original payload may have executed or its source differs")
+    return journal.with_name(journal.name + "-preauth-retry")
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--publication", required=True)
     cli.add_argument("--request", required=True)
+    cli.add_argument("--resume-unsent", action="store_true")
     args = cli.parse_args()
     if not re.fullmatch("[0-9a-f]{40}", args.publication) or not re.fullmatch("[0-9a-f]{32}", args.request):
         cli.error("exact source publication and original observer request required")
@@ -211,7 +224,7 @@ def main():
     program = "\n".join(f"{key}={value!r}" for key, value in constants.items()) + "\n" + REMOTE
     compile(program, "<training79 target staging>", "exec")
     payload = document({name: b64encode(raw).decode("ascii") for name, raw in sources.items()})
-    journal = LOCAL / ("training79-driver-hour-launch-" + args.request)
+    journal = attempt_directory(LOCAL / ("training79-driver-hour-launch-" + args.request), constants, args.resume_unsent)
     journal.mkdir()
     save(journal / "intent.json", document(constants))
     result = send(transport(), request=args.request, program=program, data=payload,
