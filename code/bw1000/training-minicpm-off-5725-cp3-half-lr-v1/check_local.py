@@ -1,4 +1,5 @@
 import json
+from base64 import b64encode
 from pathlib import Path
 import subprocess
 import sys
@@ -147,6 +148,30 @@ class TestHalfLR(unittest.TestCase):
         self.assertIn("claim['planned_native_forwards'] == 32", launch)
         self.assertIn("claim['planned_optimizer_updates'] == 1", launch)
         self.assertIn(carriers.MANIFEST, launch)
+
+    def test_gpu_carrier_honors_released_and_active_holds(self):
+        launcher = carriers.gpu_launcher()
+        historical = "coordination/tasks/training-minicpm-off-5725-resume25-owner-5be85fdaad2d.json"
+        claim = json.loads((launcher["REPO"] / historical).read_bytes())
+        claim.update(schema=carriers.SCHEMA, scope="c" * 32, transport_request="d" * 32,
+                     source_manifest_SHA256=carriers.MANIFEST, planned_optimizer_updates=1,
+                     planned_native_forwards=32, launcher_SHA256=launcher["digest"](launcher["render"]().encode()))
+        members = {key: (launcher["REPO"] / path).read_bytes() for key, path in launcher["FILES"].items()}
+        for key, body in members.items():
+            claim[key + "_SHA256"] = launcher["digest"](body)
+        launcher["packet"](json.dumps(claim).encode(), "b" * 40)
+
+        scope = {"__name__": "gpu_carrier_test"}
+        exec(compile(launcher["render"](), "gpu-carrier-test", "exec"), scope)
+        for key, state in (("user_hold", "HELD_BY_USER"), ("infiniops_hold", "HELD_FOR_INFINIOPS")):
+            held = dict(json.loads(members[key]), state=state, nodes=[claim["node"]])
+            held_raw = json.dumps(held).encode()
+            held_claim = dict(claim, **{key + "_SHA256": launcher["digest"](held_raw)})
+            raw_claim = json.dumps(held_claim).encode()
+            records = dict(members, **{key: held_raw, "claim": raw_claim})
+            data = json.dumps({name: b64encode(body).decode() for name, body in records.items()}).encode()
+            with self.assertRaisesRegex(ValueError, "excluded by a current handover"):
+                scope["authenticate"](data, claim["transport_request"], launcher["digest"](raw_claim), "b" * 40)
 
 
 if __name__ == "__main__":

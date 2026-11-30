@@ -42,6 +42,10 @@ def gpu_launcher():
 
     def render():
         text = swap(original_render(), repr(ns["SCHEMA"]), repr(SCHEMA))
+        text = swap(text,
+                    "and hold['state'] == state\n              and NODE not in hold['nodes']",
+                    "and hold['state'] in (state, 'RELEASED_BY_USER')\n"
+                    "              and (hold['state'] != state or NODE not in hold['nodes'])")
         for expression, prior, new in (
             ("claim['planned_optimizer_updates']", 23, 1),
             ("claim['planned_native_forwards']", 736, 32),
