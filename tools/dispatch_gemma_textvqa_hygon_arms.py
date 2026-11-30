@@ -23,9 +23,10 @@ DOMAIN = PROJECT / "results/training-gemma-usgs72-fresh-initial-domain25-v1"
 BASE = PROJECT / "results/training-gemma-original-model-v1"
 PARENT = "1103606"
 ARMS = {
-    "Hygon": ("f13r2n04", "1103606.5640", "1103606.5961", "897b5aadef83c6c4cdab76d2a3d9a24c83e3eb47c6e97a48e7f71e8e24b3515c"),
-    "Hygon_before": ("f13r2n06", "1103606.5642", "1103606.5962", "e6b624e3342df4d84751be5b65c2722137ff17109f2dfb18db8c5fd4c916b98c"),
+    "Hygon": ("f13r1n14", "1103606.5947", "training80-dcu-standby-c5bf14001119-f13r1n14", "897b5aadef83c6c4cdab76d2a3d9a24c83e3eb47c6e97a48e7f71e8e24b3515c"),
+    "Hygon_before": ("f13r1n19", "1103606.5956", "training80-dcu-standby-46059f174209-f13r1n19", "e6b624e3342df4d84751be5b65c2722137ff17109f2dfb18db8c5fd4c916b98c"),
 }
+NAMESPACE = "gemma5000-hygon-controller-v2"
 PCI = "e525aa51a53bc8890d0419efa119adddd863277d64d6d15353456c15ef428fd5"
 PINS = {
     WORKER: "51d39a0959f27e9f8493e2ff4bc0800bfdf9a34a7daad933ce53d5ab3a357807",
@@ -76,10 +77,12 @@ def fields(text):
 
 
 def admission(arm):
-    node, old, pre, _ = ARMS[arm]
+    node, old, previous_label, _ = ARMS[arm]
     job, = map(fields, query("scontrol", "show", "job", PARENT, "--oneliner"))
     need(job["JobState"] == "RUNNING" and job["UserId"].endswith(f"({os.getuid()})"), "parent job differs")
     need(node in query("scontrol", "show", "hostnames", job["NodeList"]), "project node disappeared")
+    seen = False
+    expected_tres = "cpu=8,gres/dcu=8,mem=16G,node=1"
     for row in map(fields, query("scontrol", "show", "step", PARENT, "--oneliner")):
         handle = row.get("StepId", "")
         if not re.fullmatch(PARENT + r"\.\d+", handle):
@@ -87,13 +90,33 @@ def admission(arm):
         place = row["NodeList"]
         hosts = [place] if re.fullmatch(r"f\d+r\d+n\d+", place) else query("scontrol", "show", "hostnames", place)
         if node in hosts:
-            need(handle == old and hosts == [node] and row["State"] == "TIMEOUT"
-                 and "gres/" not in (row.get("TRES") or ""), "target has a different numbered holder")
-    rows = [line.split("|") for line in query("sacct", "-nP", "-j", pre,
-            "-o", "JobIDRaw,JobName%100,State,ExitCode,NodeList,AllocTRES") if line.startswith(pre + "|")]
-    need(len(rows) == 1 and rows[0][1] == "gemma79-zero-placement-62491b1f74-" + node
-         and rows[0][2:5] == ["COMPLETED", "0:0", node] and "gres/" not in rows[0][5],
-         "placed node probe lacks exact completed accounting")
+            need(handle == old and hosts == [node] and row["Name"] == previous_label
+                 and row["State"] in ("RUNNING", "COMPLETING") and row["TRES"] == expected_tres and not seen,
+                 "target has a different numbered holder")
+            seen = True
+    rows = [line.split("|") for line in query("sacct", "-nP", "-j", old,
+            "-o", "JobIDRaw,JobName%100,State,ExitCode,NodeList,AllocTRES") if line.startswith(old + "|")]
+    need(len(rows) == 1 and rows[0][1] == previous_label and rows[0][4:] == [node, expected_tres],
+         "existing standby identity or resources differ")
+    state = rows[0][2].split()[0].rstrip("+")
+    need(state in ("RUNNING", "COMPLETING", "COMPLETED", "CANCELLED"), "old step state unclassified")
+    return seen, state
+
+
+def yield_standby(root, arm):
+    _, old, _, _ = ARMS[arm]
+    present, state = admission(arm)
+    store(root / "standby-handoff-intent.json", dict(step=old, observed_present=present, state=state))
+    if present and state == "RUNNING":
+        subprocess.run(["scancel", old], stdin=subprocess.DEVNULL, check=True, timeout=12)
+    deadline = time.monotonic() + 55
+    while time.monotonic() < deadline:
+        present, state = admission(arm)
+        if not present and state in ("COMPLETED", "CANCELLED"):
+            store(root / "standby-terminal.json", dict(step=old, actual_state=state, controller_step_absent=True))
+            return
+        time.sleep(1)
+    raise TimeoutError("standby has no verified terminal release")
 
 
 def device_snapshot(node):
@@ -182,7 +205,7 @@ def supervisor(root, arm):
             "--nodes=1", "--ntasks=1", "--nodelist=" + node]
     gpu_args = base + ["--cpus-per-task=8", "--mem=64000M", "--gres=dcu:1", "--time=" + str(STEP_MINUTES),
                        "--job-name=" + label + "-gpu", HOST, "-I", "-S", "-B", entry, "gpu", str(root), arm]
-    admission(arm)
+    yield_standby(root, arm)
     store(root / "srun-intent.json", dict(arm=arm, label=label, epoch=time.time(), argv=gpu_args))
     gpu_result = subprocess.run(gpu_args, stdin=subprocess.DEVNULL)
     result = dict(arm=arm, gpu_returncode=gpu_result.returncode, independent_zero_gres_post=None)
@@ -203,7 +226,7 @@ def launch(source, packet):
         exact(path, pin)
     for arm in ARMS:
         admission(arm)
-    parent = PROJECT / "incoming" / "gemma5000-hygon-controller-v1"
+    parent = PROJECT / "incoming" / NAMESPACE
     parent.mkdir(mode=0o700)
     entry = parent / "owner.py"
     exact_source = source.encode()
@@ -215,7 +238,7 @@ def launch(source, packet):
     epoch = time.time()
     scopes = {}
     for arm, req in refs.items():
-        node, _, pre, checkpoint = ARMS[arm]
+        node, predecessor, _, checkpoint = ARMS[arm]
         path = PROJECT / "results" / ("gemma-textvqa-val5000-" + req)
         path.mkdir(mode=0o700)
         grant = dict(request=req, arm=arm, parent=PARENT, node=node, gold_allowed=False,
@@ -227,7 +250,7 @@ def launch(source, packet):
                      media_readback_SHA256="25d43517b313e1a7d23dcec8107d0c9eb107597b0a471d98aac2f2c600845f3a",
                      media_bytes_and_64_train_disjoint_verified=True)
         store(path / "grant.json", grant)
-        scopes[arm] = dict(request=req, node=node, before_probe=pre, root=str(path))
+        scopes[arm] = dict(request=req, node=node, standby_predecessor=predecessor, root=str(path))
     store(parent / "intent.json", dict(transport=packet["transport"], publication=packet["publication"],
                                        source_SHA256=sha256(exact_source).hexdigest(), scopes=scopes))
     for arm, row in scopes.items():
