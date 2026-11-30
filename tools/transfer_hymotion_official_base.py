@@ -113,9 +113,20 @@ def relay(expected_offset, windows, publication, budget, exchange, log_root):
         try:
             response = exchange(prefix + data, remaining)
         except (OSError, subprocess.SubprocessError) as error:
-            raise RuntimeError(f'{request} {operation} unresolved; inspect the existing ledger') from error
-        stage.need(response.returncode == 0 and 0 < len(response.stdout) <= 8192,
-                   f'{request} {operation} unresolved; inspect the existing ledger')
+            save(directory / f'{attempt}-transport.json', dict(phase=operation, offset=offset,
+                 error_type=type(error).__name__, remote_outcome='UNKNOWN'))
+            raise RuntimeError(f'{request} {operation} unresolved; inspect the existing ledger') from None
+        if response.returncode != 0 or not 0 < len(response.stdout) <= 8192:
+            # SSH verbose output includes the full command and local key path.
+            last_error = next((line for line in reversed(response.stderr.splitlines())
+                               if line.count(b': ') and not line.startswith((b'debug', b'OpenSSH_'))), b'')
+            save(directory / f'{attempt}-transport.json', dict(phase=operation, offset=offset,
+                 transport_rc=response.returncode, stdout_bytes=len(response.stdout),
+                 stdout_sha256=digest(response.stdout), stderr_sha256=digest(response.stderr),
+                 target_deadline=b'TimeoutError: receiver deadline' in last_error,
+                 receiver_short_or_invalid_range=b'short, overlong or different segment' in last_error,
+                 remote_outcome='UNKNOWN'))
+            raise RuntimeError(f'{request} {operation} unresolved; inspect the existing ledger')
         receipt = json.loads(response.stdout)
         stage.need((receipt['request'], receipt['operation']) == (request, operation), 'wrong target receipt')
         save(directory / f'{attempt}-receipt.json', receipt)
