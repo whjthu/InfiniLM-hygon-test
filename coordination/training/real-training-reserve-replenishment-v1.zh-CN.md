@@ -31,7 +31,7 @@ Astra 将 LLaVA CLEVR 列为第五条独立放置的候选。原训练入口、�
 |Gemma VizWiz，`f13r1n12` 八卡|原 800 行、96 次前向，完成两次正学习率更新并保存 CP3|核 [v5](../../code/bw1000/training-gemma-vizwiz-three-updates-persistent-cp3-v5/HANDOFF.md) 生产挂载、独立 CP3 reader 和当前八卡。旧 v4 挂载证据保留原版本归属。|
 |HunyuanVideo，`f13r3n13` 单卡|同一 CP20 的第 21 步按原率与半率各更新一次，分别保存 CP21|核 [两臂](../../results/bw1000/2026-12-01/training79-observer-coexistence-and-hunyuanvideo-cp21-local.json) 的目标缓存、权重、CP20、运行器和同一张卡。|
 |SDXL ratchet，`1194900/f12r3n03` 单卡|从原生 CP1 恢复，用另两个原训练视角推进至 CP3|[本地源包](../../code/bw1000/training-sdxl-ratchet-cp1-to3-v1/HANDOFF.md) 已过真实源接口检查。核旧步骤账务、宿主入口、CP1 与只读资产挂载及实际卡。|
-|Z-Image Style18，`f13r2n07` 单卡|保持原 12 行与名义 25 步，对齐连续与 CP10 恢复臂的第 16/17 步|按 [首差证据](../../results/bw1000/2026-11-30/zimage-style18-step16-17-original-boundary.json) 由 Sol 补两臂状态采集，再验冻结入口与实际卡。|
+|Z-Image Style18，`f13r2n07` 单卡|保持原 12 行与名义 25 步，对齐连续与 CP10 恢复臂的第 16/17 步|按 [首差证据](../../results/bw1000/2026-11-30/zimage-style18-step16-17-original-boundary.json) [配对采集源码](../../code/bw1000/training-zimage-style18-step16-17-native-paired-v1/HANDOFF.md) 已通过本机检查。绑定两个同物理卡的独立宿主入口，再验目标运行包与实际卡。|
 
 后备 LLaVA `f13r3n14` 八卡，先做 [同前缀 EOS 诊断](../../code/bw1000/training-llava-clevr-same-prefix-eos-v1/HANDOFF.md)，证据支持后才冻结新训练。后备 Qwen `f13r1n09` 八卡，沿原 v5 核实旧启动权已撤销或终结后再准备两步真实更新。十五台用户保留已解除。InfiniOps 的独立保留仍按原表执行。
 
