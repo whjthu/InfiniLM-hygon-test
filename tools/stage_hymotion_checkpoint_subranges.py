@@ -19,6 +19,7 @@ from hashlib import sha256
 import json, os, sys
 from pathlib import Path
 
+phase = "setup"
 try:
     root = Path(ROOT) / "HY-Motion-1.0"
     staging = root / (".range-" + str(OFFSET))
@@ -38,11 +39,14 @@ try:
         return data
 
     if OP == "assemble":
+        phase = "inspect_ledger"
         with stage.locked(root):
             state = stage.load(root, SPEC)
             stage.need(state["confirmed_bytes"] == OFFSET and not state["sealed"], "target range moved")
             stage.need(staging.resolve(strict=True) == staging and len(PINS) == amount, "part staging differs")
+            phase = "read_parts"
             data = b"".join(read_part(i, checksum) for i, checksum in enumerate(PINS))
+        phase = "commit_range"
         result = stage.append(root, SPEC, OFFSET, WHOLE_PIN, BytesIO(data))
         response = dict(state="COMMITTED", **result)
         try:
@@ -86,7 +90,14 @@ try:
             else:
                 response = dict(state="INSPECTED", present_parts=present)
 except Exception as error:
-    response = dict(state="REFUSED", error_type=type(error).__name__)
+    known = {
+        "target range moved", "part staging differs", "missing or invalid part", "stored part SHA differs",
+        "short, overlong or different segment", "last committed segment changed", "bounded stage checkpoint exceeded",
+        "staging payload identity changed or committed bytes were lost", "original segment SHA required",
+        "Invalid file descriptor", "I/O operation on closed file.",
+    }
+    response = dict(state="REFUSED", phase=phase, error_type=type(error).__name__,
+                    known_reason=str(error) if str(error) in known else None)
 print(json.dumps(dict(response, request=REQUEST, offset=OFFSET), sort_keys=True), flush=True)
 '''
 
@@ -122,9 +133,9 @@ def run(offset, max_parts, publication):
         if result['remote_outcome'] != 'RESPONSE_OBSERVED':
             raise RuntimeError(f'{operation} {request} {result["remote_outcome"]}; inspect before continuing')
         response = result['response']
+        print(json.dumps(response, sort_keys=True), flush=True)
         whole.stage.need(response['offset'] == offset and response['state'] != 'REFUSED',
                          f'{operation} {request} did not pass on target')
-        print(json.dumps(response, sort_keys=True), flush=True)
         return response
 
     before = target('inspect')
