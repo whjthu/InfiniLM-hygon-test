@@ -38,6 +38,29 @@ try:
         stage.need(pin(data) == expected, "stored part SHA differs")
         return data
 
+    def rebind_shared_mount(state):
+        # st_dev is assigned by the login host. Retain the inode and prove
+        # the complete ledger prefix before updating this checkpoint's host ID.
+        with stage.payload_open(root, os.O_RDONLY) as file:
+            before = os.fstat(file.fileno())
+            if [before.st_dev, before.st_ino] == state["file"]:
+                return False
+            stage.need(before.st_ino == state["file"][1] and before.st_uid == os.getuid()
+                       and before.st_size == state["confirmed_bytes"] and not state["sealed"],
+                       "cross-mount inode, owner or size differs")
+            for segment in state["segments"]:
+                block = file.read(segment["bytes"])
+                stage.need(len(block) == segment["bytes"] and pin(block) == segment["SHA256"],
+                           "cross-mount committed prefix SHA differs")
+            def identity(info):
+                return (info.st_dev, info.st_ino, info.st_uid, info.st_size, info.st_mode,
+                        info.st_ctime_ns, info.st_mtime_ns)
+            stage.need(identity(before) == identity(os.fstat(file.fileno()))
+                       == identity((root / "payload.partial").lstat()), "cross-mount file changed during verification")
+        state["file"] = [before.st_dev, before.st_ino]
+        stage.checkpoint(root, state)
+        return True
+
     if OP == "assemble":
         phase = "inspect_ledger"
         with stage.locked(root):
@@ -46,9 +69,14 @@ try:
             stage.need(staging.resolve(strict=True) == staging and len(PINS) == amount, "part staging differs")
             phase = "read_parts"
             data = b"".join(read_part(i, checksum) for i, checksum in enumerate(PINS))
+            stage.need(len(data) == count and pin(data) == WHOLE_PIN, "joined range SHA differs")
+            phase = "rebind_verified_shared_mount"
+            # Windows local fixture runs on a single device. The production
+            # receiver only uses the mount reconciliation on the target POSIX host.
+            rebound = os.name == "posix" and rebind_shared_mount(state)
         phase = "commit_range"
         result = stage.append(root, SPEC, OFFSET, WHOLE_PIN, BytesIO(data))
-        response = dict(state="COMMITTED", **result)
+        response = dict(state="COMMITTED", shared_mount_rebound=rebound, **result)
         try:
             with stage.locked(root):
                 for i, checksum in enumerate(PINS):
@@ -94,6 +122,8 @@ except Exception as error:
         "target range moved", "part staging differs", "missing or invalid part", "stored part SHA differs",
         "short, overlong or different segment", "last committed segment changed", "bounded stage checkpoint exceeded",
         "staging payload identity changed or committed bytes were lost", "original segment SHA required",
+        "cross-mount inode, owner or size differs", "cross-mount committed prefix SHA differs",
+        "cross-mount file changed during verification", "joined range SHA differs",
         "Invalid file descriptor", "I/O operation on closed file.",
     }
     response = dict(state="REFUSED", phase=phase, error_type=type(error).__name__,
