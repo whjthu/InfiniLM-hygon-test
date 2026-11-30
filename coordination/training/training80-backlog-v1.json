@@ -1802,11 +1802,11 @@
         "f13r1n14": 1
       },
       "min_updates": 1,
-      "next_action": "原生变换器已在目标容器严格加载全部 422 个 FP32 状态。B10 首步 worker 已写入，接下来封存完整管线资产、单卡启动及资源准入，核一次正学习率更新和新检查点。B11 留作开发。",
+      "next_action": "原生变换器已在目标容器严格加载。B10 首步 worker 已写入，目标端已核实 B10 清单、统计文件、变换器和双文本提供者配置。接通完整管线的零卡启动检查与单卡资源准入，再核一次真实更新和新检查点。B11 留作开发。",
       "evidence": {
-        "path": "results/bw1000/2026-11-30/training-hymotion-6127-strict-native-base-checkpoint-load.json",
-        "bytes": 1746,
-        "SHA256": "9f67ff43b105132b0926d6d200bc44ffa0158ea67a24d6bd4d7dd68d0cd501e0"
+        "path": "results/bw1000/2026-11-30/training-hymotion-b10-first-update-target-assets-bound.json",
+        "bytes": 3100,
+        "SHA256": "4ea934dcba7818f7345262f0f89e1c46b5f3b224ec06b652dbf170a8d0fad8b4"
       }
     },
     {
@@ -1888,25 +1888,49 @@
       "id": "reserve-gemma-vizwiz-native-first-two-positive",
       "case": "T02.domain-vizwiz-two-positive-native",
       "kind": "training",
-      "state": "blocked",
+      "state": "terminal",
       "priority": 2,
       "placement": {
         "f13r1n12": 8
       },
       "min_updates": 2,
-      "next_action": "独立只读别名配合 Slurm 宿主工作目录 /，已通过真实零卡 .6139 的授权、输入和源码校验。将该设置接入生产启动器，复用原 .6134 清场和新鲜物理准入后再派发新训练范围。仍须核四 worker 顺序和两个正学习率更新。",
+      "next_action": "八卡 .6141 进入训练入口后，八个 rank 均因原运行时参数联合检查退出。0 次前向、0 次更新，.6142 清场已核。保留原范围终态，分别核实际 dataloader 与 trainer 字段后再立新范围。",
+      "direct_request": "c96ef5de64904da7a94590da15e57ff6",
+      "attempt_receipts": ["local-only/train-vizwiz-v3-neutral-cwd-eight-card-once-c96ef5de64904da7a94590da15e57ff6.json"],
+      "slurm_step": "1103606.6141",
+      "completed_optimizer_updates": 0,
+      "clean_post_handle": "1103606.6142",
       "evidence": {
-        "path": "results/bw1000/2026-11-30/training-vizwiz-6137-to-6139-neutral-host-cwd-zero-card.json",
-        "bytes": 3303,
-        "SHA256": "27d38d896e91950592e0a42884318234496ec8bd7f8ab4e8bf5ff44729de9b59"
+        "path": "results/bw1000/2026-11-30/training-vizwiz-6141-native-rank-contract-failure-and-clean-post.json",
+        "bytes": 3268,
+        "SHA256": "999a950c17abd32e7baf8eec8c51f7123aed15968c57c714e5f33d2a50aa5f18"
       },
-      "source": "code/bw1000/training-gemma-vizwiz-three-updates-authority-alias-v2/render.py"
+      "source": "code/bw1000/training-gemma-vizwiz-three-updates-neutral-cwd-v3/render.py"
+    },
+    {
+      "id": "reserve-minicpm-off-cp2-first-positive-lr-pair",
+      "case": "T05.domain-open-food-facts-cp2-update3-lr-pair",
+      "kind": "training",
+      "state": "blocked",
+      "priority": 2,
+      "placement": {"f13r1n19": 8},
+      "min_updates": 2,
+      "next_action": "从原 CP2 和同一数据游标冻结两臂，各执行一次正学习率第 3 步。先核原日志能否提供同口径参数变化范数，再决定是否需新基准臂。候选臂仅改实际学习率为一半，另存 CP3。保持 14 个留出样本封存，完成新八卡准入再计库存。",
+      "evidence": {
+        "path": "results/bw1000/2026-11-30/specialized-minicpm-off-5746-resume-through-step25.json",
+        "bytes": 3538,
+        "SHA256": "d21c120718b790f07b6964e9bcba6ad40c394988ecd9b88cb45b40889bddb20c"
+      },
+      "source": "code/bw1000/training-minicpm-off-5725-resume25-v1/launch_resume.py"
     },
     {
       "id": "gemma-vizwiz-native-three-v1-original-6133",
       "case": "T02.domain-vizwiz-two-positive-native",
       "kind": "training",
       "state": "terminal",
+      "priority": 2,
+      "placement": {"f13r1n12": 8},
+      "next_action": "原八卡在只读挂载检查处退出，原清场已独立核验。原范围保留终态。",
       "min_updates": 2,
       "completed_optimizer_updates": 0,
       "handle": "1103606.6133",
