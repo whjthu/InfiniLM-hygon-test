@@ -1802,11 +1802,11 @@
         "f13r1n14": 1
       },
       "min_updates": 1,
-      "next_action": "原生变换器已在目标容器严格加载。B10 首步 worker 已写入，目标端已核实 B10 清单、统计文件、变换器和双文本提供者配置。接通完整管线的零卡启动检查与单卡资源准入，再核一次真实更新和新检查点。B11 留作开发。",
+      "next_action": "零卡 .6156 已实际加载完整管线、422 个 BF16 状态和 B10 原缓存。接通单卡启动与资源准入，待确认当前保底归还后核一次真实更新并独立读回检查点。B11 留作开发。",
       "evidence": {
-        "path": "results/bw1000/2026-11-30/training-hymotion-b10-first-update-target-assets-bound.json",
-        "bytes": 3100,
-        "SHA256": "4ea934dcba7818f7345262f0f89e1c46b5f3b224ec06b652dbf170a8d0fad8b4"
+        "path": "results/bw1000/2026-11-30/training-hymotion-6156-full-native-pipeline-bf16-cpu.json",
+        "bytes": 1592,
+        "SHA256": "838b9fb0d341928d2a19aca1f68e73ffd9640161ae5eb99b2546b1045f707801"
       }
     },
     {
@@ -1922,6 +1922,18 @@
         "SHA256": "d21c120718b790f07b6964e9bcba6ad40c394988ecd9b88cb45b40889bddb20c"
       },
       "source": "code/bw1000/training-minicpm-off-5725-resume25-v1/launch_resume.py"
+    },
+    {
+      "id": "reserve-gemma-vizwiz-native-warmup-v4",
+      "case": "T02.domain-vizwiz-native-warmup-v4",
+      "kind": "training",
+      "state": "blocked",
+      "priority": 2,
+      "placement": {"f13r1n12": 8},
+      "min_updates": 2,
+      "next_action": "零卡 .6155 核实原生迁移后的预热表示和实际前三个学习率。完成新挂载零卡预检及当前 .6146 归还后，验证同配方 96 次前向及两次正学习率更新。",
+      "evidence": {"path": "results/bw1000/2026-11-30/training-vizwiz-6155-native-warmup-scheduler-cpu.json", "bytes": 1994, "SHA256": "582ce794648aaa61cae5efa020a26e84b086cdd13f83107c5827e2b62ca300b1"},
+      "source": "code/bw1000/training-gemma-vizwiz-three-updates-warmup-overlay-v4/render.py"
     },
     {
       "id": "gemma-vizwiz-native-three-v1-original-6133",
