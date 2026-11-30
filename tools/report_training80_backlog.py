@@ -491,6 +491,11 @@ def plan(snapshot, backlog, *, repo=REPO, ledger_path=None, holds=(), now=None, 
         verified_unsubmitted=ready_training,
         dispatchable_now=ready_to_dispatch,
         minimum=minimum,
+        dispatchable_shortfall=max(0, minimum - ready_to_dispatch),
+        verified_waiting_by_dispatch_state=dict(Counter(
+            row['dispatch_state'] for row in training
+            if row['candidate_state'] == 'ready' and row['dispatch_state'] != 'proposed_for_root'
+        )),
         verified_remaining_if_proposals_submit=after_proposed_dispatch,
         preparations_needed_to_restore_minimum=prepare_shortfall,
         preparation_queue=preparation[:prepare_shortfall],

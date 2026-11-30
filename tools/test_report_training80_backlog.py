@@ -117,6 +117,9 @@ class BacklogTest(unittest.TestCase):
             result = self.run_plan(self.trial(), snapshot=receipt)
             self.assertEqual(result['outstanding_training_ready'], 1)
             self.assertEqual(result['training_ready_deficit'], 4)
+            supply = result['training_supply']
+            self.assertEqual(supply['dispatchable_shortfall'], 5)
+            self.assertEqual(supply['verified_waiting_by_dispatch_state'], {'awaiting_fresh_device_receipt': 1})
             self.assertEqual(result['proposed_DCU'], 0)
             self.assertEqual(result['admission_clear_nodes'], 0)
             self.assertIsNone(result['measured_busy_percent'])
@@ -242,6 +245,8 @@ class BacklogTest(unittest.TestCase):
         self.assertEqual(result['training_ready_deficit'], 3)
         supply = result['training_supply']
         self.assertEqual(supply['declared_ready'], 3)
+        self.assertEqual(supply['dispatchable_shortfall'], 4)
+        self.assertEqual(supply['verified_waiting_by_dispatch_state'], {'awaiting_nonoverlapping_nodes': 1})
         self.assertEqual(supply['verified_remaining_if_proposals_submit'], 1)
         self.assertEqual(supply['preparations_needed_to_restore_minimum'], 4)
         self.assertEqual({row['id'] for row in supply['preparation_queue']}, {blocked['id'], invalid['id']})
