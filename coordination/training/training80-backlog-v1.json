@@ -2032,13 +2032,13 @@
         "f13r1n12": 8
       },
       "min_updates": 1,
-      "next_action": "从 .6289 的原生 CP3 派生独立恢复入口，复用 25 步计划和原八 rank 输入顺序，核 AdamW、调度器、采样游标及各 rank RNG。实际第 4 步使用同配方的正学习率，保存 CP4 并由新进程独立读回。先在目标端验证入口和原状态，再核八卡放置。",
+      "next_action": "恢复回调、CP4 reader 及冻结器的本机检查通过。用 .6072 原八 rank 共 800 个逻辑槽和 .6291 原 stdout 固定下一步 32 个物理槽。核实际 Accelerate 跳批提供方，装配新 keeper 及 n12 八卡准入，在名义 25 步配方中只完成第 4 步并读回 CP4。",
       "evidence": {
         "path": "results/bw1000/2026-12-01/training-vizwiz-6289-actual-native-cp3-terminal-and-readback.json",
         "bytes": 2830,
         "SHA256": "9fc29d1338c536ca02188f080219d54ab350adc8221ed472efbd45dcf98a4dd2"
       },
-      "source": "code/bw1000/training-gemma-vizwiz-three-updates-persistent-cp3-v5/render.py"
+      "source": "code/bw1000/training-gemma-vizwiz-cp3-resume4-v1/freeze_inputs.py"
     },
     {
       "id": "reserve-sdxl-ratchet-native-cp1-to3-multiview",
@@ -2130,17 +2130,22 @@
       "id": "reserve-minicpm-off-cp2-adapter-identity-before-half-lr",
       "case": "T05.domain-minicpm-off-half-lr-cp2-identity-corrected",
       "kind": "training",
-      "state": "blocked",
+      "state": "submitted",
       "priority": 5,
       "placement": {
         "f13r1n19": 8
       },
       "min_updates": 1,
-      "next_action": "v2 已部署，独立核 17 项目标运行文件。n19 原零卡 .6327 已完成，当时八 PCI 无持有者且端口可用。锁定新训练认领后由现有 owner 重新核当前八卡准入，实际提交后立即扣减并登记原句柄。",
+      "next_action": "原 owner 的 .6328 重新核验通过，八卡 .6329 已实际提交。跟踪该原步骤的实际第 3 步、终态和独立 CP3 读回，储备已扣除。",
+      "direct_request": "77cffcb6fdb6445d9dffada6840e587f",
+      "attempt_receipts": [
+        "local-only/minicpm-reserve-v2-n19-gpu-once-c6b3d3d495424a74abacbbddb81d9add.json"
+      ],
+      "slurm_step": "1103606.6329",
       "evidence": {
-        "path": "results/bw1000/2026-12-01/training-reserve-minicpm-v2-target-stage-and-n19-6327.json",
-        "bytes": 2386,
-        "SHA256": "cd36b7f9ecf9eaad0dbacfd554ca9f47961c867439ec8f92c08fb0afe81b6d31"
+        "path": "results/bw1000/2026-12-01/training-reserve-minicpm-v2-original6329-eight-DCU-running.json",
+        "bytes": 1389,
+        "SHA256": "e42733b4cb936aba332d55b6e3c6924b5d772a24f6cff4e7e6cd4d3270c23ae8"
       },
       "source": "code/bw1000/training-minicpm-off-5725-cp3-half-lr-v2/carriers.py"
     },

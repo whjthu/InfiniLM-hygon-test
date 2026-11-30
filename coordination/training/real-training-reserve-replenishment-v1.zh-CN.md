@@ -10,11 +10,11 @@
 |---|---|
 |1 HY Motion|目标端已核 n17 运行包与原生资产。只交接自有 `1103606.6300`，新鲜核对八个 PCI、设备占用和端口后，跑 B10 连续两步及新进程恢复一步。|
 |2 VGGT|两臂从 TUM RGB-D 原 CP10 各执行一次第 11 步，分别用 `2e-5` 和 `1e-5`。本机已验证两臂入口和独立 CP11 读回。下一步选独立单卡并封 HOST owner，避开原 `.1646` 所在节点。|
-|3 Gemma VizWiz|沿已读回的原生 CP3 派生 CP4。保持原八 rank 的数据顺序和 25 步调度，从第 4 步做一次实际正学习率更新。首轮先验恢复入口、下一步输入及独立读回。|
-|4 MiniCPM Open Food Facts|原 CP2 的 372 个具名张量已与原第 3 步前八个 rank 的记录核对一致。v2 目标包已独立验证，n19 原零卡预检 .6327 通过。派发时重新核实际八卡。 [部署和账务](../../results/bw1000/2026-12-01/training-reserve-minicpm-v2-target-stage-and-n19-6327.json)|
-|5 InternVL|用 A100 八 rank 首微批元数据定位 HIP 的输入指纹差异，并据此准备训练入口。原放置先清除待对账持有。|
+|3 Gemma VizWiz|CP3→4 恢复入口、输入冻结器和独立 CP4 读回已通过本机检查。目标端需绑定原 .6072 的 800 槽与 .6291 的 CP3 清单，核生产跳批、keeper 和八卡。|
+|4 InternVL|用 A100 八 rank 首微批元数据定位 HIP 的输入指纹差异，并据此准备训练入口。原放置先清除待对账持有。|
+|5 LLaVA CLEVR|先核 .5798 图像在原 64 行的唯一对应，再做同前缀真实 EOS 诊断。证据支持后冻结新训练视图，完成两次正学习率更新。|
 
-两条独立后备为 LLaVA CLEVR 监督边界训练和 HunyuanVideo 两份 CP21 的第 22 步恢复对照。LLaVA 先取得同前缀生成边界证据。HunyuanVideo 从两份已验证的 CP21 分别续训一步，先核相同输入和各自 RNG，再保存两份 CP22。Gemma USGS 可作为 VizWiz 同节点备选。Qwen TextVQA 继续独立对账原启动权。候选放置均须当轮验证，准备阶段计零。
+MiniCPM v2 已校正 372 个具名张量的身份检查，目标包及 n19 已核，八卡 .6329 已提交并从储备扣除。后备优先使用 HunyuanVideo 两份 CP21 的第 22 步恢复对照。先核相同输入和各自 RNG，再保存两份 CP22。Gemma USGS 暂作 VizWiz 同节点备选。Qwen TextVQA 继续独立对账原启动权。候选放置均须当轮验证，准备阶段计零。[MiniCPM 实际派发账务](../../results/bw1000/2026-12-01/training-reserve-minicpm-v2-original6329-eight-DCU-running.json)
 
 ## 历史准备记录
 
