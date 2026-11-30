@@ -26,3 +26,5 @@ SQLite 保存原子派发记录中已经绑定的 `workload_SHA256`。同一冻�
 Deep inverse RoPE 的直接派发器取得本地预约后，若仍在 `DISPATCHING` 且传输前最后一次设备准入拒绝，先独占写入并持久化 `transport.json`，再将原记录标为 `RETIRED_PRELAUNCH` 并释放节点。保留请求、原意图和收据 SHA，禁止重播原请求。其他工作仍需自己的新鲜设备收据。进入传输前先持久登记 `UNKNOWN`，随后立即复查设备收据。登记之后即使传输超时、进程退出或收据过期，节点继续保留。没有成功写入本地未尝试收据时也保留原记录。
 
 `training_pipeline` 区分本轮有合格设备可派发的训练、已通过任务准入但仍待设备的训练、待准备、待对账和证据错误。已提交和已终结计数来自队列记录。实际运行及等待资源的状态须查对应 Slurm 句柄。五项训练储备只计前两类，设备收据失效时本轮可派发数为零。
+
+派发交接和补位报告都带 `training_supply`。用 `dispatchable_now` 查看当前能派发几项，用 `verified_unsubmitted` 查看剩余有资格的库存。用 `verified_remaining_if_proposals_submit` 与 `preparations_needed_to_restore_minimum` 估计本批派发后的补库需求。训练储备负责人在每次交接时消费 `preparation_queue`，逐项指定执行人和下一份可核对的证据。提交后从库存扣除原请求，同步补入已验证的下一项。

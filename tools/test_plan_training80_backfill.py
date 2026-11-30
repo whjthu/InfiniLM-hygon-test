@@ -80,6 +80,8 @@ class TrainingBackfillTest(unittest.TestCase):
         self.assertTrue(stop['requires_new_device_admission'])
         self.assertEqual([row['candidate'] for row in report['clean_node_dispatches']], ['trial-3'])
         self.assertEqual(report['training_ready_deficit'], 4)
+        self.assertEqual(report['training_supply']['verified_unsubmitted'], 1)
+        self.assertEqual(report['training_supply']['dispatchable_now'], 0)
         self.assertEqual(self.queue.summary()['runs'], {'SUBMITTED': 1})
 
     def test_unknown_original_is_never_selected_for_stop_or_same_node_backfill(self):

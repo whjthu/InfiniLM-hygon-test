@@ -151,6 +151,7 @@ def plan_backfill(snapshot, backlog, *, repo=REPO, holds=(), submitted=(), now=N
     return dict(advisory=True, allocation_DCU=report['allocated_DCU'], fresh_device_receipt=fresh,
                 observation_epoch=report['observed_epoch'], measured_busy_percent=None,
                 training_ready=report['outstanding_training_ready'], training_ready_deficit=report['training_ready_deficit'],
+                training_supply=report['training_supply'],
                 device_groups=groups, clean_node_dispatches=launches, cooperative_stops=stops)
 
 

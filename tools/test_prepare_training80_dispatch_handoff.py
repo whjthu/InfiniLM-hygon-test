@@ -220,6 +220,9 @@ class HandoffTest(unittest.TestCase):
         self.assertEqual(result['training_ready_deficit'], 4)
         self.assertEqual(result['training_pipeline']['ready_to_dispatch'], 1)
         self.assertEqual(result['training_pipeline']['ready_waiting_for_resources'], 0)
+        self.assertEqual(result['training_supply']['dispatchable_now'], 1)
+        self.assertEqual(result['training_supply']['verified_remaining_if_proposals_submit'], 0)
+        self.assertEqual(result['training_supply']['preparations_needed_to_restore_minimum'], 5)
         [packet] = result['coordinator_handoffs']
         self.assertEqual(packet['placement_by_parent'], {'1087656': {'a01r4n16': 8}})
         self.assertEqual(packet['expires_local_monotonic'], self.fleet.now + 56)
