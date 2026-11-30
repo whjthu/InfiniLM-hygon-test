@@ -72,7 +72,7 @@ def sources():
         need({path.name for path in resume.glob("checkpoint-*")} == {"checkpoint-20"}, "ONLY_NEW_CP20")
         phase = "in_process_initial_comparison"
         result = cp.verify(args.original, resume, archive, helper, train4.check_updates, records)
-        report_file(args.work / "result.json", dict(request=args.request, **result,
+        report_file(args.work / "result.json", dict(request=args.request, **result, input_rows=len(records),
                     input_receipt_SHA256=args.input_proof_sha, input_tree_SHA256=data["tree_sha256"],
                     independent_cpu_comparison_required=True))
         return 0 if result["passed"] else 2

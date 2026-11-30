@@ -1,0 +1,7 @@
+# VizWiz native Arrow raw-schema correction
+
+The .6039 attempt verified the original 345722-byte train-only view and failed before Swift or rank initialization. The independent structural receipt 03bc993b939141adbe4a93e96ecd9e55 reported six typed fields in all 800 raw rows. The V2 renderer derives the correction from the .6039 deployment manifest d0c1a44d8aff36091cd0f2a31d203da1e72f2c1507bac264534e182062221b0f.
+
+Render into a fresh local directory and stage each manifest member exactly as indicated in the original V1 handoff. Use a fresh request, label and exclusive output directory with the same zero-GRES, 8 CPU, 32 GiB, 300-second bounds. The new manifest digest is passed through the same probe command. Keep all protected paths read-only, particularly the original VizWiz train800-swift.jsonl at its canonical target path.
+
+The correction checks the six raw fields, exact source role and source lineage, and retains the SHA of the complete bytes at every physical slot. It creates a metadata-only messages/images projection for comparing actual Arrow cells. Swift itself receives the existing byte-identical original JSONL. The exact native Arrow schema, row equality, logical-to-physical permutation, all eight owners and first 96 slots remain independently checked by the original native code. The proof schema remains compatible with the existing VizWiz training callback. A fresh target completed zero-GRES receipt is required before adopting any resulting proof. The local tests use structural fixtures and the existing callback consumer.

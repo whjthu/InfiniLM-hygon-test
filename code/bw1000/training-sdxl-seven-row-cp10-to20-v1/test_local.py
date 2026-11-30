@@ -62,6 +62,8 @@ class Tests(unittest.TestCase):
         self.assertIn(b'sdxl-seven-row-native-cp10-to20-', files["owner.py"])
         self.assertIn(b'(original, original.as_posix(), "ro")', files["owner.py"])
         self.assertEqual(json.loads(files["archive.json"])["training_ledgers"]["continuous"]["visible_rows"], 25)
+        self.assertIn(b'native["input_rows"] == 7', files["owner.py"])
+        self.assertIn(b'**result, input_rows=len(records)', text)
 
 
 if __name__ == "__main__":
