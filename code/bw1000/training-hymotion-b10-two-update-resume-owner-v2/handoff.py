@@ -32,7 +32,9 @@ assert os.environ.get("SLURM_GPUS_ON_NODE") in (None, "", "0", "(null)")
 assert any("/job_1103606/step_" + step + "/" in row + "/" for row in
            Path("/proc/self/cgroup").read_text().splitlines())
 assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == pin
-snapshot = runpy.run_path(path)["snapshot"](False)
+observe = runpy.run_path(path)["snapshot"]
+observe.__globals__["NODE"] = "f13r1n17"
+snapshot = observe(False)
 with socket.socket() as probe:
     probe.bind(("127.0.0.1", int(port)))
 print(json.dumps(dict(snapshot, request=request, port=int(port), port_clear=True)))
@@ -61,8 +63,8 @@ def guard_namespace(source):
     return scope
 
 
-def physical_probe(request, pci, guard):
-    label = "hymotion-n17-release-" + request[:12]
+def physical_probe(request, pci, guard, after_release=False):
+    label = ("hymotion-n17-noderecheck-" if after_release else "hymotion-n17-release-") + request[:12]
     command = ["srun", "--exact", "--threads=1", "--immediate=5", "--jobid=" + PARENT,
                "-N1", "-n1", "--nodelist=" + NODE, "--cpus-per-task=2", "--mem=4096M",
                "--time=00:01:00", "--gres=none", "--job-name=" + label, "--chdir=/",
@@ -84,7 +86,27 @@ def physical_probe(request, pci, guard):
     raise ValueError("ORIGINAL_PHYSICAL_PROBE_TERMINAL_NOT_VISIBLE")
 
 
-def handoff(claim, publication, guard, earlier_intent=None):
+def reconcile_release(audit, request, tag, guard, note):
+    prior = json.loads(guard["read"](audit / "intent.json", note["earlier_intent_SHA256"]))
+    saved = json.loads(guard["read"](audit / "original-standby-terminal.json", note["holder_terminal_SHA256"]))
+    failure = json.loads(guard["read"](audit / ("response-" + note["release_transport"] + ".json"),
+                                         note["failed_response_file_SHA256"]))
+    require(prior["request"] == failure["scope"] == request and prior["step"] == STEP
+            and failure["detail"] == "EXACT_INDEPENDENT_PHYSICAL_PROBE_RC"
+            and all(not (audit / name).exists() for name in
+                    ("fresh-physical.json", "grant.json", "owner-intent.json", "owner-spawn.json")),
+            "EXACT_RELEASE_WITH_FAILED_ZERO_GRES_AND_NO_AUTHORITY")
+    [holder] = guard["accounting"](STEP)
+    [probe] = guard["accounting"](note["failed_probe_step"])
+    require(holder == saved["accounting"] and holder[:4] == [STEP, tag, "COMPLETED", "0:0"]
+            and saved["worker_terminal"]["state"] == "WORKER_RETURNED"
+            and probe[1:4] == ["hymotion-n17-release-" + request[:12], "FAILED", "1:0"]
+            and probe[5] == NODE and "gres" not in probe[6]
+            and guard["current"]() == ({}, {}), "EXACT_ALREADY_RELEASED_CURRENT_N17")
+    return holder
+
+
+def handoff(claim, publication, guard, note=None):
     os.umask(0o077)
     os.environ.update(TZ="UTC", LC_ALL="C")
     request = claim["request"]
@@ -101,18 +123,24 @@ def handoff(claim, publication, guard, earlier_intent=None):
     audit = ROOT / "results" / ("hymotion-b10-n17-handoff-" + request)
     tag, folder, worker, pci = guard["verify_holder"](claim)
     save = guard["save"]
-    if earlier_intent is None:
+    released = note is not None and note.get("holder_terminal_SHA256") is not None
+    if note is None:
         audit.mkdir(mode=0o700)
         save(audit / "intent.json", dict(request=request, publication=publication, step=STEP, node=NODE))
+    elif released:
+        holder = reconcile_release(audit, request, tag, guard, note)
+        save(audit / "probe-correction-intent.json", dict(request=request, publication=publication,
+             previous_probe=note["failed_probe_step"], original_release_SHA256=note["holder_terminal_SHA256"]))
     else:
-        prior = json.loads(guard["read"](audit / "intent.json", earlier_intent))
+        prior = json.loads(guard["read"](audit / "intent.json", note["earlier_intent_SHA256"]))
         require(prior["request"] == request and prior["step"] == STEP and prior["node"] == NODE
                 and {file.name for file in audit.iterdir()} == {"intent.json"},
                 "EXACT_ORIGINAL_INTENT_WITH_NO_SIGNAL_OR_LAUNCH")
         save(audit / "continuation-intent.json", dict(request=request, publication=publication,
-             previous_intent_SHA256=earlier_intent))
-    holder = guard["release"](claim, audit, tag, folder, worker)
-    proof = physical_probe(request, pci, guard)
+             previous_intent_SHA256=note["earlier_intent_SHA256"]))
+    if not released:
+        holder = guard["release"](claim, audit, tag, folder, worker)
+    proof = physical_probe(request, pci, guard, after_release=released)
     proof_sha = save(audit / "fresh-physical.json", proof)
     require(guard["current"]() == ({}, {}), "NODE_CHANGED_BEFORE_HY_MOTION_AUTHORITY")
     release_path = audit / "release.json"
@@ -146,17 +174,16 @@ if __name__ == "__main__":
     sealed = b64decode(packet["claim"], validate=True)
     require(digest(sealed) == CLAIM_SHA256, "EXACT_PUBLISHED_HANDOFF_CLAIM")
     claim = json.loads(sealed)
-    earlier = None
+    note = None
     if "continuation" in packet:
         authorization = b64decode(packet["continuation"], validate=True)
         require(digest(authorization) == CONTINUATION_SHA256, "EXACT_AUTHORIZED_CONTINUATION")
         note = json.loads(authorization)
         require(note["transport_request"] == REQUEST and note["scope"] == claim["request"]
                 and note["original_claim_SHA256"] == CLAIM_SHA256, "EXACT_CONTINUATION_ORIGINAL_SCOPE")
-        earlier = note["earlier_intent_SHA256"]
     guard = guard_namespace(b64decode(packet["guard"], validate=True))
     try:
-        value = handoff(claim, PUBLICATION, guard, earlier)
+        value = handoff(claim, PUBLICATION, guard, note)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         value = dict(error_type=type(exc).__name__, detail=str(exc)[:160])
     value.pop("request", None)

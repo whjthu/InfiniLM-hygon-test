@@ -9,7 +9,7 @@ import shlex
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -55,9 +55,16 @@ def contains(q, node, value):
 
 
 def verify_history(q, archive):
+    # The source archive is pinned and preserved in Asia/Shanghai display time.
+    archive_zone = timezone(timedelta(hours=8))
     for role in ("gpu", "post"):
         row = archive["actual_" + role]
-        need([item for item in acct(q, row[0]) if item[0] == row[0]] == [row], "EXACT_LIVE_READ_OF_FAILED_GPU_AND_CLEAN_POST")
+        utc_row = [*row[:7], *(
+            datetime.fromisoformat(value).replace(tzinfo=archive_zone).astimezone(timezone.utc)
+            .strftime("%Y-%m-%dT%H:%M:%S") for value in row[7:]
+        )]
+        need([item for item in acct(q, row[0]) if item[0] == row[0]] == [utc_row],
+             "EXACT_LIVE_READ_OF_FAILED_GPU_AND_CLEAN_POST")
 
 
 def claim_gate(claim, request, manifest_sha, now):

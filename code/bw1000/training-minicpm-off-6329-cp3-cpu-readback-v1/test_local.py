@@ -19,7 +19,10 @@ class Gates(unittest.TestCase):
     def test_actual_archive_uses_failed_gpu_clean_post(self):
         actual = historical(ARCHIVE)
         def q(*cmd):
-            return ["|".join(actual["actual_gpu" if cmd[2].endswith(".6329") else "actual_post"])]
+            gpu = cmd[2].endswith(".6329")
+            row = actual["actual_gpu" if gpu else "actual_post"]
+            times = ["2026-11-30T21:01:30", "2026-11-30T21:03:27"] if gpu else ["2026-11-30T21:03:30"] * 2
+            return ["|".join([*row[:7], *times])]
         verify_history(q, actual)
         with self.assertRaisesRegex(ValueError, "EXACT_LIVE_READ"):
             verify_history(q, dict(actual, actual_gpu=[*actual["actual_gpu"][:2], "COMPLETED", *actual["actual_gpu"][3:]]))
