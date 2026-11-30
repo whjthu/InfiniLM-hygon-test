@@ -24,6 +24,10 @@
 
 22:26 的双视图确认 62 台、496/632 张卡有保底步骤，17 台待对账。七台新补位有 56 张卡的近期计算回执，n19 和 n14 也已各自独立确认 8 张卡在计算。新一小时实测的两个零卡采集步骤都在跑，79 台已就绪，已写入 263 个采样点。最新完整采样点忙度为 77.75%，完整小时仍待原采集终态。 [n19 补位](training79-n19-6149-standby-refill-eight-computing.json) · [新快照与测量进度](training79-62-standby-after-seven-refills-hour-in-progress.json)
 
+22:39 小时测量已写入 642 点，最新完整点 632 卡均有数据，忙度降至 16.34%。随后的双视图核实大量旧保底正常到期，当时剩 13 台、104 卡有一致确认的保底步骤。已按原作业归还记录做下一批准入。 [低点与自然结束证据](training79-standby-expiry-during-hour-live.json)
+
+零卡采样步骤阻止了旧保底到期后的补位，22:49 有序中断本次采样，保留 960 个原始点。七组补位后，23:07 的独立观测确认 49 台、392 张卡有近期计算回执，同一时点两父作业共有 60 台、480 张卡匹配运行中的八卡保底步骤，19 台未匹配。完整一小时均值仍采用此前的 42.13%。 [中断终态和七组补位](training79-hour-interrupted-and-guarded-refill.json)
+
 ## 今日业务结果
 
 | 工作 | 实证 | 当前边界 |
@@ -31,7 +35,7 @@
 | SDXL 原生续训 | 单卡完成 CP10→20 共 10 次更新。零卡独立复核逐步值、适配器、优化器、调度器和随机状态均一致。恢复适配器与原 CP20 的文件 SHA256 相同。 | 18 点后完成六槽独立开发评分，平均 CLIP 余弦较基座 **+0.0257**，较 CP25 **−0.0201**。[续训记录](sdxl-seven-cp10-to20-6046-ten-updates-and-independent-cp20.json) · [开发评分](sdxl-recovered-cp20-6060-six-generated-6062-independent-development-clip.json) |
 | SDXL CP25 场景生成 | 24 张配对生成全部完成，六类目标共 12 对 CLIP 相似度均提高，平均余弦增量 **+0.0561**。两个独立匿名评分包各有 24 槽。 | 预注册人工评分仍为 **0/48**，配对真实图像参考为 0，正式 FID 待测。[留出场景记录](specialized-sdxl-seven-5789-prospective-clip-and-blind-packs.json) |
 | Gemma 八卡续训 | .6048 因同一存活进程重复缺少 VmRSS 停止，合格更新 0。原 .6050 清场已由根协调者独立核实。 | 保留原失败，下一范围先验证内存采样。[终态记录](gemma-usgs72-v7-6048-rss-terminal-and-original-post.json) |
-| Gemma VizWiz | .6141 原退出后，.6150 八 rank 零卡实测把失败收敛到预热表示检查。.6155 通过原生 Swift/HF 调度器验证，原 0.03 比例迁移后仍为 1 个预热步，前三次学习率分别为 0、0.0001 和约 0.0000995722。 | 新运行时挂载及 GPU 数值待验。本轮 VizWiz 更新 0。 [八 rank 定位](training-vizwiz-6150-eight-rank-native-loader-warmup-boundary.json) · [调度器实测](training-vizwiz-6155-native-warmup-scheduler-cpu.json) |
+| Gemma VizWiz | .6150 定位到预热表示。.6155 使用原生 Swift/HF 调度器验证有效预热 1 步，前三次学习率为 0、0.0001 和约 0.0000995722。.6161 的新生产挂载实测通过，当前保底未停止。 | 待原保底归还和新范围八卡数值验证。本轮 VizWiz 更新 0。 [调度器实测](training-vizwiz-6155-native-warmup-scheduler-cpu.json) · [生产挂载](training-vizwiz-6161-warmup-v4-production-overlay-cpu.json) |
 | MiniCPM | 八卡 .5725 完成 2 次真实更新，零卡 .5735 独立检查 CP2。随后 .5746 从 CP2 再完成 23 次更新和 736 次原生前向，达到 CP25。.5749 已独立读回 CP10、CP20、CP25。 | 连续尾段配对和留出效果仍需验证。[续训记录](specialized-minicpm-off-5746-resume-through-step25.json) · [检查点复核](specialized-minicpm-off-5749-cp10-cp20-cp25-readback.json) |
 | HY Motion | .6151 发现目标容器缺 `torchdiffeq`。.6156 使用私有依赖目录通过零卡预检，完整原生管线加载 422 个 BF16 状态及 B10 128 帧原缓存。 | 待单卡真实前向、更新和检查点读回。 [依赖故障](training-hymotion-6151-native-pipeline-missing-torchdiffeq.json) · [完整管线实测](training-hymotion-6156-full-native-pipeline-bf16-cpu.json) |
 
@@ -47,4 +51,4 @@
 | 已交付领域模型 | **0/50** |
 | 已验证、可立即提交的真实训练储备 | **0/5** |
 
-54 条训练记录中有 37 条终结、15 条待补证、2 条待对账。目前可直接提交的训练为空。HY Motion 与 VizWiz 已移除已实测定位的启动阻塞，仍待各自后续准入。MiniCPM 单步对照、Z-Image CP10 配对续训入口、LLaVA 生成边界和 Qwen 原启动权对账仍在待验证清单。 [第三阶段验收矩阵](../../../coordination/training/training-case-acceptance-matrix-v1.json) · [训练储备](../../../coordination/training/real-training-reserve-replenishment-v1.zh-CN.md)
+55 条训练记录中有 37 条终结、16 条待补证、2 条待对账。目前可直接提交的训练为空。专职 Astra 已排出六个候选放置，由 Sol 优先准备 HY Motion 单卡首次更新，根协调者并行处理 VizWiz 的八卡交接。MiniCPM 已核原对照，只需补半学习率实验臂。Z-Image CP10 配对续训、LLaVA 生成边界、SDXL 多视图续训准入和 Qwen 原启动权仍待核。 [第三阶段验收矩阵](../../../coordination/training/training-case-acceptance-matrix-v1.json) · [训练储备](../../../coordination/training/real-training-reserve-replenishment-v1.zh-CN.md)

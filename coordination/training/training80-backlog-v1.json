@@ -1914,12 +1914,12 @@
       "state": "blocked",
       "priority": 2,
       "placement": {"f13r1n19": 8},
-      "min_updates": 2,
-      "next_action": "从原 CP2 和同一数据游标冻结两臂，各执行一次正学习率第 3 步。先核原日志能否提供同口径参数变化范数，再决定是否需新基准臂。候选臂仅改实际学习率为一半，另存 CP3。保持 14 个留出样本封存，完成新八卡准入再计库存。",
+      "min_updates": 1,
+      "next_action": "八 rank 的原 .5746 第 3 步真实对照已独立读回。复用原 CP2、数据游标、梯度累积和名义 25 步调度，新范围只运行实际 AdamW 学习率 2e-5 的第 3 步并持久化 CP3。保持 14 个留出样本封存，经八卡独立准入和完整启动绑定后再计库存。",
       "evidence": {
-        "path": "results/bw1000/2026-11-30/specialized-minicpm-off-5746-resume-through-step25.json",
-        "bytes": 3538,
-        "SHA256": "d21c120718b790f07b6964e9bcba6ad40c394988ecd9b88cb45b40889bddb20c"
+        "path": "results/bw1000/2026-11-30/training-minicpm-5746-archived-update3-lr-control.json",
+        "bytes": 2455,
+        "SHA256": "265cde3dcc9334dcc9ad0000a0d55644920fb13dbcc53aeeaf0b8c0b72e6e11a"
       },
       "source": "code/bw1000/training-minicpm-off-5725-resume25-v1/launch_resume.py"
     },
@@ -1931,9 +1931,25 @@
       "priority": 2,
       "placement": {"f13r1n12": 8},
       "min_updates": 2,
-      "next_action": "零卡 .6155 核实原生迁移后的预热表示和实际前三个学习率。完成新挂载零卡预检及当前 .6146 归还后，验证同配方 96 次前向及两次正学习率更新。",
-      "evidence": {"path": "results/bw1000/2026-11-30/training-vizwiz-6155-native-warmup-scheduler-cpu.json", "bytes": 1994, "SHA256": "582ce794648aaa61cae5efa020a26e84b086cdd13f83107c5827e2b62ca300b1"},
+      "next_action": "零卡 .6155 原生调度器和 .6161 新生产挂载均通过。绑定 .6161 原件，独立核实当前 .6146 的有序归还和 fresh 新卡准入，再执行一次新范围，核同配方 96 次前向及两次正学习率更新。",
+      "evidence": {"path": "results/bw1000/2026-11-30/training-vizwiz-6161-warmup-v4-production-overlay-cpu.json", "bytes": 1765, "SHA256": "a2ab6f4d867a9676299f90e0de8eb31189ce13c5726c13e1e6fd5166beb78c6c"},
       "source": "code/bw1000/training-gemma-vizwiz-three-updates-warmup-overlay-v4/render.py"
+    },
+    {
+      "id": "reserve-sdxl-ratchet-native-cp1-to3-multiview",
+      "case": "T06.domain-sdxl-ratchet-cp1-to3-multiview",
+      "kind": "training",
+      "state": "blocked",
+      "priority": 5,
+      "placement": {"f12r3n03": 1},
+      "min_updates": 2,
+      "next_action": "从 .5777 已独立读回的 CP1 恢复，用同一资产另两个原训练视角各更新一次并保存 CP3。为 1194900/f12r3n03 对齐宿主与容器的节点绑定、只读资产挂载和独立读回，预先核实两步实际 LR。当前仅是候选放置，尚未完成物理准入。",
+      "evidence": {
+        "path": "results/bw1000/2026-11-30/specialized-sdxl-ratchet-5777-native-first-update-and-independent-readback.json",
+        "bytes": 4729,
+        "SHA256": "f0b3953c37e9b5e061442e54f7154d885cefe5f25425a399821ea512aa322d44"
+      },
+      "source": "code/bw1000/training-sdxl-ratchet-native-first-update-v1/owner.py"
     },
     {
       "id": "gemma-vizwiz-native-three-v1-original-6133",

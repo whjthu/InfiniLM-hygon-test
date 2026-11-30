@@ -1,6 +1,6 @@
 # 真实训练储备补位计划
 
-2026-11-30 本地台账中，54 条训练记录含终态 37、阻塞 15、待对账 2。当前可提交储备为 0。VizWiz 两个原范围已封存，修订候选已加入。MiniCPM 继续保留独立放置。
+2026-11-30 本地台账中，55 条训练记录含终态 37、阻塞 16、待对账 2。当前可提交储备为 0。VizWiz 修订候选和第六项 SDXL 多视图续训均已加入。MiniCPM 继续保留独立放置。
 
 |训练候选|已核证据|下一项可验证动作与训练出口|
 |---|---|---|
@@ -9,18 +9,21 @@
 |Qwen TextVQA，8 卡|原 v5 目标目录已验证源码、输入及零卡导入文件。未见匹配的训练记账，旧启动权尚未对账|沿原接收端核 lease/fence 和释放凭据，再锁定原八卡、权重与输入摘要，冻结前两次正学习率更新的调用入口。|
 |Z-Image Style18，1 卡|既有 CP10，已定位第 17 步差异待归因|取原连续第 16、17 步状态摘要；缺失则生成配对前缀。绑定相同底座、配方与样本顺序，恢复第 11–17 步，记录首次差异。|
 |HY Motion ACCAD，1 卡|零卡 .6156 实际加载完整管线、422 个 BF16 状态和 B10 128×201 原缓存。 [完整管线](../../results/bw1000/2026-11-30/training-hymotion-6156-full-native-pipeline-bf16-cpu.json)|接通现场单卡准入，执行一次正学习率更新并独立读回检查点。B11 留作开发。|
-|Gemma VizWiz，8 卡|.6150 定位预热表示检查，.6155 对原生 Swift/HF 调度器的前三个位置逐点验证通过。 [原生调度器](../../results/bw1000/2026-11-30/training-vizwiz-6155-native-warmup-scheduler-cpu.json)|预检新生产挂载；独立核实当前保底归还后派发新八卡范围。保持 96 个前向槽和第 2、3 步正学习率更新。|
-|MiniCPM Open Food Facts，8 卡|.5725 的 CP2 和原输入已核，.5746 证明从 CP2 执行原配方第 3 步的真实参数更新。[原配方续训](../../results/bw1000/2026-11-30/specialized-minicpm-off-5746-resume-through-step25.json)|比较同一 CP2、数据游标和优化器状态的一次正学习率更新。冻结半学习率配置和独立 CP3 输出，经 f13r1n19 整节点准入再计可提交库存。|
+|Gemma VizWiz，8 卡|.6155 验过原生 Swift/HF 调度器的前三个位置，.6161 在目标端验证了新生产挂载。 [原生调度器](../../results/bw1000/2026-11-30/training-vizwiz-6155-native-warmup-scheduler-cpu.json) · [生产挂载](../../results/bw1000/2026-11-30/training-vizwiz-6161-warmup-v4-production-overlay-cpu.json)|核实当前保底归还，封存新八卡范围。保持 96 个前向槽和第 2、3 步正学习率更新。这个数值验证之后还需要具备持久检查点的训练候选。|
+|MiniCPM Open Food Facts，8 卡|.5725 的 CP2 已核，.5746 八个 rank 的第 3 步实际 LR 均为 `4e-5`，LoRA 参数变化 L2 为 `0.10008236`。 [原对照读回](../../results/bw1000/2026-11-30/training-minicpm-5746-archived-update3-lr-control.json)|复用同一 CP2、数据游标和优化器状态，只补 `2e-5` 的第 3 步和独立 CP3。以 `f13r1n19` 为候选整节点，准入通过后再计库存。|
 |LLaVA CLEVR，8 卡|原 CLEVR64 训练链已在 .4983 产出 CP2。.5840 完成 64 对相同输入的 teacher-forced 比较，生成调用为 0。计划节点 f13r3n14 与另外四项不同，当前可用性待核。|用原图像和同一前缀，比较 teacher-forced 前向与真实生成的目标位置及 EOS logits。若结果支持监督边界修正，只屏蔽首个目标 EOS 之后的标签，保留配方与输入，完成两次正学习率更新并读回新 CP2。用同一开发集与原 CP2 比较终止率、触顶率和正确率。若证据不支持，关闭该假设并补下一候选。|
+|SDXL CC0 ratchet，单卡|.5777 真正更新了一次并独立读回 CP1，.5753 已核三个原训练视角的输入。 [CP1](../../results/bw1000/2026-11-30/specialized-sdxl-ratchet-5777-native-first-update-and-independent-readback.json)|在 `1194900/f12r3n03` 验证共享资产的只读挂载，封存两步学习率，从 CP1 在另两个训练视角上更新并独立读回 CP3。该候选验证多视图续训，领域泛化另用独立资产评估。|
 
-七项对应 [储备台账](training80-backlog-v1.json) 的 reserve-*。两项归档分别记录 [SDXL .6046](../../results/bw1000/2026-11-30/sdxl-seven-cp10-to20-6046-ten-updates-and-independent-cp20.json) 与 [Gemma .6048](../../results/bw1000/2026-11-30/gemma-usgs72-v7-6048-rss-terminal-and-original-post.json)。其余条目继续沿各自的原件补证。
+候选对应 [储备台账](training80-backlog-v1.json) 的 reserve-*。两项归档分别记录 [SDXL .6046](../../results/bw1000/2026-11-30/sdxl-seven-cp10-to20-6046-ten-updates-and-independent-cp20.json) 与 [Gemma .6048](../../results/bw1000/2026-11-30/gemma-usgs72-v7-6048-rss-terminal-and-original-post.json)。其余条目继续沿各自的原件补证。
 
 Astra 将 LLaVA CLEVR 列为第五条独立放置的候选。原训练入口、权重和数据已有实证，下一项缺口是生成边界对照。两条 Gemma 路线共用同一组八卡，放置核验时最多计一项。[LLaVA 原 CP2](../../results/bw1000/2026-11-28/specialized-llava-4983-eight-rank-first2-cp2-and-4984-clean.json) · [LLaVA EOS 诊断](../../results/bw1000/2026-11-30/specialized-llava-5840-native-teacher-forced-eos-64-pairs.json)
 
 ## 每轮派发与补库存
 
-专职 Astra 储备规划智能体维护候选与顺序。Sol 按计划完善可调用入口和实际训练证据。根协调者核实放置、提交与对账。每次现有目标巡检、入库、派发或终态归档，都重新计算库存和派发后的缺口。
+专职 Astra 储备规划智能体维护候选、明确阻塞和接替顺序。Sol 按计划完善可调用入口和实际训练证据。根协调者核实放置、提交与对账。每次现有目标巡检、入库、派发或终态归档，都重新计算库存和派发后的缺口。
+
+当前先并行推进 Sol 的 HY Motion `f13r1n14` 单卡生产封装和根协调者的 VizWiz `f13r1n12` 八卡交接。MiniCPM `f13r1n19`、Z-Image `f13r2n07`、LLaVA `f13r3n14` 分别补学习率对照、恢复比对和生成监督证据。第六处为 SDXL ratchet `f12r3n03`。六处为独立候选放置，逐项核实当次可用性。Qwen `f13r1n09` 并行对账，避免补货等待单一作业解锁。
 
 在现有 dispatch snapshot 和 handoff 之间对账。沿用 training_supply 输出，逐项关联 case、目标端证据摘要、可调用命令、真实数据和权重、正学习率训练步数、检查点出口，以及同一时刻可用的节点和卡。核对两个节点保留表、活跃句柄和独占关系。共享卡组只能选一个候选。排队、运行、准备、待对账和缺证条目均计零。
 
-每次提交即移出库存并登记原句柄；提交响应不明先查同一作业，避免重复。按 max(0, 5 − 独立可派发数) 公布缺口，派发前预备足以覆盖本批消耗的额外候选。优先并行推进上述不同卡组的五条路径。每轮缺口逐项给出下一动作、负责人和原件位置，补齐后经现有准入检查重新计数。若可分配卡组不足，分别列出已备妥训练数和实际可派发数，并如实保留缺口。
+每次提交即移出库存并登记原句柄。提交响应不明时，先查同一作业。按 max(0, 5 − 独立可派发数) 公布缺口。计划派发一项时，以六项独立可提交为补货线，批量派发时再加本批消耗。资源不足时保留现有高优先业务派发权限，并同时报告已备妥训练数、实际可派发数和派发后的缺口。每个缺口由 Astra 记录下一动作、执行负责人和证据位置，补齐后经现有准入检查重新计数。
