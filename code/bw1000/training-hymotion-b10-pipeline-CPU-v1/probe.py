@@ -3,6 +3,7 @@ from collections import Counter
 from contextlib import redirect_stdout
 from hashlib import sha256
 import importlib.util
+import importlib.metadata
 import json
 import os
 from pathlib import Path
@@ -73,6 +74,16 @@ def probe(report):
 
     if torch.version.hip != "6.3.26113" or torch.cuda.is_initialized():
         raise RuntimeError("EXACT_FIRST_UPDATE_RUNTIME")
+    if os.environ.get("HY_EXPECT_TORCHDIFFEQ"):
+        import torchdiffeq
+
+        version = importlib.metadata.version("torchdiffeq")
+        provider = Path(torchdiffeq.__file__).resolve()
+        if (version != os.environ["HY_EXPECT_TORCHDIFFEQ"]
+                or not provider.is_relative_to("/project-dependencies/torchdiffeq")
+                or not os.statvfs(provider).f_flag & os.ST_RDONLY):
+            raise ValueError("EXACT_READONLY_TORCHDIFFEQ_PROVIDER")
+        report.update(torchdiffeq_version=version, scipy_version=importlib.metadata.version("scipy"))
 
     def no_device(*_args, **_kwargs):
         raise RuntimeError("ZERO_CARD_PROBE_FORBIDS_DEVICE_CONTEXT")
@@ -126,7 +137,7 @@ if __name__ == "__main__":
     try:
         with redirect_stdout(sys.stderr):
             probe(result)
-    except (OSError, KeyError, RuntimeError, TypeError, ValueError) as exc:
+    except (OSError, ImportError, KeyError, RuntimeError, TypeError, ValueError) as exc:
         message = str(exc)
         result["failure"] = message if re.fullmatch("[A-Z0-9_]+", message) else type(exc).__name__
         result["failure_SHA256"] = sha256(message.encode("utf-8", "replace")).hexdigest()

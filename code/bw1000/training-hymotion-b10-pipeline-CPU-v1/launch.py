@@ -1,6 +1,7 @@
 """Stage the original HY Motion sources and run a zero-card pipeline qualification once."""
 from base64 import b64decode
 from hashlib import sha256
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ import re
 import subprocess
 import sys
 import time
+from zipfile import ZipFile
 
 
 ROOT = Path("/public/home/aclsylqidf/hygon-inference-refactor-20261014")
@@ -23,6 +25,7 @@ HYHAL = Path("/usr/local/hyhal")
 NODE, PARENT = "f13r1n14", "1103606"
 SPEC = "6b4d8a42486c7c4eb38a9addaa58bcf57377b735acf2fda2a704c85c65a1ef58"
 COLUMNS = "JobIDRaw,JobName%100,State,ExitCode,ElapsedRaw,NodeList,AllocTRES,Start,End"
+WHEEL_SHA = "aa1db4bed13bd04952f28a53cdf4336d1ab60417c1d9698d7a239fec1cf2bcf8"
 
 
 def require(ok, code):
@@ -63,6 +66,24 @@ def authority(label):
             and not any(row.rsplit("|", 1)[-1] == label for row in active.splitlines()), "NO_REPLAY_OF_EXACT_LABEL")
 
 
+def stage_wheel(root, raw):
+    require(0 < len(raw) < 64 << 10 and sha256(raw).hexdigest() == WHEEL_SHA, "EXACT_PUBLISHER_WHEEL")
+    with ZipFile(BytesIO(raw)) as wheel:
+        members = wheel.infolist()
+        require(len(members) == len({x.filename for x in members}) and 0 < len(members) <= 80
+                and 0 < sum(x.file_size for x in members) < 1 << 20
+                and all(re.fullmatch(r"(?:torchdiffeq|torchdiffeq-0\.2\.5\.dist-info)/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", x.filename)
+                        and not any(v in (".", "..") for v in x.filename.split("/"))
+                        and not x.is_dir() and (x.external_attr >> 16) & 0o170000 in (0, 0o100000)
+                        for x in members), "EXACT_PURE_PYTHON_WHEEL_MEMBERS")
+        root.mkdir(mode=0o700)
+        for member in members:
+            destination = root / member.filename
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            once(destination, wheel.read(member))
+    return len(members)
+
+
 def launch(request, packet):
     require(os.getuid() == 154459 and re.fullmatch("[a-f0-9]{32}", request)
             and re.fullmatch("[a-f0-9]{40}", packet["publication"]), "EXACT_BOUND_HOST_CALL")
@@ -81,6 +102,8 @@ def launch(request, packet):
     spec = json.loads(checked(QUALIFIED / "META_SPEC.json", SPEC, 36790))
     source_dir = RESULTS / (label + "-" + request)
     resuming = packet.get("continue_pre_intent") is True
+    dependency = packet.get("torchdiffeq_wheel")
+    require(dependency is None or not resuming, "NEW_SCOPE_FOR_DEPENDENCY_VARIANT")
     if resuming:
         require(source_dir.resolve(strict=True) == source_dir and source_dir.stat().st_uid == os.getuid()
                 and {p.name for p in source_dir.iterdir()} == {"bundle", "upstream", "output"}
@@ -111,6 +134,9 @@ def launch(request, packet):
         if not resuming:
             dest.parent.mkdir(parents=True, exist_ok=True)
         stage(dest, checked(GEOMETRY / Path(name).name, pin["SHA256"], pin["bytes"]))
+    wheel_members = 0
+    if dependency is not None:
+        wheel_members = stage_wheel(source_dir / "python-dependencies", b64decode(dependency, validate=True))
     argv = ["srun", "--threads=1", "--jobid=" + PARENT, "--job-name=" + label, "--exact", "--immediate=5",
             "--chdir=/", "-N1", "-n1", "--nodelist=" + NODE, "--cpus-per-task=4", "--mem=20480M", "--gres=none",
             "--time=00:04:00", "--kill-on-bad-exit=1", "/public/software/apps/apptainer/1.3.4/bin/apptainer",
@@ -122,6 +148,9 @@ def launch(request, packet):
     for path, dest, mode in binds:
         require(path.is_dir() and path.resolve(strict=True) == path, "EXACT_SOURCE_BOUND_DIRECTORY")
         argv.extend(("--bind", f"{path}:{dest}:{mode}"))
+    if dependency is not None:
+        extra = source_dir / "python-dependencies"
+        argv.extend(("--bind", f"{extra}:/project-dependencies:ro"))
     shell = """set -euo pipefail
 umask 077
 ulimit -c 0
@@ -132,12 +161,16 @@ export OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OF
 export HY_ASSET_MANIFEST_SHA256="$2"
 exec /usr/bin/python3 -B -u /bundle/probe.py "$1"
 """
+    if dependency is not None:
+        shell = shell.replace("PYTHONPATH=/training-runtime/site", "PYTHONPATH=/project-dependencies:/training-runtime/site")
+        shell = shell.replace('export HY_ASSET_MANIFEST_SHA256="$2"', 'export HY_ASSET_MANIFEST_SHA256="$2" HY_EXPECT_TORCHDIFFEQ=0.2.5')
     argv.extend((str(ROOT / "containers/dtk26-sandbox-r1"), "/bin/bash", "--noprofile", "--norc", "-c",
                  shell, "hymotion-b10-pipe-cpu", request, pins["ASSETS.json"]))
     authority(label)
     once(source_dir / "intent.json", wire(dict(request=request, label=label, publication=packet["publication"],
          CPU=4, GPU=0, mem_MiB=20480, slurm_seconds=240, epoch=time.time(),
-         argv_SHA256=sha256(wire(argv)).hexdigest(), prepared_asset_files=len(assets), pins=pins, resumed_pre_intent=resuming)))
+         argv_SHA256=sha256(wire(argv)).hexdigest(), prepared_asset_files=len(assets), pins=pins, resumed_pre_intent=resuming,
+         wheel_member_count=wheel_members, torchdiffeq_SHA256=WHEEL_SHA if dependency is not None else None)))
     result = subprocess.run(argv, capture_output=True, timeout=250)
     once(source_dir / "stdout.private", result.stdout)
     once(source_dir / "stderr.private", result.stderr)
