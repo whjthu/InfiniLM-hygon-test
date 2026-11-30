@@ -24,7 +24,7 @@ class Checks(unittest.TestCase):
         self.assertTrue(doc["authority_verified"])
         self.assertEqual(doc["response"]["latest"][bridge.NODE][-1], bridge.VACANT_HOLDER)
         self.bound = [bridge.ORIGINAL_GPU, bridge.VACANT_HOLDER]
-        self.accounting = self.bound.copy()
+        self.accounting = [*self.bound, bridge.OBSERVER.copy()]
         self.queue = []
         self.control = []
 
@@ -37,6 +37,8 @@ class Checks(unittest.TestCase):
                 return "\n".join(["f13r1n19", *(f"f13r1n{i}" for i in range(20, 59))])
             if cmd[3] == "n-beta":
                 return "\n".join(f"f13r2n{i}" for i in range(20, 60))
+            if cmd[3] == bridge.OBSERVER[5]:
+                return "\n".join(["f13r1n19", *(f"f13r1n{i}" for i in range(20, 58))])
         if cmd[:3] == ["scontrol", "show", "step"]:
             return "\n".join(self.control)
         if cmd[0] == "squeue":
@@ -81,6 +83,14 @@ class Checks(unittest.TestCase):
         self.assertTrue(self.live()["measured_empty"])
         later[1] = "sdxl-seven-cp10to20-" + REQUEST[:12] + "-rootpre"
         with self.assertRaisesRegex(ValueError, "EXISTING_TRAINING"):
+            self.live()
+
+    def test_reject_changed_or_unaccounted_fleet_observer(self):
+        self.accounting[-1][6] = "cpu=39,gres/dcu=1,mem=9984M,node=39"
+        with self.assertRaisesRegex(ValueError, "EXACT_CLOSED_ORIGINAL_ZERO_GRES_FLEET_OBSERVER"):
+            self.live()
+        self.accounting.pop()
+        with self.assertRaisesRegex(ValueError, "EXACT_CLOSED_ORIGINAL_ZERO_GRES_FLEET_OBSERVER"):
             self.live()
 
     def test_unknown_late_location_and_wrong_former_terminal_reject(self):

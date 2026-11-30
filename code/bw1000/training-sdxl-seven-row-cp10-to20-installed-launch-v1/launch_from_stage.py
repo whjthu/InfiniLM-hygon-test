@@ -27,13 +27,19 @@ ORIGINAL_GPU = ["1103606.5780", "sdxl-seven-full25-ca9dab66b150", "COMPLETED", "
                 "cpu=8,gres/dcu=1,mem=62.50G,node=1", "2026-11-29T21:32:55", "2026-11-29T21:36:07"]
 VACANT_HOLDER = ["1103606.5974", "training80-dcu-standby-b6884187ef51-f13r1n19", "COMPLETED", "0:0", "10525", NODE,
                  "cpu=8,gres/dcu=8,mem=16G,node=1", "2026-11-30T05:36:04", "2026-11-30T08:31:29"]
+PREVIOUS_SCOPE = "b30dfc2150104bc498d6933df6140262"
+PREVIOUS_CARRIER = "a57a10e85cf54d788bd4751e61741084"
+OBSERVER = ["1103606.5975", "training80-long-busy-1c190ebcaa09464a88955a87ccb56db2-1103606", "COMPLETED", "0:0", "3601",
+            "f12r2n[11-13],f13r1n[01-05,07-15,17-20],f13r2n[01-11],f13r3n[13-14],f13r4n[05-09]",
+            "cpu=39,mem=9984M,node=39", "2026-11-30T05:52:42", "2026-11-30T06:52:43"]
 AUX = {"base_owner.py", "placement.py", "device.py"}
 SOURCE = AUX | {"owner.py", "run.py", "derive.py", "input_binding.py", "compare_cp20.py", "stop_at_20.py", "archive.json"}
 ORIGINAL_ROSTERS = {"user_hold": "635fa28e259d3900dcdaac3c9aad0131bc45c449a3e6631962d238e97201ff9e",
            "infiniops_hold": "65437bf88dc7a78adc8f50891eeac7638b248f07d79fc8da5c1fdf0eb623ff45",
            "ordinary_roster": "7c34e3cdfa361b2f46338aeb70ee6c43584d33549fd093621e44d78226995cf7"}
 ROSTERS = {**ORIGINAL_ROSTERS, "user_hold": "96b757b338e00c80c092ccc67550355bc6f15986ada79d0d0420a3c9e79155c5"}
-BLOCK = {INSTALL_REQUEST, ORIGINAL, "863f6e87abc54653a1815329c8045aea", "b0f6ef22b7d34daaa1a1d59b641d371f"}
+BLOCK = {INSTALL_REQUEST, ORIGINAL, PREVIOUS_SCOPE, PREVIOUS_CARRIER,
+         "863f6e87abc54653a1815329c8045aea", "b0f6ef22b7d34daaa1a1d59b641d371f"}
 RESOURCES = {"CPU": 8, "dcu": 1, "memory_MiB": 64000, "slurm_seconds": 1800}
 PRE_POST = {"CPU": 2, "dcu": 0, "memory_MiB": 2048, "slurm_seconds": 60}
 HEX = re.compile("[0-9a-f]{64}")
@@ -206,6 +212,8 @@ def live(request, clock=time.time, run=query):
     views = rows(PARENT)
     need([row for row in views if row[0] == VACANT_HOLDER[0]] == [VACANT_HOLDER],
          "EXACT_MATCHING_LIVE_TERMINAL_ROW")
+    need([row for row in views if row[0] == OBSERVER[0]] == [OBSERVER],
+         "EXACT_CLOSED_ORIGINAL_ZERO_GRES_FLEET_OBSERVER")
     seen = set()
     for row in views:
         need(row[1] not in {label, label + "-rootpre", label + "-rootpost"}, "NO_EXISTING_TRAINING_PHASE_LABEL")
@@ -214,7 +222,12 @@ def live(request, clock=time.time, run=query):
             continue
         need(row[0] not in seen, "NO_DUPLICATE_NEW_NUMBERED_ROW")
         seen.add(row[0])
-        if NODE not in expand(row[5], run):
+        nodes = expand(row[5], run)
+        if NODE not in nodes:
+            continue
+        if row == OBSERVER:
+            need(len(nodes) == 39 and nodes <= parents[PARENT] and
+                 epoch(row[8]) <= epoch(VACANT_HOLDER[8]), "EXACT_FLEET_OBSERVER_BEFORE_NODE_RELEASE")
             continue
         fields = [part.split("=", 1) for part in row[6].split(",")]
         tres = dict(fields)
@@ -264,6 +277,7 @@ def launch(payload):
              (opened.st_dev, opened.st_ino) == (listed.st_dev, listed.st_ino), "EXACT_SHARED_STANDBY_LOCK")
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         need(not os.path.lexists(scope) and not os.path.lexists(intent_dir), "EXACT_ORIGINAL_UNUSED_OWNER_AND_STAGE")
+        need(not os.path.lexists(owner.scope_path(PREVIOUS_SCOPE)), "EXACT_PREVIOUS_OWNER_PROVEN_UNSTARTED")
         placement = live(request)
         claim_inputs(payload, time.time())
         intent_dir.mkdir(mode=0o700)
