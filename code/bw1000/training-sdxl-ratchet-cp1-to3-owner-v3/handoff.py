@@ -96,13 +96,18 @@ def verify_holder(claim):
     return label, folder, worker, pci
 
 
+def exclusive_interruptible_holder(control, queue, step, label):
+    """Slurm may omit a live step from its queue view."""
+    return control == {step: (label, "RUNNING")} and queue in ({}, {step: label})
+
+
 def release(claim, audit, label, folder, worker):
     step = claim["standby_step"]
     [row] = accounting(step)
     require(row[1] == label and row[5] == NODE and "gres/dcu=8" in row[6].split(","), "EXACT_STANDBY_ACCOUNTING")
     control, queue = current()
     if row[2:4] == ["RUNNING", "0:0"]:
-        require(control == {step: (label, "RUNNING")} and queue == {step: label}
+        require(exclusive_interruptible_holder(control, queue, step, label)
                 and not (folder / "terminal.json").exists(), "ONLY_EXACT_STANDBY_IS_INTERRUPTIBLE")
         for index, pci in enumerate(worker["pci"]):
             card = json.loads(read(folder / f"card-{index}.json"))
