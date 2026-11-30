@@ -2,17 +2,19 @@
 
 ## 2026-12-01 当前补位顺序
 
-专职 Astra（`/root/astra_training_reserve_planner`）管理真实训练库存。本轮接手时的 61 条训练记录中，45 条终态、14 条阻塞、2 条待原请求对账，可立即提交为 0/5。HunyuanVideo 第 21 步两臂与 SDXL ratchet 两次更新已经消费。补货一度串行依赖单个候选的宿主交接或训练恢复核验，后继准备慢于派发。
+专职 Astra（`/root/astra_training_reserve_planner`）管理真实训练库存。当前 63 条训练记录中，47 条终态、14 条待补前提、2 条待原请求对账，可立即提交为 0/5。HunyuanVideo 第 21 步两臂、SDXL ratchet 两次更新、HY Motion 三次更新及 MiniCPM 第 3 步已派发。此前补货一度串行依赖单个候选的宿主交接或训练恢复核验，后继准备慢于派发。
 
 报告采用台账的 `reserve_preparation_order`。Astra 在现有算力巡检及每次入库、实际提交、归档后，根据 `dispatchable_shortfall` 和 `verified_waiting_by_dispatch_state` 分别安排补包与清理资源阻塞。按批次拟提交数量 (k) 将补货线设为 (5+k)；高优先级作业可先提交，随后即时扣减并记录缺口。Sol 实现训练包，根协调者完成目标核验、资源准入和一次性启动。提交结果未知的条目立即移入原请求对账。
 
 |顺序|真实训练和准备动作|
 |---|---|
-|1 VGGT|两臂从 TUM RGB-D 原 CP10 各执行一次第 11 步，分别用 `2e-5` 和 `1e-5`。本机已验证两臂入口和独立 CP11 读回。下一步选独立单卡并封 HOST owner，避开原 `.1646` 所在节点。|
-|2 Gemma VizWiz|CP3→4 恢复入口、输入冻结器和独立 CP4 读回已通过本机检查。目标端需绑定原 .6072 的 800 槽与 .6291 的 CP3 清单，核生产跳批、keeper 和八卡。|
-|3 InternVL|用 A100 八 rank 首微批元数据定位 HIP 的输入指纹差异，并据此准备训练入口。原放置先清除待对账持有。|
-|4 LLaVA CLEVR|先核 .5798 图像在原 64 行的唯一对应，再做同前缀真实 EOS 诊断。证据支持后冻结新训练视图，完成两次正学习率更新。|
-|5 HunyuanVideo|从已验证的两份 CP21 分别恢复到第 22 步，先核相同输入和各自 RNG，再以同一学习率各更新一次，保存两份 CP22。|
+|1 VGGT|两臂从 TUM RGB-D 原 CP10 各执行一次第 11 步，分别用 `2e-5` 和 `1e-5`。Sol 已封 n01 宿主源码并验证本机入口。目标端依赖核验、原 .6342 归还、独立单卡准入及调用绑定待完成。|
+|2 Gemma VizWiz|从 CP3 以原八 rank 配方推进第 4 步并保存 CP4。目标端已找到 .6291 原 stdout。原 32 槽冻结请求还在对账，Sol 并行准备生产跳批、keeper 和八卡训练入口。|
+|3 HunyuanVideo|从已验证的两份 CP21 分别恢复到第 22 步，先核相同输入和各自 RNG，再以同一学习率各更新一次，保存两份 CP22。|
+|4 InternVL|用 A100 八 rank 首微批元数据定位 HIP 的输入指纹差异，并据此准备原八卡训练入口。原放置先清除待对账持有。|
+|5 LLaVA CLEVR|先核 .5798 图像在原 64 行的唯一对应，再做同前缀真实 EOS 诊断。证据支持后冻结新训练视图，完成两次正学习率更新。|
+
+SDXL ratchet 的 CP3 已由独立 CPU 步骤读回。把第 4 步作为后备准备项，先核跨越三视图轮次后的实际增强、数据游标、学习率和 RNG，再决定是否冻结一次真实更新。另保留 Qwen TextVQA 八卡路线，先厘清原 v5 启动权和已有请求。Gemma USGS 与 VizWiz 共用放置时只保留一个派发提议。
 
 HY Motion 单卡 .6352 已完成三次参数更新，CP1 恢复后的 CP2 与连续运行一致。MiniCPM 原八卡 .6329 保留失败终态，一次真实更新后的 CP3 已由 .6355 独立打开全部 17 个文件。两项均已消费。Gemma USGS 暂作 VizWiz 同节点备选。Qwen TextVQA 继续独立对账原启动权。候选放置均须当轮验证，准备阶段计零。[HY Motion 恢复证据](../../results/bw1000/2026-12-01/training-hymotion-b10-6352-exact-cp1-cp2-recovery.json) · [MiniCPM CP3 读回](../../results/bw1000/2026-12-01/training-minicpm-6329-original-cp3-independent-CPU6355.json)
 

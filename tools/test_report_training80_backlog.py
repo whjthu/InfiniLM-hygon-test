@@ -124,6 +124,24 @@ class BacklogTest(unittest.TestCase):
             self.assertEqual(result['admission_clear_nodes'], 0)
             self.assertIsNone(result['measured_busy_percent'])
 
+    def test_verified_jobs_on_same_node_do_not_hide_preparation_work(self):
+        jobs = [self.trial(index) for index in range(1, 13)]
+        for node, job in zip(('f13r1n10', 'f13r1n11', 'f13r1n12', 'f13r1n13', 'f13r1n14', 'f13r1n15'), jobs[6:]):
+            job.pop('launch')
+            job['state'] = 'blocked'
+            job['placement'] = {node: 8}
+
+        result = self.run_plan(*jobs)
+        supply = result['training_supply']
+        self.assertEqual(supply['verified_unsubmitted'], 6)
+        self.assertEqual(supply['dispatchable_now'], 1)
+        self.assertEqual(supply['verified_waiting_by_dispatch_state'], {'awaiting_nonoverlapping_nodes': 5})
+        self.assertEqual(supply['preparations_needed_to_restore_minimum'], 0)
+        self.assertEqual(supply['preparation_slots'], 4)
+        self.assertEqual([row['id'] for row in supply['preparation_queue']],
+                         ['trial-7', 'trial-8', 'trial-9', 'trial-10'])
+        self.assertEqual([row['id'] for row in supply['preparation_backups']], ['trial-11', 'trial-12'])
+
     def surviving_snapshot(self):
         proof = deepcopy(self.snapshot)
         proof['snapshot_kind'] = SURVIVOR_KIND

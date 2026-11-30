@@ -472,6 +472,10 @@ def plan(snapshot, backlog, *, repo=REPO, ledger_path=None, holds=(), now=None, 
     # against that post-dispatch balance, while keeping proposals eligible.
     after_proposed_dispatch = ready_training - ready_to_dispatch
     prepare_shortfall = max(0, minimum - after_proposed_dispatch)
+    dispatchable_shortfall = max(0, minimum - ready_to_dispatch)
+    # Verified jobs can all be tied to the same node or blocked by a hold.
+    # Keep replacement candidates visible while their placement is resolved.
+    preparation_slots = max(prepare_shortfall, dispatchable_shortfall)
     preparation_states = {
         'blocked', 'manual_launcher_binding_required', 'awaiting_current_allocation', 'invalid_launch_evidence',
     }
@@ -491,15 +495,16 @@ def plan(snapshot, backlog, *, repo=REPO, ledger_path=None, holds=(), now=None, 
         verified_unsubmitted=ready_training,
         dispatchable_now=ready_to_dispatch,
         minimum=minimum,
-        dispatchable_shortfall=max(0, minimum - ready_to_dispatch),
+        dispatchable_shortfall=dispatchable_shortfall,
         verified_waiting_by_dispatch_state=dict(Counter(
             row['dispatch_state'] for row in training
             if row['candidate_state'] == 'ready' and row['dispatch_state'] != 'proposed_for_root'
         )),
         verified_remaining_if_proposals_submit=after_proposed_dispatch,
         preparations_needed_to_restore_minimum=prepare_shortfall,
-        preparation_queue=preparation[:prepare_shortfall],
-        preparation_backups=preparation[prepare_shortfall:prepare_shortfall + 2],
+        preparation_slots=preparation_slots,
+        preparation_queue=preparation[:preparation_slots],
+        preparation_backups=preparation[preparation_slots:preparation_slots + 2],
         original_reconciliation=[row['id'] for row in training if row['candidate_state'] == 'reconcile'],
     )
     groups = {}
