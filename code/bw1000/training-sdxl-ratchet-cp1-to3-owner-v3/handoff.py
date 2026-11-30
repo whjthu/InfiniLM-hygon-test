@@ -123,7 +123,8 @@ def release(claim, audit, label, folder, worker):
         [row] = accounting(step)
         control, queue = current()
         require(set(control) <= {step} and set(queue) <= {step}, "NODE_OWNERSHIP_CHANGED_DURING_HANDOFF")
-        if row[2:4] == ["COMPLETED", "0:0"] and row[8] not in ("", "Unknown") and not control and not queue:
+        if (row[2:4] == ["COMPLETED", "0:0"] and row[8] not in ("", "Unknown")
+                and not control and not queue and (folder / "terminal.json").is_file()):
             terminal = json.loads(read(folder / "terminal.json"))
             require(terminal["node"] == NODE and terminal["step"] == step and terminal["state"] == "WORKER_RETURNED",
                     "ACTUAL_STANDBY_WORKER_RETURN_REQUIRED")
@@ -131,6 +132,28 @@ def release(claim, audit, label, folder, worker):
             return row
         time.sleep(1)
     raise ValueError("EXACT_STANDBY_RELEASE_NOT_VERIFIED")
+
+
+def confirm_existing_release(claim, audit, label, folder):
+    scope, step = claim["request"], claim["standby_step"]
+    intent = json.loads(read(audit / "intent.json"))
+    signal_intent = json.loads(read(audit / "term-intent.json"))
+    signal_result = json.loads(read(audit / "term-result.json"))
+    require(intent["request"] == scope and intent["standby_step"] == signal_intent["step"] == step
+            and signal_intent["accounting"][:4] == [step, label, "RUNNING", "0:0"]
+            and signal_result["returncode"] == 0
+            and all(not (audit / x).exists() for x in
+                    ("original-standby-terminal.json", "fresh-physical.json", "authority.json", "launch-receipt.json")),
+            "ORIGINAL_TERM_ALREADY_SENT_AND_NO_TRAINING_AUTHORITY")
+    [row] = accounting(step)
+    terminal = json.loads(read(folder / "terminal.json"))
+    require(row[:4] == [step, label, "COMPLETED", "0:0"] and row[5] == NODE
+            and "gres/dcu=8" in row[6].split(",") and row[8] not in ("", "Unknown")
+            and terminal["node"] == NODE and terminal["step"] == step
+            and terminal["state"] == "WORKER_RETURNED" and current() == ({}, {}),
+            "RECONCILED_ORIGINAL_STANDBY_RELEASE")
+    save(audit / "original-standby-terminal.json", {"accounting": row, "worker_terminal": terminal})
+    return row
 
 
 PROBE = '''
@@ -177,7 +200,7 @@ def admission(claim, audit, pci):
     raise ValueError("PHYSICAL_PROBE_TERMINAL_NOT_VERIFIED")
 
 
-def handoff(claim, publication, stage_path):
+def handoff(claim, publication, stage_path, *, continue_after_signal=False):
     os.umask(0o077)
     scope = claim["request"]
     require(os.getuid() == 154459 and re.fullmatch("[0-9a-f]{32}", scope)
@@ -199,9 +222,12 @@ def handoff(claim, publication, stage_path):
     read(ROOT / claim["physical_probe_source"], claim["physical_probe_SHA256"])
     old_label, holder, worker, pci = verify_holder(claim)
     audit = ROOT / "results" / (label + "-handoff")
-    audit.mkdir(mode=0o700)
-    save(audit / "intent.json", {"request": scope, "publication": publication, "standby_step": claim["standby_step"]})
-    released = release(claim, audit, old_label, holder, worker)
+    if continue_after_signal:
+        released = confirm_existing_release(claim, audit, old_label, holder)
+    else:
+        audit.mkdir(mode=0o700)
+        save(audit / "intent.json", {"request": scope, "publication": publication, "standby_step": claim["standby_step"]})
+        released = release(claim, audit, old_label, holder, worker)
     physical, pin = admission(claim, audit, pci)
     require(current() == ({}, {}), "EXACT_EMPTY_TRAINING_NODE_BEFORE_START")
     epoch = time.time()
