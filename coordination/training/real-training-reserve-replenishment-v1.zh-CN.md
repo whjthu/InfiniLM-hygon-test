@@ -1,6 +1,6 @@
 # 真实训练储备补位计划
 
-2026-11-30 本地台账中，51 条训练记录含终态 35、阻塞 14、待对账 2。七个 reserve 条目中两项已派发并取得终态，剩余五项待补证，当前 READY 为 0。
+2026-11-30 本地台账中，52 条训练记录含终态 36、阻塞 14、待对账 2。当前可提交储备为 0，五条候选沿下表补齐启动条件。
 
 |训练候选|已核证据|下一项可验证动作与训练出口|
 |---|---|---|
@@ -8,8 +8,8 @@
 |Gemma USGS，8 卡|.6048 确实派发，因 VmRSS 持续缺测失败，0 次合格更新。原 .6050 清场证据独立复核通过|归档原 scope。先用已核事件验证进程 RSS 处理，再冻结下一独立训练候选。|
 |Qwen TextVQA，8 卡|原 v5 目标目录已验证源码、输入及零卡导入文件。未见匹配的训练记账，旧启动权尚未对账|沿原接收端核 lease/fence 和释放凭据，再锁定原八卡、权重与输入摘要，冻结前两次正学习率更新的调用入口。|
 |Z-Image Style18，1 卡|既有 CP10，已定位第 17 步差异待归因|取原连续第 16、17 步状态摘要；缺失则生成配对前缀。绑定相同底座、配方与样本顺序，恢复第 11–17 步，记录首次差异。|
-|HY Motion ACCAD，1 卡|官方变换器 4,171,703,514 字节已完成整文件 SHA256 校验，原配置也已独立读回。[权重封存](../../results/bw1000/2026-11-30/training-hymotion-official-base-125-ranges-full-seal.json)|实载官方双文本条件和 128×201 输入，B10 执行首次正学习率更新并保存新检查点，B11 留作开发。|
-|Gemma VizWiz，8 卡|.6072 的 800 个 Arrow 输入和 96 个 rank 槽、.6073 的 12 行内容签名，已与训练视图和五件三步运行时共同绑定，并从目标端独立读回。[目标数据与运行时](../../results/bw1000/2026-11-30/training-reserve-vizwiz-three-updates-inputs-and-runtime-staged.json)|补实际八卡启动和独立清场入口，并接入三步汇总器。现场核四 worker 输入顺序。第 1 步原学习率为 0，第 2、3 步验证正学习率下的参数变化。与 USGS 共用同一组卡。|
+|HY Motion ACCAD，1 卡|目标容器严格加载 422 个原生权重张量。B10 128×201 首步调用已保留原 LoRA 和优化器配方。[严格加载](../../results/bw1000/2026-11-30/training-hymotion-6127-strict-native-base-checkpoint-load.json) · [首步入口](../../code/bw1000/training-hymotion-b10-first-update-v1/README.md)|接齐 GPU 资产和现场准入。执行一次正学习率更新并独立读回检查点。B11 留作开发。|
+|Gemma VizWiz，8 卡|.6133 在训练入口前退出，.6134 清场确认。独立只读别名加宿主步骤工作目录 / 后，零卡 .6139 的授权、输入和源文件检查均通过。[实际容器对照](../../results/bw1000/2026-11-30/training-vizwiz-6137-to-6139-neutral-host-cwd-zero-card.json)|将已验证工作目录设置接入生产启动器，现场核四 worker 输入顺序与第 2、3 步正学习率下的参数变化。与 USGS 共用一组卡。|
 |LLaVA CLEVR，8 卡|原 CLEVR64 训练链已在 .4983 产出 CP2。.5840 完成 64 对相同输入的 teacher-forced 比较，生成调用为 0。计划节点 f13r3n14 与另外四项不同，当前可用性待核。|用原图像和同一前缀，比较 teacher-forced 前向与真实生成的目标位置及 EOS logits。若结果支持监督边界修正，只屏蔽首个目标 EOS 之后的标签，保留配方与输入，完成两次正学习率更新并读回新 CP2。用同一开发集与原 CP2 比较终止率、触顶率和正确率。若证据不支持，关闭该假设并补下一候选。|
 
 七项对应 [储备台账](training80-backlog-v1.json) 的 reserve-*。两项归档分别记录 [SDXL .6046](../../results/bw1000/2026-11-30/sdxl-seven-cp10-to20-6046-ten-updates-and-independent-cp20.json) 与 [Gemma .6048](../../results/bw1000/2026-11-30/gemma-usgs72-v7-6048-rss-terminal-and-original-post.json)。其余条目继续沿各自的原件补证。
