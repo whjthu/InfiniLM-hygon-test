@@ -144,7 +144,7 @@ def run(offset, max_parts, publication):
     run_path = whole.REPO / 'local-only' / f'hymotion-subranges-{uuid4().hex}'
     run_path.mkdir()
 
-    def target(operation, index=None, payload=b''):
+    def target_once(operation, index, payload):
         remaining = deadline - time.monotonic()
         whole.stage.need(remaining > 30, 'range relay budget expired')
         request = uuid4().hex
@@ -160,6 +160,14 @@ def run(offset, max_parts, publication):
                             send_token=run_path / f'{request}-send.json', authority_seconds=22,
                             write_seconds=min(110, remaining - 25), outcome_seconds=22)
         whole.save(run_path / f'{request}-result.json', result)
+        return result
+
+    def target(operation, index=None, payload=b''):
+        for _ in range(3):
+            result = target_once(operation, index, payload)
+            if result['remote_outcome'] != 'PAYLOAD_NOT_SENT' or result['payload_send_attempted'] is not False:
+                break
+        request = result['request']
         if result['remote_outcome'] != 'RESPONSE_OBSERVED':
             raise RuntimeError(f'{operation} {request} {result["remote_outcome"]}; inspect before continuing')
         response = result['response']
