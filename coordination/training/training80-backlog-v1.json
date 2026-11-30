@@ -1796,17 +1796,21 @@
       "id": "reserve-hymotion-accad-b10-native-first-update",
       "case": "T08.domain-accad-b10-flow-matching-first-update",
       "kind": "training",
-      "state": "blocked",
+      "state": "terminal",
       "priority": 1,
       "placement": {
         "f13r1n14": 1
       },
       "min_updates": 1,
-      "next_action": ".6156 完整管线和目标资产已核。原 .6212 零卡失败后，.6216 已在保留 .6215 的情况下实测通过精确步骤过滤。接续独立新范围，完成一次正学习率更新并读回检查点。B11 留作开发。",
+      "direct_request": "c7466fcd287c4625aee89763bd39fecb",
+      "slurm_step": "1103606.6219",
+      "clean_post_handle": "1103606.6220",
+      "completed_optimizer_updates": 1,
+      "next_action": "已完成真实 B10 正学习率更新及检查点和适配器文件的独立读回。下一范围用新进程恢复 CP1。B11 留作开发，训练效果另作验证。",
       "evidence": {
-        "path": "results/bw1000/2026-11-30/training-hymotion-b10-6216-exact-step-selector-target-cpu.json",
-        "bytes": 1863,
-        "SHA256": "17b1e0c34a31b8bfd69a1c8cebee37a9c774946a98bc68dfce6be21d0e74d724"
+        "path": "results/bw1000/2026-11-30/training-hymotion-b10-6219-real-first-update-and-6220-clean.json",
+        "bytes": 4994,
+        "SHA256": "a627e1a4ff9ed426d53dc989532639eac01c8bc111eb46337f61ff06607b7f29"
       },
       "source": "code/bw1000/training-hymotion-b10-first-update-owner-selector-v2/render.py"
     },
@@ -1930,13 +1934,13 @@
       "priority": 2,
       "placement": {"f13r1n19": 8},
       "min_updates": 1,
-      "next_action": "八 rank 的原 .5746 第 3 步真实对照已独立读回。复用原 CP2、数据游标、梯度累积和名义 25 步调度，新范围只运行实际 AdamW 学习率 2e-5 的第 3 步并持久化 CP3。保持 14 个留出样本封存，经八卡独立准入和完整启动绑定后再计库存。",
+      "next_action": "原 .5746 八 rank 对照已独立读回。原生 CP2→CP3 半学习率启动包和独立读回器已通过五项本机检查，下一步在 f13r1n19 核实际资产、八卡、端口与持有者后封存一次派发。保持 14 个留出样本封存。",
       "evidence": {
-        "path": "results/bw1000/2026-11-30/training-minicpm-5746-archived-update3-lr-control.json",
-        "bytes": 2455,
-        "SHA256": "265cde3dcc9334dcc9ad0000a0d55644920fb13dbcc53aeeaf0b8c0b72e6e11a"
+        "path": "results/bw1000/2026-12-01/training-minicpm-cp3-and-hymotion-cp1-local-source-preflight.json",
+        "bytes": 1454,
+        "SHA256": "5023e44c0bb1da798334ce12b2968b766af00eaee8904d90576e61389f170900"
       },
-      "source": "code/bw1000/training-minicpm-off-5725-resume25-v1/launch_resume.py"
+      "source": "code/bw1000/training-minicpm-off-5725-cp3-half-lr-v1/carriers.py"
     },
     {
       "id": "reserve-gemma-vizwiz-native-warmup-v4",
@@ -1965,6 +1969,17 @@
         "SHA256": "f0b3953c37e9b5e061442e54f7154d885cefe5f25425a399821ea512aa322d44"
       },
       "source": "code/bw1000/training-sdxl-ratchet-native-first-update-v1/owner.py"
+    },
+    {
+      "id": "reserve-hunyuanvideo-native-cp20-update21-lr-pair",
+      "case": "T09.domain-hunyuanvideo-cp20-update21-lr-pair",
+      "kind": "training",
+      "state": "blocked",
+      "priority": 5,
+      "placement": {"f13r3n13": 1},
+      "min_updates": 1,
+      "next_action": "复用已合格原 CP20 恢复和原第 21 步缓存输入，先核原 Muon 的实际 LR 和同口径参数变化，冻结实验臂的一次实际更新与 CP21；若原比较缺项，另封同口径两臂。当前资产、启动和独立设备准入待核。",
+      "evidence": {"path": "results/bw1000/2026-11-23/training-hunyuanvideo-original1401-25-updates-phase-profile-terminal.json", "bytes": 2828, "SHA256": "281a7e4ab81f51d5dcfcf75efa0b4fef3f16817f21d38ebe3e986d49f2c59a5a"}
     },
     {
       "id": "gemma-vizwiz-native-three-v1-original-6133",

@@ -1,0 +1,7 @@
+# HY Motion B10 CP1 restore
+
+Render the nine staged source members with `python -I -S -B render.py --out <new-directory>`. The render is bound to the independently read `1103606.6219` outcome and the exact-step filtered physical owner. Stage the manifest and all nine members in a new private directory. Run that owner's `verify-assets --manifest-sha <SHA256>` before reserving the node.
+
+The owner uses the original `1103606/f13r1n14` single-card placement. The new scope needs a fresh terminal holder receipt, independent physical clearance, root grant, and one GPU attempt under the existing owner's `start` CLI. The previous experiment's grant, scope, and free-node observation have expired. The original checkpoint and export are mounted read-only through `/original-cp1`.
+
+The new process uses the same source projection, cache, weights, BF16 device assignment and one-update schedule. At the native resume validation boundary it applies the original checkpoint restore, checks exact model, optimizer and native RNG readback, and compares each restored adapter tensor to the independently saved export. It exits before any training forward or optimizer update. The new `readback` must match actual scheduler accounting and the physical post check. Passing establishes checkpoint recovery of the original B10 update. Continuation with a multi-step schedule and domain-effect evaluation need separate scopes.

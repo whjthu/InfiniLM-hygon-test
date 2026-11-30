@@ -37,9 +37,11 @@
 | Gemma 八卡续训 | .6048 因同一存活进程重复缺少 VmRSS 停止，合格更新 0。原 .6050 清场已由根协调者独立核实。 | 保留原失败，下一范围先验证内存采样。[终态记录](gemma-usgs72-v7-6048-rss-terminal-and-original-post.json) |
 | Gemma VizWiz | .6150 定位到预热表示。.6155 使用原生 Swift/HF 调度器验证有效预热 1 步，前三次学习率为 0、0.0001 和约 0.0000995722。.6161 的新生产挂载实测通过，当前保底未停止。 | 待原保底归还和新范围八卡数值验证。本轮 VizWiz 更新 0。 [调度器实测](training-vizwiz-6155-native-warmup-scheduler-cpu.json) · [生产挂载](training-vizwiz-6161-warmup-v4-production-overlay-cpu.json) |
 | MiniCPM | 八卡 .5725 完成 2 次真实更新，零卡 .5735 独立检查 CP2。随后 .5746 从 CP2 再完成 23 次更新和 736 次原生前向，达到 CP25。.5749 已独立读回 CP10、CP20、CP25。 | 连续尾段配对和留出效果仍需验证。[续训记录](specialized-minicpm-off-5746-resume-through-step25.json) · [检查点复核](specialized-minicpm-off-5749-cp10-cp20-cp25-readback.json) |
-| HY Motion | .6156 完整管线加载 422 个 BF16 状态及 B10 缓存，单卡启动包源与资产核验通过。原 .6154 有序归还，.6211 独立清场通过。.6212 在启动前因 Slurm 返回父作业多行而停止，GPU、前向与更新均为 0。.6215 补回八卡计算。 | 先验证精确步骤选择，再做新范围首次单卡更新及检查点读回。 [原终态](training-hymotion-b10-6212-zero-card-selector-original-terminal.json) · [补位](training-hymotion-b10-6212-n14-eight-card-refill.json) |
+| HY Motion | .6212 在启动前因 Slurm 返回父作业多行而停止。.6216 实测通过修复。.6219 使用 B10 原缓存完成一次正学习率更新，检查点和适配器已独立读回，.6220 清场通过。 | 待新进程恢复 CP1 和留出集效果验证。 [原失败](training-hymotion-b10-6212-zero-card-selector-original-terminal.json) · [新范围实训](training-hymotion-b10-6219-real-first-update-and-6220-clean.json) |
 
-可加载产物包括已复验的 SDXL 恢复 CP20、已用于独立进程生成的 SDXL CP25，以及已独立检查的 MiniCPM CP2、CP10、CP20、CP25。它们的用途边界和原件见上表。
+可加载产物包括已复验的 SDXL 恢复 CP20、已用于独立进程生成的 SDXL CP25，以及已独立检查的 MiniCPM CP2、CP10、CP20、CP25。HY Motion CP1 和适配器已完成文件读回，独立进程恢复待测。
+
+HY Motion 清场后的 n14 补位两次止于 Git 远端源码校验，均未生成提交意图。最近一次实时核对未取得回执，补位待重新准入。
 
 ## 验收与储备
 
@@ -51,4 +53,4 @@
 | 已交付领域模型 | **0/50** |
 | 已验证、可立即提交的真实训练储备 | **0/5** |
 
-56 条训练记录中有 38 条终结、16 条待补证、2 条待对账。目前可直接提交的训练为空。专职 Astra 已排出六个候选放置，Sol 优先修复 HY Motion 单卡准入，根协调者并行处理 VizWiz 八卡交接。MiniCPM 已核原对照，只需补半学习率实验臂。Z-Image CP10 配对续训、LLaVA 生成边界、SDXL 多视图续训准入和 Qwen 原启动权仍待核。 [第三阶段验收矩阵](../../../coordination/training/training-case-acceptance-matrix-v1.json) · [训练储备](../../../coordination/training/real-training-reserve-replenishment-v1.zh-CN.md)
+57 条训练记录中有 39 条终结、16 条待补证、2 条待对账。目前可直接提交的训练为空。HY Motion 首步已完成并移出储备，Astra 以 HunyuanVideo CP20→21 对照补充候选。Sol 正推进已核原对照的 MiniCPM 半学习率实验，VizWiz 八卡、Z-Image 配对续训、LLaVA 生成边界和 SDXL 多视图继续并行补证，Qwen 继续对账。 [第三阶段验收矩阵](../../../coordination/training/training-case-acceptance-matrix-v1.json) · [训练储备](../../../coordination/training/real-training-reserve-replenishment-v1.zh-CN.md)

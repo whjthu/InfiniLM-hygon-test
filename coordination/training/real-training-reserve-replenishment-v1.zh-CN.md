@@ -1,6 +1,6 @@
 # 真实训练储备补位计划
 
-2026-11-30 本地台账中，56 条训练记录含终态 38、阻塞 16、待对账 2。当前可提交储备为 0。VizWiz 修订候选和第六项 SDXL 多视图续训均已加入。MiniCPM 继续保留独立放置。
+2026-11-30 本地台账中，57 条训练记录含终态 39、阻塞 16、待对账 2。当前可提交储备为 0。HY Motion 已完成首次真实更新并移出储备，以 HunyuanVideo 第 21 步对照补充候选。
 
 |训练候选|已核证据|下一项可验证动作与训练出口|
 |---|---|---|
@@ -8,11 +8,12 @@
 |Gemma USGS，8 卡|.6048 确实派发，因 VmRSS 持续缺测失败，0 次合格更新。原 .6050 清场证据独立复核通过|归档原 scope。先用已核事件验证进程 RSS 处理，再冻结下一独立训练候选。|
 |Qwen TextVQA，8 卡|原 v5 目标目录已验证源码、输入及零卡导入文件。未见匹配的训练记账，旧启动权尚未对账|沿原接收端核 lease/fence 和释放凭据，再锁定原八卡、权重与输入摘要，冻结前两次正学习率更新的调用入口。|
 |Z-Image Style18，1 卡|既有 CP10，已定位第 17 步差异待归因|取原连续第 16、17 步状态摘要；缺失则生成配对前缀。绑定相同底座、配方与样本顺序，恢复第 11–17 步，记录首次差异。|
-|HY Motion ACCAD，1 卡|零卡 .6156 实际加载完整管线和 B10 128×201 原缓存，目标资产检查通过。交接通过后，.6212 因 Slurm 返回同一父作业的多行而停止。 [原终态](../../results/bw1000/2026-11-30/training-hymotion-b10-6212-zero-card-selector-original-terminal.json)|实测精确步骤选择修复，再以独立新范围完成一次正学习率更新并读回检查点。B11 留作开发。|
+|HY Motion ACCAD，1 卡|原 .6212 的步骤选择失败已修复，.6219 实际完成一次 B10 更新，检查点和适配器文件均已独立读回。 [实训结果](../../results/bw1000/2026-11-30/training-hymotion-b10-6219-real-first-update-and-6220-clean.json)|首步范围已消耗。用新进程从 CP1 组织恢复验收，B11 留作开发。|
 |Gemma VizWiz，8 卡|.6155 验过原生 Swift/HF 调度器的前三个位置，.6161 在目标端验证了新生产挂载。 [原生调度器](../../results/bw1000/2026-11-30/training-vizwiz-6155-native-warmup-scheduler-cpu.json) · [生产挂载](../../results/bw1000/2026-11-30/training-vizwiz-6161-warmup-v4-production-overlay-cpu.json)|核实当前保底归还，封存新八卡范围。保持 96 个前向槽和第 2、3 步正学习率更新。这个数值验证之后还需要具备持久检查点的训练候选。|
 |MiniCPM Open Food Facts，8 卡|.5725 的 CP2 已核，.5746 八个 rank 的第 3 步实际 LR 均为 `4e-5`，LoRA 参数变化 L2 为 `0.10008236`。 [原对照读回](../../results/bw1000/2026-11-30/training-minicpm-5746-archived-update3-lr-control.json)|复用同一 CP2、数据游标和优化器状态，只补 `2e-5` 的第 3 步和独立 CP3。以 `f13r1n19` 为候选整节点，准入通过后再计库存。|
 |LLaVA CLEVR，8 卡|原 CLEVR64 训练链已在 .4983 产出 CP2。.5840 完成 64 对相同输入的 teacher-forced 比较，生成调用为 0。计划节点 f13r3n14 与另外四项不同，当前可用性待核。|用原图像和同一前缀，比较 teacher-forced 前向与真实生成的目标位置及 EOS logits。若结果支持监督边界修正，只屏蔽首个目标 EOS 之后的标签，保留配方与输入，完成两次正学习率更新并读回新 CP2。用同一开发集与原 CP2 比较终止率、触顶率和正确率。若证据不支持，关闭该假设并补下一候选。|
 |SDXL CC0 ratchet，单卡|.5777 真正更新了一次并独立读回 CP1，.5753 已核三个原训练视角的输入。 [CP1](../../results/bw1000/2026-11-30/specialized-sdxl-ratchet-5777-native-first-update-and-independent-readback.json)|在 `1194900/f12r3n03` 验证共享资产的只读挂载，封存两步学习率，从 CP1 在另两个训练视角上更新并独立读回 CP3。该候选验证多视图续训，领域泛化另用独立资产评估。|
+|HunyuanVideo 第 21 步对照，单卡|原 .1401 完成 25 次更新，已有 CP20 独立恢复对照。 [原训练](../../results/bw1000/2026-11-23/training-hunyuanvideo-original1401-25-updates-phase-profile-terminal.json) · [恢复对照](../../results/bw1000/2026-11-22/training-hunyuanvideo-resume20-original828-independent830-exact-match.json)|候选放置 `1103606/f13r3n13`。核第 21 步原缓存、学习率和参数变化，准备独立的 CP21 实验臂并读回。|
 
 候选对应 [储备台账](training80-backlog-v1.json) 的 reserve-*。两项归档分别记录 [SDXL .6046](../../results/bw1000/2026-11-30/sdxl-seven-cp10-to20-6046-ten-updates-and-independent-cp20.json) 与 [Gemma .6048](../../results/bw1000/2026-11-30/gemma-usgs72-v7-6048-rss-terminal-and-original-post.json)。其余条目继续沿各自的原件补证。
 
@@ -22,7 +23,7 @@ Astra 将 LLaVA CLEVR 列为第五条独立放置的候选。原训练入口、�
 
 专职 Astra 储备规划智能体维护候选、明确阻塞和接替顺序。Sol 按计划完善可调用入口和实际训练证据。根协调者核实放置、提交与对账。每次现有目标巡检、入库、派发或终态归档，都重新计算库存和派发后的缺口。
 
-当前先并行推进 Sol 的 HY Motion `f13r1n14` 单卡生产封装和根协调者的 VizWiz `f13r1n12` 八卡交接。MiniCPM `f13r1n19`、Z-Image `f13r2n07`、LLaVA `f13r3n14` 分别补学习率对照、恢复比对和生成监督证据。第六处为 SDXL ratchet `f12r3n03`。六处为独立候选放置，逐项核实当次可用性。Qwen `f13r1n09` 并行对账，避免补货等待单一作业解锁。
+当前 Sol 推进 MiniCPM `f13r1n19` 半学习率更新，根协调者并行推进 VizWiz `f13r1n12` 八卡交接。Z-Image `f13r2n07` 和 LLaVA `f13r3n14` 分别补恢复比对和生成监督证据。SDXL ratchet `f12r3n03` 与 HunyuanVideo `f13r3n13` 并行准备。六处均需独立核实当次可用性。Qwen `f13r1n09` 继续对账。
 
 在现有 dispatch snapshot 和 handoff 之间对账。沿用 training_supply 输出，逐项关联 case、目标端证据摘要、可调用命令、真实数据和权重、正学习率训练步数、检查点出口，以及同一时刻可用的节点和卡。核对两个节点保留表、活跃句柄和独占关系。共享卡组只能选一个候选。排队、运行、准备、待对账和缺证条目均计零。
 
