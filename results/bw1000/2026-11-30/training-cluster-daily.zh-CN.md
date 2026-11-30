@@ -8,6 +8,8 @@
 
 今天已完成的一小时驱动采样覆盖 632 卡、1,801 个采样点及 2,275,200 卡秒，缺测 0，连续区间均值 **42.13%**，目标为 **95%**。该小时尚无足够证据按业务、保底、空闲、受阻拆分卡时。另一次回执抽查中，403 张卡在 30 秒内有正 BF16 计算计数。SDXL 和 Gemma 两台节点清场后已补位，独立复核时两台 16 张卡均有近期计算回执。[一小时原件](training79-driver-hour-632-cards-original-terminal.json) · [补位原件](training79-two-native-returned-nodes-16-synthetic-compute.json)
 
+18:43 的增量检查确认三个节点的保底步骤均为 RUNNING，24 张卡都有最近 30 秒内的活跃计算回执。这次检查只覆盖三个节点，无法与 18:01 快照相加作为当前全池覆盖数。[增量补位原件](training79-post-daily-three-standby-compute-snapshot.json)
+
 ## 今日业务结果
 
 | 工作 | 实证 | 当前边界 |

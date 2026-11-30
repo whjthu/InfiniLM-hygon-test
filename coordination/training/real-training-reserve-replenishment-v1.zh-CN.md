@@ -10,9 +10,11 @@
 |Z-Image Style18，1 卡|既有 CP10，已定位第 17 步差异待归因|取原连续第 16、17 步状态摘要；缺失则生成配对前缀。绑定相同底座、配方与样本顺序，恢复第 11–17 步，记录首次差异。|
 |HY Motion ACCAD，1 卡|官方变换器接收任务存在，预期 4,171,703,514 字节|续接原传输，核长度与源摘要，实载官方双文本条件和 128×201 输入，B10 执行首次正学习率更新并保存新检查点，B11 留作开发。|
 |Gemma VizWiz，8 卡|.6041 确认 Torch 模块和发行包版本不同。.6042 修正校验后八个 rank 都通过运行时识别，随后在 Transformers 训练参数源码核验退出|由 Sol 核对实际加载的训练参数模块和原配方，再验证原生 Arrow、每 rank 前 12 槽和生产四 worker。冻结两次正学习率更新。与 USGS 共用同一组卡。|
-|LLaVA CLEVR，8 卡|现有 CLEVR64 原训练范围，终止边界因果关系待证|配对相同前缀的 forward/generate logits。若证实监督终止边界需修正，冻结修正训练视图及独立 dev/confirm，执行两次真实更新并读回 CP2。若未证实，关闭该假设。|
+|LLaVA CLEVR，8 卡|原 CLEVR64 训练链已在 .4983 产出 CP2。.5840 完成 64 对相同输入的 teacher-forced 比较，生成调用为 0。计划节点 f13r3n14 与另外四项不同，当前可用性待核。|用原图像和同一前缀，比较 teacher-forced 前向与真实生成的目标位置及 EOS logits。若结果支持监督边界修正，只屏蔽首个目标 EOS 之后的标签，保留配方与输入，完成两次正学习率更新并读回新 CP2。用同一开发集与原 CP2 比较终止率、触顶率和正确率。若证据不支持，关闭该假设并补下一候选。|
 
 七项对应 [储备台账](training80-backlog-v1.json) 的 reserve-*。两项归档分别记录 [SDXL .6046](../../results/bw1000/2026-11-30/sdxl-seven-cp10-to20-6046-ten-updates-and-independent-cp20.json) 与 [Gemma .6048](../../results/bw1000/2026-11-30/gemma-usgs72-v7-6048-rss-terminal-and-original-post.json)。其余条目继续沿各自的原件补证。
+
+Astra 将 LLaVA CLEVR 列为第五条独立放置的候选。原训练入口、权重和数据已有实证，下一项缺口是生成边界对照。两条 Gemma 路线共用同一组八卡，放置核验时最多计一项。[LLaVA 原 CP2](../../results/bw1000/2026-11-28/specialized-llava-4983-eight-rank-first2-cp2-and-4984-clean.json) · [LLaVA EOS 诊断](../../results/bw1000/2026-11-30/specialized-llava-5840-native-teacher-forced-eos-64-pairs.json)
 
 ## 每轮派发与补库存
 
