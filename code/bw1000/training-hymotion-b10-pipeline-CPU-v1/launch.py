@@ -1,0 +1,137 @@
+"""Stage the original HY Motion sources and run a zero-card pipeline qualification once."""
+from base64 import b64decode
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+
+ROOT = Path("/public/home/aclsylqidf/hygon-inference-refactor-20261014")
+RESULTS = ROOT / "results"
+QUALIFIED = RESULTS / "training-hymotion-target-meta-CPU-v2/source"
+GEOMETRY = RESULTS / "hymotion-wooden-native-cpu-fefb78971780/source/assets"
+DATA = RESULTS / "hymotion-dual-cache-native-307a9a4ecb01/evidence/train-cache"
+WEIGHTS = ROOT / "candidates/training-hymotion-official-base-v1"
+CLIP = ROOT / "candidates/training-hymotion-clip-text-only-32bd642-v1"
+QWEN = Path("/public/home/aclsylqidf/shared/Qwen3-8B")
+NODE, PARENT = "f13r1n14", "1103606"
+SPEC = "6b4d8a42486c7c4eb38a9addaa58bcf57377b735acf2fda2a704c85c65a1ef58"
+COLUMNS = "JobIDRaw,JobName%100,State,ExitCode,ElapsedRaw,NodeList,AllocTRES,Start,End"
+
+
+def require(ok, code):
+    if not ok:
+        raise ValueError(code)
+
+
+def wire(value):
+    return (json.dumps(value, sort_keys=True, allow_nan=False) + "\n").encode()
+
+
+def once(path, raw):
+    with path.open("xb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def checked(path, sha, size=None):
+    require(path.is_file() and path.resolve(strict=True) == path and path.stat().st_size <= 1 << 20,
+            "EXACT_SMALL_CANONICAL_ASSEMBLY_MEMBER")
+    raw = path.read_bytes()
+    require(sha256(raw).hexdigest() == sha and (size is None or len(raw) == size), "PINNED_ASSEMBLY_SHA")
+    return raw
+
+
+def query(*args):
+    return subprocess.check_output(args, text=True, timeout=8, env=dict(os.environ, TZ="UTC", LC_ALL="C"))
+
+
+def authority(label):
+    job = dict(part.split("=", 1) for part in query("scontrol", "show", "job", PARENT, "--oneliner").split() if "=" in part)
+    require(job.get("JobId") == PARENT and job.get("JobState") == "RUNNING" and job.get("UserId", "").endswith("(154459)")
+            and NODE in query("scontrol", "show", "hostnames", job["NodeList"]).splitlines(), "EXACT_CURRENT_PARENT_NODE")
+    rows = query("sacct", "-nP", "-j", PARENT, "-S", "now-1day", "-o", COLUMNS)
+    require(not any(row.split("|")[1:2] == [label] for row in rows.splitlines()), "NO_REPLAY_OF_EXACT_LABEL")
+
+
+def launch(request, packet):
+    require(os.getuid() == 154459 and re.fullmatch("[a-f0-9]{32}", request)
+            and re.fullmatch("[a-f0-9]{40}", packet["publication"]), "EXACT_BOUND_HOST_CALL")
+    label = "hymotion-b10-pipe-cpu-" + request[:12]
+    authority(label)
+    pins = packet["pins"]
+    require(set(pins) == {"probe.py", "worker.py", "sealed_pipeline.py", "ASSETS.json"}
+            and set(packet["files"]) == set(pins), "EXACT_FOUR_PACKAGE_FILES")
+    files = {name: b64decode(value, validate=True) for name, value in packet["files"].items()}
+    require(all(0 < len(raw) <= 32768 and sha256(raw).hexdigest() == pins[name] for name, raw in files.items()),
+            "EXACT_PACKAGED_FILE_SHA")
+    assets = json.loads(files["ASSETS.json"])
+    spec = json.loads(checked(QUALIFIED / "META_SPEC.json", SPEC, 36790))
+    source_dir = RESULTS / (label + "-" + request)
+    source_dir.mkdir(mode=0o700)
+    for name in ("bundle", "upstream", "output"):
+        (source_dir / name).mkdir(mode=0o700)
+    for name, raw in files.items():
+        once(source_dir / "bundle" / name, raw)
+    for name, pin in spec["upstream_files"].items():
+        require(not Path(name).is_absolute() and ".." not in Path(name).parts, "EXACT_UPSTREAM_RELATIVE_PATH")
+        dest = source_dir / "upstream" / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        once(dest, checked(QUALIFIED / "upstream" / name, pin["SHA256"], pin["bytes"]))
+    for name, pin in assets.items():
+        require(re.fullmatch(r"(?:stats/(?:Mean|Std)\.npy|scripts/gradio/static/assets/dump_wooden/[A-Za-z_]+\.(?:bin|json))", name),
+                "EXACT_PUBLISHER_ASSET_RELATIVE_PATH")
+        dest = source_dir / "upstream" / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        once(dest, checked(GEOMETRY / Path(name).name, pin["SHA256"], pin["bytes"]))
+    argv = ["srun", "--threads=1", "--jobid=" + PARENT, "--job-name=" + label, "--exact", "--immediate=5",
+            "--chdir=/", "-N1", "-n1", "--nodelist=" + NODE, "--cpus-per-task=4", "--mem=20480M", "--gres=none",
+            "--time=00:04:00", "--kill-on-bad-exit=1", "/public/software/apps/apptainer/1.3.4/bin/apptainer",
+            "exec", "--contain", "--no-home", "--pwd", "/"]
+    binds = ((source_dir / "bundle", "/bundle", "ro"), (source_dir / "upstream", "/hymotion-src", "ro"),
+             (source_dir / "output", "/output", "rw"), (QUALIFIED, "/qualified", "ro"),
+             (DATA, "/data", "ro"), (WEIGHTS, "/weights", "ro"), (QWEN, "/qwen", "ro"), (CLIP, "/clip", "ro"),
+             (RESULTS / "training-t06-sdxl-runtime-v1", "/training-runtime", "ro"), (Path("/opt/hyhal"), "/opt/hyhal", "ro"))
+    for path, dest, mode in binds:
+        require(path.is_dir() and path.resolve(strict=True) == path, "EXACT_SOURCE_BOUND_DIRECTORY")
+        argv.extend(("--bind", f"{path}:{dest}:{mode}"))
+    shell = """set -euo pipefail
+umask 077
+ulimit -c 0
+source /opt/dtk/env.sh
+export CUDA_VISIBLE_DEVICES=-1 HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1
+export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/training-runtime/site
+export OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+export HY_ASSET_MANIFEST_SHA256="$2"
+exec /usr/bin/python3 -B -u /bundle/probe.py "$1"
+"""
+    argv.extend((str(ROOT / "containers/dtk26-sandbox-r1"), "/bin/bash", "--noprofile", "--norc", "-c",
+                 shell, "hymotion-b10-pipe-cpu", request, pins["ASSETS.json"]))
+    authority(label)
+    once(source_dir / "intent.json", wire(dict(request=request, label=label, publication=packet["publication"],
+         CPU=4, GPU=0, mem_MiB=20480, slurm_seconds=240, epoch=time.time(),
+         argv_SHA256=sha256(wire(argv)).hexdigest(), prepared_asset_files=len(assets), pins=pins)))
+    result = subprocess.run(argv, capture_output=True, timeout=250)
+    once(source_dir / "stdout.private", result.stdout)
+    once(source_dir / "stderr.private", result.stderr)
+    worker = None
+    try:
+        candidate = json.loads(result.stdout.decode().splitlines()[-1])
+        require(candidate["request"] == request, "EXACT_WORKER_RESULT")
+        worker = candidate
+    except (UnicodeError, ValueError, IndexError, KeyError):
+        pass
+    out = dict(request=request, label=label, directory=source_dir.name, rc=result.returncode, worker=worker,
+               stderr_SHA256=sha256(result.stderr).hexdigest(), stdout_SHA256=sha256(result.stdout).hexdigest())
+    once(source_dir / "result.json", wire(out))
+    return out
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    print(json.dumps(launch(REQUEST, json.load(sys.stdin)), sort_keys=True), flush=True)
