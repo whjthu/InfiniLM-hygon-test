@@ -111,6 +111,12 @@ def package():
     keeper = files["keeper.py"].decode()
     for old, new in (
         (f'COMPUTE_SHA = "{OLD_COMPUTE}"', f'COMPUTE_SHA = "{compute_sha}"'),
+        ('    need({n: p for n, p in manifest.items() if n != "worker.py"} ==\n'
+         '         {n: p for n, p in original.items() if n != "worker.py"}, "EXACT_UNCHANGED_NATIVE_COMPANIONS")',
+         '    changed = {"worker.py", "reduce.py"}\n'
+         '    need({n: p for n, p in manifest.items() if n not in changed} ==\n'
+         '         {n: p for n, p in original.items() if n not in changed}\n'
+         '         and all(manifest[n] != original[n] for n in changed), "EXACT_V5_NATIVE_COMPANIONS")'),
         (f"OBS_SHA = {OLD_OBSERVER!r}", f'OBS_SHA = {obs_pin["SHA256"]!r}'),
         ("OBS_BYTES = 13884", f'OBS_BYTES = {obs_pin["bytes"]}'),
         (f'OBSERVER = HERE / "overlay/{OBSERVER}"', f'OBSERVER = HERE / "overlay/{OBSERVER}"\n'

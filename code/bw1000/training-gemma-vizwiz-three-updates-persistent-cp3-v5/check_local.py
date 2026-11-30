@@ -29,6 +29,30 @@ class Checks(unittest.TestCase):
         self.assertIn(b'(authority_root(request), str(AUTHORITY_ALIAS), "ro")', files["keeper.py"])
         self.assertIn(b'--chdir=/', files["keeper.py"])
 
+    def test_host_preflight_accepts_only_the_two_frozen_compute_changes(self):
+        files = render.package()
+        old_manifest = json.loads(render.exact(render.BASE / "compute/SOURCE_FILES.json", render.OLD_COMPUTE))
+        new_manifest = json.loads(files["compute/SOURCE_FILES.json"])
+        tree = ast.parse(files["keeper.py"])
+        preflight = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "preflight")
+        stage, package = Path("/existing"), Path("/new")
+        pin = "frozen"
+        worker = dict(passed=True, GPU_GO=False, actual_model_loads=0, actual_optimizer_updates=0,
+                      input_binding_SHA256=pin, source_manifest_SHA256=pin,
+                      verified_overlays=5, verified_source_media=12, verified_train_rows=800)
+        documents = {stage / "result.json": dict(request="4430f687e9fe495e86344586876b966c", label=pin,
+                     rc=0, worker=worker), stage / "framework-projection.json": dict(base_files=396, plugin_files=5, total=401),
+                     stage / "package/SOURCE_FILES.json": old_manifest, package / "SOURCE_FILES.json": new_manifest}
+        ns = dict(STAGE=stage, PACKAGE=package, PREFLIGHT_SHA=pin, PREFLIGHT_ROW=[None,pin], INPUT_SHA=pin,
+                  ORIGINAL_COMPUTE_SHA=pin, PROJECTION_SHA=pin, COMPUTE_SHA=pin, warmup_actual=lambda: None,
+                  need=read_cp3.need, document=lambda path, signature: documents[path],
+                  read=lambda path, size, digest: bytes(size))
+        exec(compile(ast.Module(body=[preflight], type_ignores=[]), "<host-preflight>", "exec"), ns)
+        ns["preflight"]()
+        new_manifest["continuous-plan.json"] = {}
+        with self.assertRaisesRegex(ValueError, "EXACT_V5_NATIVE_COMPANIONS"):
+            ns["preflight"]()
+
     def test_scheduler_same_owner_position_and_lr(self):
         observer = ast.parse(render.package()["overlay/" + render.OBSERVER])
         names = ("EXPECTED_STEP_RATES", "EXPECTED_NEXT_RATE")
