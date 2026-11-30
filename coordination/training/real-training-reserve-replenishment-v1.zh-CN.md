@@ -8,7 +8,7 @@
 |Gemma USGS，8 卡|.6048 确实派发，因 VmRSS 持续缺测失败，0 次合格更新。原 .6050 清场证据独立复核通过|归档原 scope。先用已核事件验证进程 RSS 处理，再冻结下一独立训练候选。|
 |Qwen TextVQA，8 卡|原 v5 目标目录已验证源码、输入及零卡导入文件。未见匹配的训练记账，旧启动权尚未对账|沿原接收端核 lease/fence 和释放凭据，再锁定原八卡、权重与输入摘要，冻结前两次正学习率更新的调用入口。|
 |Z-Image Style18，1 卡|既有 CP10，已定位第 17 步差异待归因|取原连续第 16、17 步状态摘要；缺失则生成配对前缀。绑定相同底座、配方与样本顺序，恢复第 11–17 步，记录首次差异。|
-|HY Motion ACCAD，1 卡|零卡 .6156 实际加载完整管线、422 个 BF16 状态和 B10 128×201 原缓存。 [完整管线](../../results/bw1000/2026-11-30/training-hymotion-6156-full-native-pipeline-bf16-cpu.json)|接通现场单卡准入，执行一次正学习率更新并独立读回检查点。B11 留作开发。|
+|HY Motion ACCAD，1 卡|零卡 .6156 实际加载完整管线和 B10 128×201 原缓存，单卡启动包已通过目标端源与资产检查。 [目标端验证](../../results/bw1000/2026-11-30/training-hymotion-b10-owner-target-assets-and-n14-custody.json)|完成 n14 保底归还和物理准入，执行一次正学习率更新并独立读回检查点。B11 留作开发。|
 |Gemma VizWiz，8 卡|.6155 验过原生 Swift/HF 调度器的前三个位置，.6161 在目标端验证了新生产挂载。 [原生调度器](../../results/bw1000/2026-11-30/training-vizwiz-6155-native-warmup-scheduler-cpu.json) · [生产挂载](../../results/bw1000/2026-11-30/training-vizwiz-6161-warmup-v4-production-overlay-cpu.json)|核实当前保底归还，封存新八卡范围。保持 96 个前向槽和第 2、3 步正学习率更新。这个数值验证之后还需要具备持久检查点的训练候选。|
 |MiniCPM Open Food Facts，8 卡|.5725 的 CP2 已核，.5746 八个 rank 的第 3 步实际 LR 均为 `4e-5`，LoRA 参数变化 L2 为 `0.10008236`。 [原对照读回](../../results/bw1000/2026-11-30/training-minicpm-5746-archived-update3-lr-control.json)|复用同一 CP2、数据游标和优化器状态，只补 `2e-5` 的第 3 步和独立 CP3。以 `f13r1n19` 为候选整节点，准入通过后再计库存。|
 |LLaVA CLEVR，8 卡|原 CLEVR64 训练链已在 .4983 产出 CP2。.5840 完成 64 对相同输入的 teacher-forced 比较，生成调用为 0。计划节点 f13r3n14 与另外四项不同，当前可用性待核。|用原图像和同一前缀，比较 teacher-forced 前向与真实生成的目标位置及 EOS logits。若结果支持监督边界修正，只屏蔽首个目标 EOS 之后的标签，保留配方与输入，完成两次正学习率更新并读回新 CP2。用同一开发集与原 CP2 比较终止率、触顶率和正确率。若证据不支持，关闭该假设并补下一候选。|
