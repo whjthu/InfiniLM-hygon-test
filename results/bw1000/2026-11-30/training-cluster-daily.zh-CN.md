@@ -21,9 +21,9 @@
 | SDXL 原生续训 | 单卡完成 CP10→20 共 10 次更新。零卡独立复核逐步值、适配器、优化器、调度器和随机状态均一致。恢复适配器与原 CP20 的文件 SHA256 相同。 | 18 点后完成六槽独立开发评分，平均 CLIP 余弦较基座 **+0.0257**，较 CP25 **−0.0201**。[续训记录](sdxl-seven-cp10-to20-6046-ten-updates-and-independent-cp20.json) · [开发评分](sdxl-recovered-cp20-6060-six-generated-6062-independent-development-clip.json) |
 | SDXL CP25 场景生成 | 24 张配对生成全部完成，六类目标共 12 对 CLIP 相似度均提高，平均余弦增量 **+0.0561**。两个独立匿名评分包各有 24 槽。 | 预注册人工评分仍为 **0/48**，配对真实图像参考为 0，正式 FID 待测。[留出场景记录](specialized-sdxl-seven-5789-prospective-clip-and-blind-packs.json) |
 | Gemma 八卡续训 | .6048 因同一存活进程重复缺少 VmRSS 停止，合格更新 0。原 .6050 清场已由根协调者独立核实。 | 保留原失败，下一范围先验证内存采样。[终态记录](gemma-usgs72-v7-6048-rss-terminal-and-original-post.json) |
-| Gemma VizWiz | .6070 核验训练参数。.6072 独立确认 800 个 Arrow 输入槽和首 96 个 rank 槽。.6073 在 21 秒完成 12 次原生编码及 collate，独立复核 12 行训练签名。 | 还需八卡启动、生产四 worker 实际输入及两个正学习率更新的证据。[Arrow 终态](training-reserve-vizwiz-6072-native-arrow-800-96-slots.json) · [内容签名终态](training-reserve-vizwiz-6073-native-collator-index-12.json) |
+| Gemma VizWiz | .6070 核验训练参数。.6072 独立确认 800 个 Arrow 输入槽和首 96 个 rank 槽。.6073 在 21 秒完成 12 次原生编码及 collate。两份原件已与训练视图和五件运行时文件在目标端绑定并独立核验。 | 还需八卡启动、生产四 worker 实际输入及两个正学习率更新的证据。[内容签名终态](training-reserve-vizwiz-6073-native-collator-index-12.json) · [目标数据与运行时](training-reserve-vizwiz-three-updates-inputs-and-runtime-staged.json) |
 | MiniCPM | 八卡 .5725 完成 2 次真实更新，零卡 .5735 独立检查 CP2。随后 .5746 从 CP2 再完成 23 次更新和 736 次原生前向，达到 CP25。.5749 已独立读回 CP10、CP20、CP25。 | 连续尾段配对和留出效果仍需验证。[续训记录](specialized-minicpm-off-5746-resume-through-step25.json) · [检查点复核](specialized-minicpm-off-5749-cp10-cp20-cp25-readback.json) |
-| HY Motion | 已封存 74 段，共 2,483,027,968 / 4,171,703,514 字节。原批次终态已核实，下一批从该偏移继续。 | 等待完整权重校验后再启动 B10 原生训练。 |
+| HY Motion | 125 段共 4,171,703,514 字节全部接收，目标端整文件哈希匹配发布者记录，小配置已独立读回。 | 模型加载及 B10 真实更新待实测。[权重封存](training-hymotion-official-base-125-ranges-full-seal.json) |
 
 可加载产物包括已复验的 SDXL 恢复 CP20、已用于独立进程生成的 SDXL CP25，以及已独立检查的 MiniCPM CP2、CP10、CP20、CP25。它们的用途边界和原件见上表。
 
