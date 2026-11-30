@@ -1,0 +1,144 @@
+"""Hand off only the verified n17 standby to the frozen HY Motion owner."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+
+ROOT = Path("/public/home/aclsylqidf/hygon-inference-refactor-20261014")
+STAGE = ROOT / "incoming/hymotion-b10-cp1to2-v2-n17-a450b3ac112042bcb59561f8aeb2dd92-source"
+MANIFEST = "09eff4af0250417ce228ed5e68e7e835995f984f0aa0064d90d9600dcf3eafd3"
+OWNER_SHA = "ab3a3e487d0a7d5e1658d0a57be748e6c9b4ab94896236265036d8cc3d93ec6d"
+SNAPSHOT_SHA = "98b45c22130c1e39a14ebb7393d85f2a763ffc2417de35a4f57fa303f3f05b8a"
+CPU_RESULT = "88ab63875976a3dd67105fd56dcd5656709001092b0c1884b7fa5db4ecb94894"
+CPU_ACCOUNTING = "960d7ff29d76477e187e89b20e5a0416ed0f0acd8f38c5de6b1209efdea7e04b"
+PARENT, NODE = "1103606", "f13r1n17"
+STANDBY, STEP = "5b002bafcb2c47b89cdd07d439705017", "1103606.6300"
+PORT = 44017
+HOST = "/usr/local/python3.12/bin/python3"
+GUARD = "af9ecf3353272334289024dc615a63802181531fcb70086f92a78f4ba6d7907c"
+PROBE = """
+import hashlib, json, os, runpy, socket, sys
+from pathlib import Path
+path, pin, port, request = sys.argv[1:]
+step = os.environ["SLURM_STEP_ID"]
+assert os.environ["SLURM_JOB_ID"] == "1103606" and step.isdecimal()
+assert os.environ.get("SLURM_STEP_GPUS") in (None, "", "(null)")
+assert os.environ.get("SLURM_GPUS_ON_NODE") in (None, "", "0", "(null)")
+assert any("/job_1103606/step_" + step + "/" in row + "/" for row in
+           Path("/proc/self/cgroup").read_text().splitlines())
+assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == pin
+snapshot = runpy.run_path(path)["snapshot"](False)
+with socket.socket() as probe:
+    probe.bind(("127.0.0.1", int(port)))
+print(json.dumps(dict(snapshot, request=request, port=int(port), port_clear=True)))
+"""
+
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def guard_namespace(source):
+    require(digest(source) == GUARD, "EXACT_QUALIFIED_HANDOFF_GUARD")
+    text = source.decode().split("def confirm_existing_release(", 1)[0]
+    text = text.replace('PARENT, NODE = "1194900", "f13r3n03"', f'PARENT, NODE = {PARENT!r}, {NODE!r}')
+    text = text.replace(
+        'query("sacct", "-n", "-P", "-j", handle, "--format=" + FIELDS)',
+        'query("sacct", "-n", "-P", "-j", handle, "-S", "2026-11-30T00:00:00", "--format=" + FIELDS)')
+    scope = {"__name__": "verified_standby_guard"}
+    exec(compile(text, "verified_standby_guard", "exec"), scope)
+    require((scope["PARENT"], scope["NODE"]) == (PARENT, NODE), "EXACT_GUARD_PLACEMENT")
+    return scope
+
+
+def physical_probe(request, pci, guard):
+    label = "hymotion-n17-release-" + request[:12]
+    command = ["srun", "--exact", "--threads=1", "--immediate=5", "--jobid=" + PARENT,
+               "-N1", "-n1", "--nodelist=" + NODE, "--cpus-per-task=2", "--mem=4096M",
+               "--time=00:01:00", "--gres=none", "--job-name=" + label, "--chdir=/",
+               HOST, "-I", "-S", "-B", "-c", PROBE, str(STAGE / "snapshot.py"),
+               SNAPSHOT_SHA, str(PORT), request]
+    result = subprocess.run(command, capture_output=True, timeout=48)
+    require(result.returncode == 0, "EXACT_INDEPENDENT_PHYSICAL_PROBE_RC")
+    row = json.loads(result.stdout)
+    require(row["request"] == request and row["node"] == NODE and row["pci"] == pci
+            and row["mode"] == "host_complete" and row["full_fd_inventory_performed"] is True
+            and row["kfd_holder_count"] == 0 and row["port_clear"] is True and row["port"] == PORT
+            and re.fullmatch(r"[a-f0-9-]{36}", row["boot_id"]), "VERIFIED_EMPTY_EIGHT_PCI")
+    for delay in (0, 0.3, 0.6, 1, 2, 4):
+        time.sleep(delay)
+        matches = guard["accounting"](row["step"])
+        if len(matches) == 1 and matches[0][1:4] == [label, "COMPLETED", "0:0"]:
+            require(matches[0][5] == NODE and "gres" not in matches[0][6], "ZERO_GRES_ACCOUNTING")
+            return dict(row, accounting=matches[0])
+    raise ValueError("ORIGINAL_PHYSICAL_PROBE_TERMINAL_NOT_VISIBLE")
+
+
+def handoff(claim, publication, guard):
+    os.umask(0o077)
+    os.environ.update(TZ="UTC", LC_ALL="C")
+    request = claim["request"]
+    require(os.getuid() == 154459 and re.fullmatch(r"[a-f0-9]{32}", request)
+            and re.fullmatch(r"[a-f0-9]{40}", publication) and claim["owner_GO"] is True
+            and (claim["parent"], claim["node"], claim["standby_request"], claim["standby_step"],
+                 claim["port"], claim["owner_manifest_SHA256"]) == (PARENT, NODE, STANDBY, STEP, PORT, MANIFEST),
+            "PUBLISHED_EXACT_ONE_DCU_HANDOFF")
+    guard["read"](STAGE / "SOURCE_FILES.json", MANIFEST)
+    guard["read"](STAGE / "owner.py", OWNER_SHA)
+    guard["read"](STAGE / "snapshot.py", SNAPSHOT_SHA)
+    outcome = ROOT / "results" / ("hymotion-b10-cp1to2-v2-n17-" + request)
+    require(not os.path.lexists(outcome), "ORIGINAL_HY_MOTION_SCOPE_ALREADY_PRESENT")
+    audit = ROOT / "results" / ("hymotion-b10-n17-handoff-" + request)
+    tag, folder, worker, pci = guard["verify_holder"](claim)
+    audit.mkdir(mode=0o700)
+    save = guard["save"]
+    save(audit / "intent.json", dict(request=request, publication=publication, step=STEP, node=NODE))
+    holder = guard["release"](claim, audit, tag, folder, worker)
+    proof = physical_probe(request, pci, guard)
+    proof_sha = save(audit / "fresh-physical.json", proof)
+    require(guard["current"]() == ({}, {}), "NODE_CHANGED_BEFORE_HY_MOTION_AUTHORITY")
+    release_path = audit / "release.json"
+    release_sha = save(release_path, dict(request=request, parent=PARENT, node=NODE,
+                       holder=holder, boot=proof["boot_id"], pci=pci, source_SHA256=proof_sha,
+                       worker_returned=True, independent_physical_clean=True))
+    grant_path = audit / "grant.json"
+    now = time.time()
+    grant_sha = save(grant_path, dict(request=request, parent=PARENT, node=NODE, root_GO=True,
+                     ordinary_excluded=True, single_gpu_attempt=True, release_SHA256=release_sha,
+                     owner_manifest_SHA256=MANIFEST, qualified_CPU_result_SHA256=CPU_RESULT,
+                     qualified_CPU_accounting_SHA256=CPU_ACCOUNTING, source_publication=publication,
+                     port=PORT, issued_epoch=now, valid_until=now + 770))
+    command = [HOST, "-I", "-S", "-B", str(STAGE / "owner.py"), "start",
+               "--manifest-sha", MANIFEST, "--request", request, "--grant", str(grant_path),
+               "--grant-sha", grant_sha, "--release", str(release_path), "--release-sha", release_sha]
+    save(audit / "owner-intent.json", dict(request=request, grant_SHA256=grant_sha, release_SHA256=release_sha))
+    with (audit / "owner.stdout").open("xb") as out, (audit / "owner.stderr").open("xb") as err:
+        child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=out, stderr=err, start_new_session=True)
+    ticks = (Path("/proc") / str(child.pid) / "stat").read_text().rsplit(") ", 1)[1].split()[19]
+    receipt = dict(request=request, holder=holder, physical_accounting=proof["accounting"],
+                   owner_PID=child.pid, owner_startticks=ticks, owner_spawned=True)
+    save(audit / "owner-spawn.json", receipt)
+    return receipt
+
+
+if __name__ == "__main__":
+    from base64 import b64decode
+
+    packet = json.load(sys.stdin)
+    sealed = b64decode(packet["claim"], validate=True)
+    require(digest(sealed) == CLAIM_SHA256, "EXACT_PUBLISHED_HANDOFF_CLAIM")
+    try:
+        value = handoff(json.loads(sealed), PUBLICATION, guard_namespace(b64decode(packet["guard"], validate=True)))
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        value = dict(error_type=type(exc).__name__, detail=str(exc)[:160])
+    print(json.dumps(dict(value, transport=REQUEST), sort_keys=True))
