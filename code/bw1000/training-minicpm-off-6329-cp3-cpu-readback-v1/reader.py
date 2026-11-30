@@ -9,7 +9,15 @@ import signal
 import socket
 import sys
 
-from contract import CORE, CP, NEW, PARENT, RUN, SCOPE, doc, historical, inspect, need, pinned, wire
+from contract import ANCILLARY, CORE, CP, NEW, PARENT, RUN, SCOPE, doc, historical, inspect, need, pinned, wire
+
+
+def checkpoint_open_denied(path):
+    if re.match(r"^/dev/(?:kfd|dri)(?:/|$)", path):
+        return True
+    if not re.search(r"\.(safetensors|pt|pth|bin)(?:$|/)", path, flags=re.I):
+        return False
+    return path not in {str(CP / name) for name in CORE | ANCILLARY}
 
 
 def context(node):
@@ -63,13 +71,9 @@ def rng_payload(torch, value, fingerprint, wanted):
 def protected_import(expected):
     framework = RUN / "framework"
     sys.path.insert(0, str(framework))
-    allowed = {str(CP / name) for name in CORE}
-
     def audit(event, values):
         if event == "open" and values and isinstance(values[0], (str, bytes)):
-            path = os.fsdecode(values[0])
-            if re.match(r"^/dev/(?:kfd|dri)(?:/|$)", path) or (
-                re.search(r"\.(safetensors|pt|pth|bin)(?:$|/)", path, flags=re.I) and path not in allowed):
+            if checkpoint_open_denied(os.fsdecode(values[0])):
                 raise PermissionError("NO_MODEL_WEIGHT_OR_DEVICE_FILE_ACCESS")
         if event == "socket.connect" and getattr(values[0], "family", None) in (socket.AF_INET, socket.AF_INET6):
             raise PermissionError("NO_NETWORK_DURING_ORIGINAL_CHECKPOINT_OPEN")

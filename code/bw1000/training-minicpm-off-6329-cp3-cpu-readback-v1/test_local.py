@@ -4,9 +4,9 @@ from pathlib import Path
 from types import SimpleNamespace
 import unittest
 
-from contract import historical, rank_state, SCOPE
+from contract import CP, historical, rank_state, SCOPE
 from host import AUTHORIZED_NODE, claim_gate, command, extract_result, site, verify_history
-from reader import optimizer_and_schedule, rng_payload
+from reader import checkpoint_open_denied, optimizer_and_schedule, rng_payload
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -16,6 +16,13 @@ NODE = AUTHORIZED_NODE
 
 
 class Gates(unittest.TestCase):
+    def test_audit_accepts_only_the_exact_ancillary_bin(self):
+        self.assertFalse(checkpoint_open_denied(str(CP / "training_args.bin")))
+        self.assertFalse(checkpoint_open_denied(str(CP / "adapter_model.safetensors")))
+        self.assertTrue(checkpoint_open_denied(str(CP.parent / "training_args.bin")))
+        self.assertTrue(checkpoint_open_denied(str(CP / "pytorch_model.bin")))
+        self.assertTrue(checkpoint_open_denied("/dev/kfd"))
+
     def test_actual_archive_uses_failed_gpu_clean_post(self):
         actual = historical(ARCHIVE)
         def q(*cmd):
