@@ -1802,7 +1802,7 @@
         "f13r1n14": 1
       },
       "min_updates": 1,
-      "next_action": "原生变换器已在目标容器严格加载全部 422 个 FP32 状态。接入完整管线与实测 128×201 的 B10 双文本条件缓存，补齐单卡启动和资源准入，核一次正学习率更新和新检查点。B11 留作开发。",
+      "next_action": "原生变换器已在目标容器严格加载全部 422 个 FP32 状态。B10 首步 worker 已写入，接下来封存完整管线资产、单卡启动及资源准入，核一次正学习率更新和新检查点。B11 留作开发。",
       "evidence": {
         "path": "results/bw1000/2026-11-30/training-hymotion-6127-strict-native-base-checkpoint-load.json",
         "bytes": 1746,
@@ -1894,13 +1894,28 @@
         "f13r1n12": 8
       },
       "min_updates": 2,
-      "next_action": "目标容器已预检 401 个框架文件、800 行训练视图和 12 张图。接通八卡物理准入、保底交接及独立清场后，在实际训练中核查四 worker 顺序及第 2、3 步正学习率下的参数变化。",
+      "next_action": "原八卡 .6133 在首个只读挂载门失败，.6134 独立清场通过。原生产布局的零卡对照复现，独立只读别名通过同一内核检查。接入并实查新入口后再申请新训练范围，仍须核四 worker 顺序和两个正学习率更新。",
       "evidence": {
-        "path": "results/bw1000/2026-11-30/training-vizwiz-6128-native-compute-source-preflight.json",
-        "bytes": 1839,
-        "SHA256": "4520ca2c37fbdd2c31a4f46daaafd3f3e517d5227ae690cf4e6a5a6302eacd55"
+        "path": "results/bw1000/2026-11-30/training-vizwiz-6133-native-readonly-bind-terminal-and-zero-card-reproduction.json",
+        "bytes": 6121,
+        "SHA256": "40046a254b72dee5d7b5a02a81904f1a8559c78fba420ea7f1905a1d6a6ba73f"
       },
-      "source": "code/bw1000/training-gemma-vizwiz-three-updates-native-v2/SOURCE_FILES.json"
+      "source": "code/bw1000/training-gemma-vizwiz-three-updates-authority-alias-v2/render.py"
+    },
+    {
+      "id": "gemma-vizwiz-native-three-v1-original-6133",
+      "case": "T02.domain-vizwiz-two-positive-native",
+      "kind": "training",
+      "state": "terminal",
+      "min_updates": 2,
+      "completed_optimizer_updates": 0,
+      "handle": "1103606.6133",
+      "clean_post_handle": "1103606.6134",
+      "evidence": {
+        "path": "results/bw1000/2026-11-30/training-vizwiz-6133-native-readonly-bind-terminal-and-zero-card-reproduction.json",
+        "bytes": 6121,
+        "SHA256": "40046a254b72dee5d7b5a02a81904f1a8559c78fba420ea7f1905a1d6a6ba73f"
+      }
     }
   ]
 }

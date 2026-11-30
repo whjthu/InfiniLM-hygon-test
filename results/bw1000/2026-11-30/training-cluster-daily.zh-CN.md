@@ -18,6 +18,8 @@
 
 20:28 双视图共同确认 62 台保底节点，覆盖 632 卡中的 496 卡，17 台仍待对账。新补位的 f12r2n11 有 8 张卡的近期计算回执。[补位和全池快照](training79-n11-refill-496-matched-cards.json)
 
+20:55 双视图共同确认 61 台、488 卡仍在保底步骤，18 台未落在一致确认的八卡保底步骤。训练接手的 n12 已完成独立清场，当时没有新的运行中 GPU 步骤。此快照未采驱动忙度。[全池快照](training79-post-vizwiz-terminal-488-matched-card-snapshot.json)
+
 ## 今日业务结果
 
 | 工作 | 实证 | 当前边界 |
@@ -25,7 +27,7 @@
 | SDXL 原生续训 | 单卡完成 CP10→20 共 10 次更新。零卡独立复核逐步值、适配器、优化器、调度器和随机状态均一致。恢复适配器与原 CP20 的文件 SHA256 相同。 | 18 点后完成六槽独立开发评分，平均 CLIP 余弦较基座 **+0.0257**，较 CP25 **−0.0201**。[续训记录](sdxl-seven-cp10-to20-6046-ten-updates-and-independent-cp20.json) · [开发评分](sdxl-recovered-cp20-6060-six-generated-6062-independent-development-clip.json) |
 | SDXL CP25 场景生成 | 24 张配对生成全部完成，六类目标共 12 对 CLIP 相似度均提高，平均余弦增量 **+0.0561**。两个独立匿名评分包各有 24 槽。 | 预注册人工评分仍为 **0/48**，配对真实图像参考为 0，正式 FID 待测。[留出场景记录](specialized-sdxl-seven-5789-prospective-clip-and-blind-packs.json) |
 | Gemma 八卡续训 | .6048 因同一存活进程重复缺少 VmRSS 停止，合格更新 0。原 .6050 清场已由根协调者独立核实。 | 保留原失败，下一范围先验证内存采样。[终态记录](gemma-usgs72-v7-6048-rss-terminal-and-original-post.json) |
-| Gemma VizWiz | .6072 独立确认 800 个 Arrow 输入槽和首 96 个 rank 槽。.6073 完成 12 次原生编码及 collate。零卡 .6128 在目标容器核验 401 个框架文件、800 行训练视图及 12 张训练图。 | 待接通八卡物理准入、保底交接和独立清场，实测四 worker 及两个正学习率更新。[内容签名终态](training-reserve-vizwiz-6073-native-collator-index-12.json) · [目标预检](training-vizwiz-6128-native-compute-source-preflight.json) |
+| Gemma VizWiz | .6128 核验了 401 个框架文件、800 行训练视图及 12 张训练图。.6133 取得八卡，授权文件在实际容器里未通过只读检查，模型入口未触达，0 次训练更新。.6134 独立清场通过。 | 两个零卡诊断复现旧生产路径的失败，独立只读别名通过。正在用 v2 入口核对完整容器和新准入。[目标预检](training-vizwiz-6128-native-compute-source-preflight.json) · [终态与复现](training-vizwiz-6133-native-readonly-bind-terminal-and-zero-card-reproduction.json) |
 | MiniCPM | 八卡 .5725 完成 2 次真实更新，零卡 .5735 独立检查 CP2。随后 .5746 从 CP2 再完成 23 次更新和 736 次原生前向，达到 CP25。.5749 已独立读回 CP10、CP20、CP25。 | 连续尾段配对和留出效果仍需验证。[续训记录](specialized-minicpm-off-5746-resume-through-step25.json) · [检查点复核](specialized-minicpm-off-5749-cp10-cp20-cp25-readback.json) |
 | HY Motion | 零卡 .6127 严格加载官方变换器的 422 个 FP32 状态，缺失和多余键均为 0，另核实四个条件张量。 | 完整 GPU 管线和 B10 首次真实更新待实测。[权重封存](training-hymotion-official-base-125-ranges-full-seal.json) · [加载复核](training-hymotion-6127-strict-native-base-checkpoint-load.json) |
 
@@ -41,4 +43,4 @@
 | 已交付领域模型 | **0/50** |
 | 已验证、可立即提交的真实训练储备 | **0/5** |
 
-51 条训练记录中有 35 条终结、14 条待补证、2 条待对账。当前可直接提交的训练为空。正在推进 Qwen 原启动权撤销核验、Z-Image CP10 配对续训入口、HY Motion 单卡首次更新，以及 VizWiz 八卡交接。空出的设备经现场准入后可先跑可中断保底。[第三阶段验收矩阵](../../../coordination/training/training-case-acceptance-matrix-v1.json) · [训练储备](../../../coordination/training/real-training-reserve-replenishment-v1.zh-CN.md)
+52 条训练记录中有 36 条终结、14 条待补证、2 条待对账。当前可直接提交的训练为空。正在推进 Qwen 原启动权撤销核验、Z-Image CP10 配对续训入口、HY Motion 单卡首次更新，以及 VizWiz 容器门定位后的新准入。空出的设备经现场准入后可先跑可中断保底。[第三阶段验收矩阵](../../../coordination/training/training-case-acceptance-matrix-v1.json) · [训练储备](../../../coordination/training/real-training-reserve-replenishment-v1.zh-CN.md)

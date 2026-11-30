@@ -1,0 +1,17 @@
+# VizWiz three-update authority alias successor
+
+The original .6133 failed on the first guest authority statvfs check. Its traceback and independent terminal are bound by render.py. The original .6128 remains the proof of the unchanged training source, model, data, and provider assembly. The successor changes the authority projection only, keeps 96 planned forwards and three update boundaries, and rejects the original GPU request ID.
+
+## Render and install
+
+Run `python -B render.py --out <new local output directory>` against the full repository checkout. Stage all 16 members of the rendered SOURCE_FILES.json plus the manifest at one new private HOST path. The original .6128 framework remains in use; the rendered compute/ becomes the read-only /check package. Before accepting any holder release, use the rendered `keeper.py verify-stage --manifest-sha <rendered manifest SHA>` on the HOST. The original installed .6128 receipt, 401-member framework projection, source manifest, and original compute members are checked separately.
+
+## Independent zero-GRES alias qualification
+
+Use the same original .6128 fixture read-only aliases, but mount the rendered compute directory at /check:ro. Create separate disposable 0700 directories with a fresh probe UUID under the project results. Bind the empty `training-gemma-vizwiz-native-three-<probe UUID>` path at the same guest absolute path as rw. Bind its separate `-authority` sibling at /vizwiz-authority:ro and place two tiny pinned ordinary files authority.json and pre.json within it. The nested authority path in the output directory must be absent. If the sibling is independently visible in the guest, it and both files must remain readonly and alias the same inodes.
+
+Run native guest /usr/bin/python3 -B -u /check/worker.py verify-authority-mount --manifest-sha <compute manifest SHA> --probe-request <probe UUID> --authority-sha <fixture SHA> --pre-sha <fixture SHA>, with the original provider path and CUDA_VISIBLE_DEVICES=HIP_VISIBLE_DEVICES=ROCR_VISIBLE_DEVICES=-1. Use a new 0-GRES n12 job step named gemma-vizwiz-authority-alias-probe-<first 12 of probe UUID>, 2 CPU/4GiB or 4 CPU/8GiB. Pass the actual stdout JSON and exact independent nine-field UTC C0 row to the HOST as a fresh private 0600 proof JSON of shape {"worker": <stdout JSON>, "row": <accounting row>}. The checker tests kernel statvfs readonly and the disjoint writable-output relation. No scientific payload runs.
+
+## Host run and readback
+
+Follow the v1 handoff for current natural or independently authorized owned-synthetic release and new scope/port. V2 changes the label to gemma-vizwiz-native-three-auth-v2-<first12 fresh production request>, uses the new active compute SHA and keeper SHA in ROOT's fresh grant, and requires authority_alias_proof_SHA256 for the proof above. Add `--alias-proof /private/alias-proof.json` to the otherwise unchanged keeper.py run command. The keeper rereads independent .6128 and successor alias accounting before a fresh numbered pre. The new actual authority directory is the sibling of the writable production root and is mounted only under /vizwiz-authority as readonly. AUTH/pre file SHAs, site and boot identities, the exclusive one-shot and the scheduler guards remain. Compute result reduction and independent post preserve the original evidence contract. Use the rendered keeper.py readback with the v2 manifest and new production request.
