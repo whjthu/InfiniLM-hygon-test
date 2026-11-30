@@ -217,11 +217,15 @@ def supervisor(root, arm):
     store(root / "controller-terminal.json", result)
 
 
-def launch(source, packet):
-    need(set(packet["arms"]) == set(ARMS), "exact joint arm dispatch required")
-    refs = packet["arms"]
+def validate_refs(refs):
+    need(set(refs) == set(ARMS), "exact joint arm dispatch required")
     need(len(set(refs.values())) == len(ARMS) and all(re.fullmatch("[0-9a-f]{32}", x) for x in refs.values()),
          "two distinct original result identities required")
+
+
+def launch(source, packet):
+    refs = packet["arms"]
+    validate_refs(refs)
     for path, pin in PINS.items():
         exact(path, pin)
     for arm in ARMS:
@@ -275,6 +279,7 @@ def local(publication, claim_path):
     source = Path(__file__).read_text(encoding="utf8")
     claim = json.loads(claim_path.read_bytes())
     need(claim["controller_SHA256"] == sha256(source.encode()).hexdigest(), "claim source differs")
+    validate_refs(claim["arm_requests"])
     req = uuid4().hex
     payload = dict(transport=req, publication=publication, arms=claim["arm_requests"])
     namespace = LOCAL / ("gemma5000-actual-dispatch-" + req)
