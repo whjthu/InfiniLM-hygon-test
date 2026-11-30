@@ -10,6 +10,8 @@
 
 18:43 的增量检查确认三个节点的保底步骤均为 RUNNING，24 张卡都有最近 30 秒内的活跃计算回执。这次检查只覆盖三个节点，无法与 18:01 快照相加作为当前全池覆盖数。[增量补位原件](training79-post-daily-three-standby-compute-snapshot.json)
 
+19:08 在第二父分配中补位的 6 个节点均有 RUNNING 步骤，48 张卡有最近 30 秒内的活跃计算回执。[六节点原件](training79-six-f12r3-48-card-standby-compute-snapshot.json)
+
 ## 今日业务结果
 
 | 工作 | 实证 | 当前边界 |
@@ -17,6 +19,7 @@
 | SDXL 原生续训 | 单卡完成 CP10→20 共 10 次更新。零卡独立复核逐步值、适配器、优化器、调度器和随机状态均一致。恢复适配器与原 CP20 的文件 SHA256 相同。 | 18 点后完成六槽独立开发评分，平均 CLIP 余弦较基座 **+0.0257**，较 CP25 **−0.0201**。[续训记录](sdxl-seven-cp10-to20-6046-ten-updates-and-independent-cp20.json) · [开发评分](sdxl-recovered-cp20-6060-six-generated-6062-independent-development-clip.json) |
 | SDXL CP25 场景生成 | 24 张配对生成全部完成，六类目标共 12 对 CLIP 相似度均提高，平均余弦增量 **+0.0561**。两个独立匿名评分包各有 24 槽。 | 预注册人工评分仍为 **0/48**，配对真实图像参考为 0，正式 FID 待测。[留出场景记录](specialized-sdxl-seven-5789-prospective-clip-and-blind-packs.json) |
 | Gemma 八卡续训 | .6048 因同一存活进程重复缺少 VmRSS 停止，合格更新 0。原 .6050 清场已由根协调者独立核实。 | 保留原失败，下一范围先验证内存采样。[终态记录](gemma-usgs72-v7-6048-rss-terminal-and-original-post.json) |
+| Gemma VizWiz | .6070 核验实际导入的训练参数模块和原配方。.6072 八进程零卡预检获证 800 个原生 Arrow 输入槽和首 96 个 rank 槽。 | 独立内容签名索引、八卡放置及实际训练更新尚待核验。[训练参数核验](training-reserve-vizwiz-6070-actual-loaded-args-zero-card.json) · [Arrow 终态](training-reserve-vizwiz-6072-native-arrow-800-96-slots.json) |
 | MiniCPM | 八卡 .5725 完成 2 次真实更新，零卡 .5735 独立检查 CP2。随后 .5746 从 CP2 再完成 23 次更新和 736 次原生前向，达到 CP25。.5749 已独立读回 CP10、CP20、CP25。 | 连续尾段配对和留出效果仍需验证。[续训记录](specialized-minicpm-off-5746-resume-through-step25.json) · [检查点复核](specialized-minicpm-off-5749-cp10-cp20-cp25-readback.json) |
 | HY Motion | 已封存 74 段，共 2,483,027,968 / 4,171,703,514 字节。原批次终态已核实，下一批从该偏移继续。 | 等待完整权重校验后再启动 B10 原生训练。 |
 

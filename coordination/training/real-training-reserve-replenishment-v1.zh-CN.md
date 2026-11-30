@@ -9,7 +9,7 @@
 |Qwen TextVQA，8 卡|原 v5 目标目录已验证源码、输入及零卡导入文件。未见匹配的训练记账，旧启动权尚未对账|沿原接收端核 lease/fence 和释放凭据，再锁定原八卡、权重与输入摘要，冻结前两次正学习率更新的调用入口。|
 |Z-Image Style18，1 卡|既有 CP10，已定位第 17 步差异待归因|取原连续第 16、17 步状态摘要；缺失则生成配对前缀。绑定相同底座、配方与样本顺序，恢复第 11–17 步，记录首次差异。|
 |HY Motion ACCAD，1 卡|官方变换器接收任务存在，预期 4,171,703,514 字节|续接原传输，核长度与源摘要，实载官方双文本条件和 128×201 输入，B10 执行首次正学习率更新并保存新检查点，B11 留作开发。|
-|Gemma VizWiz，8 卡|.6042 八个 rank 在 Transformers 训练参数文件校验退出。.6070 在目标端独立确认实际导入文件与类身份，原配方的 BF16、4 个 worker、梯度累积 4 和 sampler 均通过解析。[.6070 终态](../../results/bw1000/2026-11-30/training-reserve-vizwiz-6070-actual-loaded-args-zero-card.json)|用实测文件身份修复八 rank 原生 Arrow 预检，检查全部 800 次输入及每 rank 前 12 槽。之后验证生产四 worker 并冻结两次正学习率更新。与 USGS 共用同一组卡。|
+|Gemma VizWiz，8 卡|.6070 确认实际导入文件及原配方。.6072 完成并独立复核原生 Arrow 全部 800 个输入槽及前 96 个 rank 槽。[.6070 终态](../../results/bw1000/2026-11-30/training-reserve-vizwiz-6070-actual-loaded-args-zero-card.json) · [.6072 终态](../../results/bw1000/2026-11-30/training-reserve-vizwiz-6072-native-arrow-800-96-slots.json)|补齐独立的 12 行 collator 内容签名索引，核权重与八卡放置。用现有三步入口现场检查生产四 worker 的真实顺序。第 1 步原学习率为 0，第 2、3 步验证正学习率下的参数变化。与 USGS 共用同一组卡。|
 |LLaVA CLEVR，8 卡|原 CLEVR64 训练链已在 .4983 产出 CP2。.5840 完成 64 对相同输入的 teacher-forced 比较，生成调用为 0。计划节点 f13r3n14 与另外四项不同，当前可用性待核。|用原图像和同一前缀，比较 teacher-forced 前向与真实生成的目标位置及 EOS logits。若结果支持监督边界修正，只屏蔽首个目标 EOS 之后的标签，保留配方与输入，完成两次正学习率更新并读回新 CP2。用同一开发集与原 CP2 比较终止率、触顶率和正确率。若证据不支持，关闭该假设并补下一候选。|
 
 七项对应 [储备台账](training80-backlog-v1.json) 的 reserve-*。两项归档分别记录 [SDXL .6046](../../results/bw1000/2026-11-30/sdxl-seven-cp10-to20-6046-ten-updates-and-independent-cp20.json) 与 [Gemma .6048](../../results/bw1000/2026-11-30/gemma-usgs72-v7-6048-rss-terminal-and-original-post.json)。其余条目继续沿各自的原件补证。
