@@ -88,13 +88,17 @@ REPORT = '''    from math import isfinite
                               for arm, values in zip(("base", "cp25"), zip(*pairs))},
         )
     native = parsed["native_verification"]
+    counters = dict(step=roles["gpu"][0] if roles["gpu"] else None, model_loads=1, actual_forward_calls=128,
+                    adapter_tensors_verified=504, paired_native_inputs=64)
+    base = native.get("base_diagnostic") or {}
+    predicates = base.get("predicates") or {}
     result.update(sealed=True, seal_SHA256=sha256(raw).hexdigest(), observed=len(cells),
                   missing=parsed["missing"], native_verification=native, paired_metrics=stats,
                   worker_failure=parsed["failure"])
     result["diagnostic_GO"] = (result["cleanup_verified"] and gpu is not None and gpu[2:4] == ["COMPLETED", "0:0"]
-                               and parsed["completed"] is True and len(pairs) == 64 and native ==
-                               dict(step=gpu[0], model_loads=1, actual_forward_calls=128,
-                                    adapter_tensors_verified=504, paired_native_inputs=64))
+                               and parsed["completed"] is True and len(pairs) == 64
+                               and {key: native.get(key) for key in counters} == counters
+                               and bool(predicates) and all(value is True for value in predicates.values()))
     return result
 '''
 
@@ -134,6 +138,8 @@ def derive(prior):
     code = replace_once(code, 'b"/format-worker/worker.py" in argv', 'b"/rank-worker/worker.py" in argv')
     code = edit_function(code, "observe", lambda old: old.split('    folder = work / "eval/once"', 1)[0] + REPORT)
     code = replace_once(code, "planned=64, accounting=", "planned=128, accounting=")
+    code = replace_once(code, "planned=64, diagnostic_GO=False, known_gpu_step",
+                        "planned=128, diagnostic_GO=False, known_gpu_step")
     ast.parse(code, feature_version=(3, 10))
     return code.encode("utf8")
 
