@@ -78,6 +78,9 @@ def package():
     callback_base, callback = callback_source()
     observer = files["overlay/" + OBSERVER].decode()
     observer = once(observer, "class Observer:", (HERE / "scheduler.inc.py").read_text(encoding="utf-8").rstrip() + "\n\n\nclass Observer:")
+    observer = once(observer, "args.bf16 is True and args.padding_free is False and args.use_logits_to_keep in (True, None)",
+                    "args.bf16 is True and args.use_logits_to_keep in (True, None)\n"
+                    "             and self.trainer.padding_free is self.trainer.template.padding_free is False")
     observer = once(observer, "        def watching(instance):",
                     "        self.scheduler_owner = NativeSchedulerOwner(self.trainer, self.optimizer, torch)\n\n        def watching(instance):")
     observer = once(observer, '        rates = [float(group["lr"]) for group in optimizer.param_groups]',

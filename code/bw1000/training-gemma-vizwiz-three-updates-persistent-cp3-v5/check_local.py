@@ -29,6 +29,21 @@ class Checks(unittest.TestCase):
         self.assertIn(b'(authority_root(request), str(AUTHORITY_ALIAS), "ro")', files["keeper.py"])
         self.assertIn(b'--chdir=/', files["keeper.py"])
 
+    def test_padding_policy_checks_the_live_swift_template_and_trainer(self):
+        tree = ast.parse(render.package()["overlay/" + render.OBSERVER])
+        observer = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Observer")
+        init = next(node for node in observer.body if isinstance(node, ast.FunctionDef) and node.name == "__init__")
+        gate = next(node for node in ast.walk(init) if isinstance(node, ast.Call)
+                    and any(isinstance(arg, ast.Constant) and arg.value == "EXACT_LIVE_VIZWIZ_SWIFT_8X1_GA4_NOMINAL25"
+                            for arg in node.args))
+        condition = gate.args[0]
+        self.assertFalse(any(ast.unparse(node) == "args.padding_free" for node in ast.walk(condition)))
+        padding = next(term for term in condition.values if ast.unparse(term).startswith("self.trainer.padding_free"))
+        check = compile(ast.Expression(body=padding), "<Swift padding policy>", "eval")
+        for trainer, template, allowed in ((False, False, True), (False, True, False), (True, False, False), (0, False, False)):
+            live = SimpleNamespace(trainer=SimpleNamespace(padding_free=trainer, template=SimpleNamespace(padding_free=template)))
+            self.assertIs(eval(check, {"self": live}), allowed)
+
     def test_host_preflight_accepts_only_the_two_frozen_compute_changes(self):
         files = render.package()
         old_manifest = json.loads(render.exact(render.BASE / "compute/SOURCE_FILES.json", render.OLD_COMPUTE))
