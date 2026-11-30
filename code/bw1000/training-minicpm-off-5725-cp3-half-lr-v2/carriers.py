@@ -1,9 +1,11 @@
 """Bind the corrected manifest to the existing MiniCPM stage and GPU carriers."""
 
 import argparse
+from pathlib import Path
 import runpy
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from render import FAILED_SCOPE, V1, V1_RENDER, exact
 
 
