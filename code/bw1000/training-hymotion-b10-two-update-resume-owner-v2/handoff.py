@@ -84,7 +84,7 @@ def physical_probe(request, pci, guard):
     raise ValueError("ORIGINAL_PHYSICAL_PROBE_TERMINAL_NOT_VISIBLE")
 
 
-def handoff(claim, publication, guard):
+def handoff(claim, publication, guard, earlier_intent=None):
     os.umask(0o077)
     os.environ.update(TZ="UTC", LC_ALL="C")
     request = claim["request"]
@@ -100,9 +100,17 @@ def handoff(claim, publication, guard):
     require(not os.path.lexists(outcome), "ORIGINAL_HY_MOTION_SCOPE_ALREADY_PRESENT")
     audit = ROOT / "results" / ("hymotion-b10-n17-handoff-" + request)
     tag, folder, worker, pci = guard["verify_holder"](claim)
-    audit.mkdir(mode=0o700)
     save = guard["save"]
-    save(audit / "intent.json", dict(request=request, publication=publication, step=STEP, node=NODE))
+    if earlier_intent is None:
+        audit.mkdir(mode=0o700)
+        save(audit / "intent.json", dict(request=request, publication=publication, step=STEP, node=NODE))
+    else:
+        prior = json.loads(guard["read"](audit / "intent.json", earlier_intent))
+        require(prior["request"] == request and prior["step"] == STEP and prior["node"] == NODE
+                and {file.name for file in audit.iterdir()} == {"intent.json"},
+                "EXACT_ORIGINAL_INTENT_WITH_NO_SIGNAL_OR_LAUNCH")
+        save(audit / "continuation-intent.json", dict(request=request, publication=publication,
+             previous_intent_SHA256=earlier_intent))
     holder = guard["release"](claim, audit, tag, folder, worker)
     proof = physical_probe(request, pci, guard)
     proof_sha = save(audit / "fresh-physical.json", proof)
@@ -137,8 +145,23 @@ if __name__ == "__main__":
     packet = json.load(sys.stdin)
     sealed = b64decode(packet["claim"], validate=True)
     require(digest(sealed) == CLAIM_SHA256, "EXACT_PUBLISHED_HANDOFF_CLAIM")
+    claim = json.loads(sealed)
+    earlier = None
+    if "continuation" in packet:
+        authorization = b64decode(packet["continuation"], validate=True)
+        require(digest(authorization) == CONTINUATION_SHA256, "EXACT_AUTHORIZED_CONTINUATION")
+        note = json.loads(authorization)
+        require(note["transport_request"] == REQUEST and note["scope"] == claim["request"]
+                and note["original_claim_SHA256"] == CLAIM_SHA256, "EXACT_CONTINUATION_ORIGINAL_SCOPE")
+        earlier = note["earlier_intent_SHA256"]
+    guard = guard_namespace(b64decode(packet["guard"], validate=True))
     try:
-        value = handoff(json.loads(sealed), PUBLICATION, guard_namespace(b64decode(packet["guard"], validate=True)))
+        value = handoff(claim, PUBLICATION, guard, earlier)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         value = dict(error_type=type(exc).__name__, detail=str(exc)[:160])
-    print(json.dumps(dict(value, transport=REQUEST), sort_keys=True))
+    value.pop("request", None)
+    reply = dict(value, scope=claim["request"], request=REQUEST)
+    audit = ROOT / "results" / ("hymotion-b10-n17-handoff-" + claim["request"])
+    if audit.is_dir():
+        guard["save"](audit / ("response-" + REQUEST + ".json"), reply)
+    print(json.dumps(reply, sort_keys=True), flush=True)
