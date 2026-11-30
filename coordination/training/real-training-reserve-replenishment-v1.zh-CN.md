@@ -23,7 +23,17 @@ Astra 将 LLaVA CLEVR 列为第五条独立放置的候选。原训练入口、�
 
 专职 Astra 储备规划智能体维护候选、明确阻塞和接替顺序。Sol 按计划完善可调用入口和实际训练证据。根协调者核实放置、提交与对账。每次现有目标巡检、入库、派发或终态归档，都重新计算库存和派发后的缺口。
 
-当前 Sol 推进 MiniCPM `f13r1n19` 半学习率更新，根协调者并行推进 VizWiz `f13r1n12` 八卡交接。Z-Image `f13r2n07` 和 LLaVA `f13r3n14` 分别补恢复比对和生成监督证据。SDXL ratchet `f12r3n03` 与 HunyuanVideo `f13r3n13` 并行准备。六处均需独立核实当次可用性。Qwen `f13r1n09` 继续对账。
+12 月 1 日本地台账仍为 39 项终结、16 项阻塞、2 项待对账，可立即提交 0/5。当前共同阻塞为既有 SCNet 反向入口未收到此次请求，现场目标文件、作业及设备归属不能据旧收据写成当前有效。保留 MiniCPM 原认领，沿原准入入口补证。优先使用以下相互独立的候选放置，实际以 Slurm 当轮收据为准。
+
+|优先候选|计划更新|下一份准入证据|
+|---|---|---|
+|MiniCPM Open Food Facts，`f13r1n19` 八卡|同一 CP2 恢复，第 3 步用 `2e-5` 更新一次，保存 CP3|沿 [原认领](../tasks/training-minicpm-off-cp3-half-lr-stage-f14005cbf7b2.json) 核 40 件包的目标收件、原 CP2、数据游标和八卡。|
+|Gemma VizWiz，`f13r1n12` 八卡|原 800 行、96 次前向，完成两次正学习率更新并保存 CP3|核 [v5](../../code/bw1000/training-gemma-vizwiz-three-updates-persistent-cp3-v5/HANDOFF.md) 生产挂载、独立 CP3 reader 和当前八卡。旧 v4 挂载证据保留原版本归属。|
+|HunyuanVideo，`f13r3n13` 单卡|同一 CP20 的第 21 步按原率与半率各更新一次，分别保存 CP21|核 [两臂](../../results/bw1000/2026-12-01/training79-observer-coexistence-and-hunyuanvideo-cp21-local.json) 的目标缓存、权重、CP20、运行器和同一张卡。|
+|SDXL ratchet，`1194900/f12r3n03` 单卡|从原生 CP1 恢复，用另两个原训练视角推进至 CP3|[本地源包](../../code/bw1000/training-sdxl-ratchet-cp1-to3-v1/HANDOFF.md) 已过真实源接口检查。核旧步骤账务、宿主入口、CP1 与只读资产挂载及实际卡。|
+|Z-Image Style18，`f13r2n07` 单卡|保持原 12 行与名义 25 步，对齐连续与 CP10 恢复臂的第 16/17 步|按 [首差证据](../../results/bw1000/2026-11-30/zimage-style18-step16-17-original-boundary.json) 由 Sol 补两臂状态采集，再验冻结入口与实际卡。|
+
+后备 LLaVA `f13r3n14` 八卡，先做 [同前缀 EOS 诊断](../../code/bw1000/training-llava-clevr-same-prefix-eos-v1/HANDOFF.md)，证据支持后才冻结新训练。后备 Qwen `f13r1n09` 八卡，沿原 v5 核实旧启动权已撤销或终结后再准备两步真实更新。十五台用户保留已解除。InfiniOps 的独立保留仍按原表执行。
 
 在现有 dispatch snapshot 和 handoff 之间对账。沿用 training_supply 输出，逐项关联 case、目标端证据摘要、可调用命令、真实数据和权重、正学习率训练步数、检查点出口，以及同一时刻可用的节点和卡。核对两个节点保留表、活跃句柄和独占关系。共享卡组只能选一个候选。排队、运行、准备、待对账和缺证条目均计零。
 

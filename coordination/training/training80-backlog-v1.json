@@ -1874,12 +1874,13 @@
         "f13r3n14": 8
       },
       "min_updates": 2,
-      "next_action": "对比相同 prefix 的 forward 与 generate logits；只有证实监督终止边界有差才冻结修正后的训练视图。用 CLEVR64 原训练范围和独立 dev/confirm 做两次真实更新，读回 CP2。",
+      "next_action": "本机同前缀 EOS 诊断已通过三项测试。先现场核 .5798 原图在 .5840 的 64 行中恰出现一次，再跑教师强制与真实生成对照。支持监督边界修正后，才冻结 CLEVR64 两次正学习率更新和 CP2 读回。",
       "evidence": {
-        "path": "coordination/tasks/training-reserve-20261130-v1.json",
-        "bytes": 5914,
-        "SHA256": "ff0f94c56ad39b28f9accb4a55e62c78be2a3b7a90799f21ac1b6b5582f0eddf"
-      }
+        "path": "results/bw1000/2026-12-01/training-sdxl-ratchet-cp1to3-and-llava-same-prefix-eos-local.json",
+        "bytes": 2068,
+        "SHA256": "bd4861e29516382ad67c17cb83036a9b37fdcf54f1357e42010dbf7205f862e9"
+      },
+      "source": "code/bw1000/training-llava-clevr-same-prefix-eos-v1/stage.py"
     },
     {
       "id": "reserve-sdxl-seven-native-cp10-to20",
@@ -1962,13 +1963,13 @@
       "priority": 5,
       "placement": {"f12r3n03": 1},
       "min_updates": 2,
-      "next_action": "从 .5777 已独立读回的 CP1 恢复，用同一资产另两个原训练视角各更新一次并保存 CP3。为 1194900/f12r3n03 对齐宿主与容器的节点绑定、只读资产挂载和独立读回，预先核实两步实际 LR。当前仅是候选放置，尚未完成物理准入。",
+      "next_action": "已用原版 trainer 和共同后端通过原生 Accelerate CP1→3 源码检查。核候选节点旧步骤、父作业与物理卡归属，重绑宿主入口及只读原 CP1/权重/输入，待封存准入后在另外两个原训练视角上各做一次正学习率更新，独立读回 CP3。",
       "evidence": {
-        "path": "results/bw1000/2026-11-30/specialized-sdxl-ratchet-5777-native-first-update-and-independent-readback.json",
-        "bytes": 4729,
-        "SHA256": "f0b3953c37e9b5e061442e54f7154d885cefe5f25425a399821ea512aa322d44"
+        "path": "results/bw1000/2026-12-01/training-sdxl-ratchet-cp1to3-and-llava-same-prefix-eos-local.json",
+        "bytes": 2068,
+        "SHA256": "bd4861e29516382ad67c17cb83036a9b37fdcf54f1357e42010dbf7205f862e9"
       },
-      "source": "code/bw1000/training-sdxl-ratchet-native-first-update-v1/owner.py"
+      "source": "code/bw1000/training-sdxl-ratchet-cp1-to3-v1/render.py"
     },
     {
       "id": "reserve-hunyuanvideo-native-cp20-update21-lr-pair",

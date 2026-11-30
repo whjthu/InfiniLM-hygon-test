@@ -16,7 +16,9 @@
 
 数据和任务构建智能体维护 `training80-backlog-v1.json`。每项训练须有正数的实际优化器更新计划。既有数据的新独立回归也可登记，按原用例使用配方、盲测和质量阈值。开发集评分、推理、算子和下载独立列队。报告只把启动器调用已闭合、发布认领和任务前提齐备的未提交训练计入 `outstanding_training_ready`，并计算距离 5 项的缺口。缺少启动器入参绑定的任务列为 `manual_launcher_binding_required`。现场设备准入在派发时单独检查。任务一旦收到原提交意图转入 `reconcile` 或 `submitted`。
 
-训练储备由专职规划智能体维护准备顺序，协调者负责证据闭合和派发。报告的 `training_supply` 同时给出队列声明、经验证未提交、当前可派发三种数量。按本轮提议全部提交后的余额计算新缺口。每次认领发布、实际提交或终态归档时，重算并推进 `preparation_queue` 中的缺项，同时单独处理 `original_reconciliation`。下一轮的准备序列记录在 [训练储备认领](../tasks/training-reserve-20261130-v1.json)。
+训练储备由专职规划智能体维护准备顺序，协调者负责证据闭合和派发。报告的 `training_supply` 同时给出队列声明、经验证未提交、当前可派发三种数量。按本轮提议全部提交后的余额计算新缺口。每次认领发布、实际提交或终态归档时，重算并推进 `preparation_queue` 中的缺项，同时单独处理 `original_reconciliation`。下一轮的准备顺序以 [真实训练储备补位计划](real-training-reserve-replenishment-v1.zh-CN.md) 和共享 backlog 为准。首轮认领保留当时的范围。
+
+现有算力巡检和每次实际提交后，由专职 Astra（`/root/astra_training_reserve_planner`）核对至少五条准备线及两条后备的当前证据。优先并行补齐可执行清单，Astra 把具体实现交给 Sol，根协调者按现有目标端准入流程验收、登记和实际提交流程。已有执行者时延续原工作。资源可用且需要先派发时，以 `5 + 本批拟提交数` 为补货线，不阻挡高优先级训练。每项实际提交立即扣减并带原句柄进入对账。汇报区分本地包已准备、经核验未提交和当前资源可派发三种数量。认证未恢复时，继续独立的本机准备，实时准入列未核实。
 
 进入 `ready` 时在 `launch` 登记 `request`、`publication_commit`、`workload_SHA256`、`required_ports`、`authorization_key` 和原 `attempt_receipts` 的准确本机路径。用带 SHA-256 的路径绑定 `claim`、`manifest`、`launcher` 和三份收据。队列核对源码清单及其逐文件 SHA-256，包内启动器和认领也须列在清单中。三个收据由协调者在查验发布、目标前提和真实原命名空间后登记，收据的字段包含以下信息。
 
