@@ -1,0 +1,14 @@
+# VizWiz CP4 successor with verified Swift RNG delegation
+
+Render from the exact v1 runtime and reviewed original .6375 failure archive.
+
+    python -B render.py --prior <checkout>/local-only/vizwiz-cp3-resume4-keeper-v1-rendered --out <new-runtime-dir>
+    python -B test_local.py
+
+The generated 28-member runtime retains the v1 owner and resource choreography. Mount the exact new package using the existing v1 HANDOFF commands. The old business request efdeb7c6b2714ca08b6d87663b3be548, its input binding, and .6374/.6375/.6376 remain closed.
+
+Use a new root-owned business request. On HOST use `python3 -I -S -B derive_binding.py --request <new-business-uuid>` for read-only audit of the original binding, then authorize the exclusive write with `--write-once`. The audit checks the original c28ee… bytes, reconstructs them byte-for-byte after removing the parent digest field and returning only the old request, and writes the new binding at `R/results/vizwiz-cp3-resume4-inputs-<new-business-uuid>/binding.json`. Its stdout returns the actual new digest. This does not reopen training evidence, tensor payloads or source media. The prior 17 file pins, 96 historical slots and 32 next slots remain exact.
+
+Use a different preview UUID. Run `keeper.py prepare-preview --manifest-sha <new-runtime-manifest> --request <preview-uuid> --binding <new-binding-path> --binding-sha <new-binding-digest>` after verify-stage. The emitted actual guest argv belongs to a distinct 0-GRES 2 CPU/8 GiB n12 numbered step with `--chdir=/`. Continue using the v1 exact independent UTC row/stdout wrapper and its separate .6139 alias proof. The sole new preview field is `rng_chain`, assembled from actual imported Swift Seq2SeqTrainer plus the resolved SwiftMixin and actual Transformers Trainer delegate. The gate validates the two live Python functions, class closure ownership of Swift super and three precise provider files. The preview performs zero trainer construction, zero RNG restores and zero model or optimizer updates. The GPU callback independently rechecks on every rank before installation and before calling the preserved original bound method. No rank, skip, LR, scheduler, four forward or save predicates are relaxed.
+
+The existing HOST run and readback invocations continue with the new runtime and new derived binding, actual new preview proof and fresh authorization. The holder must be an actual independently verified owned standby after .6376. .6385 is a candidate and remains subject to the fresh exact release gate. Preserve the original 8-rank, 32-forward and one-update denominator. The reducer and independent CP4 reader require the new chain certificate in both restored-CP3 and restored-RNG documents on every rank. Original terminal, cleanup, and GPU ownership rules stay in force. Source-only output carries no GPU authorization.
