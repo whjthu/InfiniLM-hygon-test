@@ -9,10 +9,10 @@
 |Qwen TextVQA，8 卡|储备台账记载 14 件模型及 41 条输入已核|沿 v5 原接收端核 lease/fence 和释放凭据，锁定原八卡、权重与输入摘要，冻结前两次正学习率更新的调用入口。|
 |Z-Image Style18，1 卡|既有 CP10，已定位第 17 步差异待归因|取原连续第 16、17 步状态摘要；缺失则生成配对前缀。绑定相同底座、配方与样本顺序，恢复第 11–17 步，记录首次差异。|
 |HY Motion ACCAD，1 卡|官方变换器接收任务存在，预期 4,171,703,514 字节|续接原传输，核长度与源摘要，实载官方双文本条件和 128×201 输入，B10 执行首次正学习率更新并保存新检查点，B11 留作开发。|
-|Gemma VizWiz，8 卡|目标 .6040 在运行时校验退出。独立零卡 .6041 确认 Torch 模块版本和发行包版本不同，两种 Python 入口观察一致|由 Sol 分开绑定两种版本及模块指纹。目标重新验证原生 Arrow 和每 rank 前 12 槽，再核生产四 worker 并冻结两次正学习率更新。与 USGS 共用同一组卡。|
+|Gemma VizWiz，8 卡|.6041 确认 Torch 模块和发行包版本不同。.6042 修正校验后八个 rank 都通过运行时识别，随后在 Transformers 训练参数源码核验退出|由 Sol 核对实际加载的训练参数模块和原配方，再验证原生 Arrow、每 rank 前 12 槽和生产四 worker。冻结两次正学习率更新。与 USGS 共用同一组卡。|
 |LLaVA CLEVR，8 卡|现有 CLEVR64 原训练范围，终止边界因果关系待证|配对相同前缀的 forward/generate logits。若证实监督终止边界需修正，冻结修正训练视图及独立 dev/confirm，执行两次真实更新并读回 CP2。若未证实，关闭该假设。|
 
-七项对应 [储备台账](training80-backlog-v1.json) 的 reserve-*。SDXL、USGS、VizWiz 的台账证据指向修复包安装、.5979 和 .6040 结果。[VizWiz .6041 版本实测](../../results/bw1000/2026-11-30/training-reserve-vizwiz-6041-torch-provider-identity.json) 供下一版校验使用。其它四项的依据是[原储备任务](../tasks/training-reserve-20261130-v1.json)。[USGS V6](../tasks/training-gemma-usgs72-resume21-v6-original-vacancy-cpu.json) 当前等待目标端零卡观察。
+七项对应 [储备台账](training80-backlog-v1.json) 的 reserve-*。SDXL、USGS、VizWiz 的台账证据指向修复包安装、.5979 和 .6042 结果。[VizWiz .6041 版本实测](../../results/bw1000/2026-11-30/training-reserve-vizwiz-6041-torch-provider-identity.json) 记录运行时版本。其它四项的依据是[原储备任务](../tasks/training-reserve-20261130-v1.json)。[USGS V6](../tasks/training-gemma-usgs72-resume21-v6-original-vacancy-cpu.json) 当前等待目标端零卡观察。
 
 ## 每轮派发与补库存
 
