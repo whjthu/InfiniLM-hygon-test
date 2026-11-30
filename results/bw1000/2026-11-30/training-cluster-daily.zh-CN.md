@@ -15,10 +15,10 @@
 | SDXL 原生续训 | 单卡完成 CP10→20 共 10 次更新。零卡独立复核逐步值、适配器、优化器、调度器和随机状态均一致。恢复适配器与原 CP20 的文件 SHA256 相同。 | CP20 下游评分尚待执行。[续训记录](sdxl-seven-cp10-to20-6046-ten-updates-and-independent-cp20.json) |
 | SDXL CP25 场景生成 | 24 张配对生成全部完成，六类目标共 12 对 CLIP 相似度均提高，平均余弦增量 **+0.0561**。两个独立匿名评分包各有 24 槽。 | 预注册人工评分仍为 **0/48**，配对真实图像参考为 0，正式 FID 待测。[留出场景记录](specialized-sdxl-seven-5789-prospective-clip-and-blind-packs.json) |
 | Gemma 八卡续训 | .6048 因同一存活进程重复缺少 VmRSS 停止，合格更新 0。原 .6050 清场已由根协调者独立核实。 | 保留原失败，下一范围先验证内存采样。[终态记录](gemma-usgs72-v7-6048-rss-terminal-and-original-post.json) |
-| MiniCPM | 八卡 .5725 完成 2 次真实更新，零卡 .5735 已独立检查 CP2。 | 长续训和留出效果仍需验证。[更新与重载](specialized-minicpm-miopen-v4-5725-two-updates-and-5735-cp2-reload.json) |
+| MiniCPM | 八卡 .5725 完成 2 次真实更新，零卡 .5735 独立检查 CP2。随后 .5746 从 CP2 再完成 23 次更新和 736 次原生前向，达到 CP25。.5749 已独立读回 CP10、CP20、CP25。 | 连续尾段配对和留出效果仍需验证。[续训记录](specialized-minicpm-off-5746-resume-through-step25.json) · [检查点复核](specialized-minicpm-off-5749-cp10-cp20-cp25-readback.json) |
 | HY Motion | 已封存 74 段，共 2,483,027,968 / 4,171,703,514 字节。原批次终态已核实，下一批从该偏移继续。 | 等待完整权重校验后再启动 B10 原生训练。 |
 
-可加载产物包括已复验的 SDXL 恢复 CP20、已用于独立进程生成的 SDXL CP25，以及已独立检查的 MiniCPM CP2。它们的用途边界和原件见上表。
+可加载产物包括已复验的 SDXL 恢复 CP20、已用于独立进程生成的 SDXL CP25，以及已独立检查的 MiniCPM CP2、CP10、CP20、CP25。它们的用途边界和原件见上表。
 
 ## 验收与储备
 
