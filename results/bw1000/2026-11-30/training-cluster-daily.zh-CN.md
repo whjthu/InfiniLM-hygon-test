@@ -12,7 +12,7 @@
 
 | 工作 | 实证 | 当前边界 |
 |---|---|---|
-| SDXL 原生续训 | 单卡完成 CP10→20 共 10 次更新。零卡独立复核逐步值、适配器、优化器、调度器和随机状态均一致。恢复适配器与原 CP20 的文件 SHA256 相同。 | CP20 下游评分尚待执行。[续训记录](sdxl-seven-cp10-to20-6046-ten-updates-and-independent-cp20.json) |
+| SDXL 原生续训 | 单卡完成 CP10→20 共 10 次更新。零卡独立复核逐步值、适配器、优化器、调度器和随机状态均一致。恢复适配器与原 CP20 的文件 SHA256 相同。 | 18 点后完成六槽独立开发评分，平均 CLIP 余弦较基座 **+0.0257**，较 CP25 **−0.0201**。[续训记录](sdxl-seven-cp10-to20-6046-ten-updates-and-independent-cp20.json) · [开发评分](sdxl-recovered-cp20-6060-six-generated-6062-independent-development-clip.json) |
 | SDXL CP25 场景生成 | 24 张配对生成全部完成，六类目标共 12 对 CLIP 相似度均提高，平均余弦增量 **+0.0561**。两个独立匿名评分包各有 24 槽。 | 预注册人工评分仍为 **0/48**，配对真实图像参考为 0，正式 FID 待测。[留出场景记录](specialized-sdxl-seven-5789-prospective-clip-and-blind-packs.json) |
 | Gemma 八卡续训 | .6048 因同一存活进程重复缺少 VmRSS 停止，合格更新 0。原 .6050 清场已由根协调者独立核实。 | 保留原失败，下一范围先验证内存采样。[终态记录](gemma-usgs72-v7-6048-rss-terminal-and-original-post.json) |
 | MiniCPM | 八卡 .5725 完成 2 次真实更新，零卡 .5735 独立检查 CP2。随后 .5746 从 CP2 再完成 23 次更新和 736 次原生前向，达到 CP25。.5749 已独立读回 CP10、CP20、CP25。 | 连续尾段配对和留出效果仍需验证。[续训记录](specialized-minicpm-off-5746-resume-through-step25.json) · [检查点复核](specialized-minicpm-off-5749-cp10-cp20-cp25-readback.json) |
@@ -30,4 +30,4 @@
 | 已交付领域模型 | **0/50** |
 | 已验证、可立即提交的真实训练储备 | **0/5** |
 
-51 条训练记录中有 35 条终结、14 条待补证、2 条待对账。当前可直接提交的训练为空。正在推进的入口包括 SDXL CP20 下游开发对照、Qwen 原启动权撤销核验、Z-Image CP10 有配对证据的续训入口，以及 HY Motion 权重完整性核验。空出的设备经新鲜准入后可先跑可中断保底。[第三阶段验收矩阵](../../../coordination/training/training-case-acceptance-matrix-v1.json) · [训练储备](../../../coordination/training/real-training-reserve-replenishment-v1.zh-CN.md)
+51 条训练记录中有 35 条终结、14 条待补证、2 条待对账。当前可直接提交的训练为空。正在推进 Qwen 原启动权撤销核验、Z-Image CP10 配对续训入口，以及 HY Motion 权重完整性核验。空出的设备经新鲜准入后可先跑可中断保底。[第三阶段验收矩阵](../../../coordination/training/training-case-acceptance-matrix-v1.json) · [训练储备](../../../coordination/training/real-training-reserve-replenishment-v1.zh-CN.md)
