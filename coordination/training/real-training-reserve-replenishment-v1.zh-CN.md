@@ -14,7 +14,7 @@
 |4 InternVL|用 A100 八 rank 首微批元数据定位 HIP 的输入指纹差异，并据此准备训练入口。原放置先清除待对账持有。|
 |5 LLaVA CLEVR|先核 .5798 图像在原 64 行的唯一对应，再做同前缀真实 EOS 诊断。证据支持后冻结新训练视图，完成两次正学习率更新。|
 
-MiniCPM v2 已校正 372 个具名张量的身份检查，目标包及 n19 已核，八卡 .6329 已提交并从储备扣除。后备优先使用 HunyuanVideo 两份 CP21 的第 22 步恢复对照。先核相同输入和各自 RNG，再保存两份 CP22。Gemma USGS 暂作 VizWiz 同节点备选。Qwen TextVQA 继续独立对账原启动权。候选放置均须当轮验证，准备阶段计零。[MiniCPM 实际派发账务](../../results/bw1000/2026-12-01/training-reserve-minicpm-v2-original6329-eight-DCU-running.json)
+MiniCPM v2 的八卡 .6329 已实际完成一次参数更新，原步骤以失败终态保留。CP3 已生成 17 个文件，待独立读回。后备优先使用 HunyuanVideo 两份 CP21 的第 22 步恢复对照。先核相同输入和各自 RNG，再保存两份 CP22。Gemma USGS 暂作 VizWiz 同节点备选。Qwen TextVQA 继续独立对账原启动权。候选放置均须当轮验证，准备阶段计零。[MiniCPM 原更新及终态](../../results/bw1000/2026-12-01/training-reserve-minicpm-v2-original6329-real-update-terminal.json)
 
 ## 历史准备记录
 
