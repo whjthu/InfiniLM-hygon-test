@@ -14,14 +14,16 @@ REPO = HERE.parents[2]
 sys.path.insert(0, str(REPO / "tools"))
 from prepare_training80_vggt_admission import published
 from report_training80_backlog import BACKLOG, QUEUE_DB, fleet_view, plan, read_queue_holds
-from training_dispatch_allocation import REPLACEMENT_LEDGER
+from training_dispatch_allocation import REPLACEMENT_LEDGER, STALE_STEP_TERMINAL_SCHEMA
 from tuning_queue import SNAPSHOT_MAX_AGE_S
 
 
-def build(receipt, publication, request, seconds, *, now=None, wall=None):
+def build(receipt, publication, request, seconds, *, now=None, wall=None, recover_timeouts=False):
     if (not re.fullmatch(r"[a-f0-9]{32}", request) or not re.fullmatch(r"[a-f0-9]{40}", publication)
             or seconds not in (120, 10800)):
         raise ValueError("Invalid standby request identity, publication or budget")
+    if recover_timeouts and receipt.get("stale_step_probe_only", {}).get("schema") != STALE_STEP_TERMINAL_SCHEMA:
+        raise ValueError("Timeout recovery requires accounted physical observations")
     now = time.monotonic() if now is None else now
     wall = time.time() if wall is None else wall
     holds = read_queue_holds(QUEUE_DB)
@@ -37,7 +39,11 @@ def build(receipt, publication, request, seconds, *, now=None, wall=None):
     eligible = {
         node: {"parent": row["parent"], "pci": row["PCIs"]}
         for node, row in receipt["nodes"].items()
-        if node not in protected and facts[node]["admission"] == "clear" and row["active_steps"] == []
+        if node not in protected and (
+            (facts[node]["admission"] == "clear" and row["active_steps"] == [])
+            or (recover_timeouts and facts[node]["admission"] == "physical_probe_only"
+                and len(row["active_steps"]) == 1)
+        )
     }
     if seconds == 120:
         selected = {}
