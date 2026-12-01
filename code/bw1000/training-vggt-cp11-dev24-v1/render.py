@@ -41,12 +41,22 @@ def replace(source, original, new):
     return source.replace(original, new)
 
 
-def render_scorer(source):
+def render_scorer(source, distribution_version=False):
     source = replace(source, "import ARMS, HEAD, is_sha",
                      'import is_sha\n\nARMS = ("native11", "half11")\n'
                      + f'INPUT_SHA = {INPUT_SHA!r}\nREADBACK_SHA = {READBACK_SHA!r}')
     source = replace(source, "49bfe39b7aa6a14df9fdf1dda73e6db00836a81d2806012b312c16b2d3fbed6c",
                      LIVE_BACKEND_SHA)
+    if distribution_version:
+        source = replace(source, "import io\n", "import io\nfrom importlib.metadata import version\n")
+        source = replace(source, """    if (torch.__version__ != TORCH_VERSION or torch.version.hip != HIP_VERSION
+            or sha(read_bounded(Path(vggt_training.__file__), 512 * 1024)) != BACKEND_SHA):
+        raise ValueError("expected the pinned VGGT backend and Torch/HIP runtime")""", """    actual = (version("torch"), torch.version.hip,
+              sha(read_bounded(Path(vggt_training.__file__), 512 * 1024)))
+    if actual != (TORCH_VERSION, HIP_VERSION, BACKEND_SHA):
+        raise ValueError(f"VGGT runtime identity differs: torch={actual[0]!r}, hip={actual[1]!r}, backend={actual[2]}")
+    print(json.dumps(dict(torch_distribution=actual[0], torch_module=str(torch.__version__),
+                          hip=actual[1], backend_SHA256=actual[2])), flush=True)""")
     left = source.index("def read_heads(")
     right = source.index("def summarize(", left)
     source = source[:left] + '''def read_heads(path, wanted):
@@ -95,10 +105,10 @@ def render_scorer(source):
     return source
 
 
-def derive(output, root=ROOT):
+def derive(output, root=ROOT, *, distribution_version=False):
     index = json.loads(read(root, INDEX, INDEX_SHA))
     files = {name: read(root, name, index[name]) for name in MEMBERS}
-    files[SCORER] = render_scorer(files[SCORER].decode()).encode()
+    files[SCORER] = render_scorer(files[SCORER].decode(), distribution_version).encode()
     for name, raw in files.items():
         compile(raw, name, "exec")
     files["proof/cp11.json"] = read(root, READBACK, READBACK_SHA)
@@ -115,4 +125,6 @@ def derive(output, root=ROOT):
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    print(derive(parser.parse_args().output))
+    parser.add_argument("--distribution-version", action="store_true")
+    args = parser.parse_args()
+    print(derive(args.output, distribution_version=args.distribution_version))
