@@ -43,6 +43,10 @@ class TestRatchetPrebind(unittest.TestCase):
         self.assertEqual(response["checkpoint_members"], pins(prebind.CP3_PINS))
         self.assertEqual(response["image_accelerate_member_pins"], pins(prebind.PROVIDERS))
 
+    def test_actual_original_ratchet_input_helper_pin(self):
+        path = LOCAL.parent / "code/bw1000/training-sdxl-ratchet-native-first-update-v1/ratchet_input.py"
+        self.assertEqual(sha256(path.read_bytes()).hexdigest(), prebind.INPUT_HELPER_SHA)
+
     def test_actual_stock_trainer_has_native_slice_and_no_models(self):
         raw = TRAINER.read_bytes()
         direct = prebind.extract(raw)

@@ -35,7 +35,7 @@ PAST_ROLES = ["view-02-rgb.png", "view-01-rgb.png", "view-00-rgb.png"]
 SEED = 20260911
 PIPELINE_SHA = "b0a2515ad9a6422d83991788f6af7749bc50812ad0b4e028e52b86350c519175"
 INPUT_HELPER = Path("/original-scope/ratchet_input.py")
-INPUT_HELPER_SHA = "545535a1ad65382c5aecbf7f62df39aa9c6ad8bc13bbe4ae2edf80b312dccf0"
+INPUT_HELPER_SHA = "545535a1ad65382c5aeccbf7f62df39aa9c6ad8bc13bbe4ae2edf80b312dccf0"
 PARENT, NODE = "1194900", "f13r3n03"
 
 
