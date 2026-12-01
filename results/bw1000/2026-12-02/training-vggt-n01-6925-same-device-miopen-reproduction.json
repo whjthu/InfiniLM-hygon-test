@@ -1,0 +1,148 @@
+{
+  "conclusion": "在原节点同一 PCI 和同一次启动身份下，原生 PatchEmbed 卷积再现 miopenStatusUnknownError。原因尚未归因。",
+  "convolution": {
+    "conv_args": {
+      "dilation": [
+        1,
+        1
+      ],
+      "groups": 1,
+      "kernel_size": [
+        14,
+        14
+      ],
+      "padding": [
+        0,
+        0
+      ],
+      "padding_mode": "zeros",
+      "stride": [
+        14,
+        14
+      ]
+    },
+    "failure": {
+      "conv_call_entered": true,
+      "conv_call_returned": false,
+      "error_type": "RuntimeError",
+      "failure_phase": "original_conv",
+      "miopen_status_unknown_reported": true,
+      "optimizer_calls": 0
+    },
+    "input": {
+      "channels_last": true,
+      "contiguous": false,
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "layout": "torch.strided",
+      "requires_grad": false,
+      "shape": [
+        2,
+        3,
+        224,
+        224
+      ],
+      "stride": [
+        150528,
+        1,
+        672,
+        3
+      ]
+    },
+    "input_autocast": {
+      "dtype": "torch.bfloat16",
+      "enabled": true,
+      "grad_enabled": true
+    },
+    "pin": {
+      "intent": "ee5f131dbc8404d9dbb96652dc224bda050610005d8e01ffc4596f2a06d9f256",
+      "result": "5d1b7892d2a6a8a18789a6f8b744641f9b7b07a302a6749f5a3ee82c86fc087e"
+    },
+    "weight": {
+      "channels_last": false,
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "layout": "torch.strided",
+      "requires_grad": false,
+      "shape": [
+        1024,
+        3,
+        14,
+        14
+      ],
+      "stride": [
+        588,
+        196,
+        14,
+        1
+      ]
+    }
+  },
+  "evidence": [
+    {
+      "SHA256": "03cbb165b7791fe9fdd9f3df2e1f77b2d828c4d0783951af93d031032198c5f5",
+      "observed_utc": "2026-12-01T20:06:01.350115+00:00",
+      "request": "0af37c822de54692b85be07f2f52a194"
+    },
+    {
+      "SHA256": "780dad152a1b7d4268dc149dc639aa473738aae719c123bbe862340c07c9b482",
+      "observed_utc": "2026-12-01T20:08:22.682782+00:00",
+      "request": "84d7eea7bfa540888956ecf4b3451785"
+    }
+  ],
+  "independent": {
+    "accounted": {
+      "gpu": [
+        "1103606.6925",
+        "vggt-cp10-cursor2-conv-n01-6a09aa1aeba3-gpu",
+        "FAILED",
+        "1:0",
+        "68",
+        "f13r1n01",
+        "cpu=4,gres/dcu=1,mem=64G,node=1",
+        "2026-12-01T20:00:11",
+        "2026-12-01T20:01:19"
+      ],
+      "post": [
+        "1103606.6926",
+        "vggt-cp10-cursor2-conv-n01-6a09aa1aeba3-post",
+        "COMPLETED",
+        "0:0",
+        "1",
+        "f13r1n01",
+        "cpu=2,mem=2G,node=1",
+        "2026-12-01T20:01:23",
+        "2026-12-01T20:01:24"
+      ],
+      "pre": [
+        "1103606.6924",
+        "vggt-cp10-cursor2-conv-n01-6a09aa1aeba3-pre",
+        "COMPLETED",
+        "0:0",
+        "0",
+        "f13r1n01",
+        "cpu=2,mem=2G,node=1",
+        "2026-12-01T20:00:07",
+        "2026-12-01T20:00:07"
+      ]
+    },
+    "actual_assigned_PCI": "0000:09:00.0",
+    "conv_intent_SHA256": "ee5f131dbc8404d9dbb96652dc224bda050610005d8e01ffc4596f2a06d9f256",
+    "conv_result_SHA256": "5d1b7892d2a6a8a18789a6f8b744641f9b7b07a302a6749f5a3ee82c86fc087e",
+    "exact_clean_post": true,
+    "no_replay": true,
+    "original_n01_PCI": "0000:09:00.0",
+    "planned_convolutions": 1,
+    "planned_updates": 0,
+    "request": "6a09aa1aeba34a2eaed828eed6f14221",
+    "same_boot_as_6379": true,
+    "same_n01_PCI_as_6379": true,
+    "status": "MIOPEN_STATUS_UNKNOWN"
+  },
+  "kind": "single-convolution diagnostic",
+  "next_experiment": "同节点同 PCI 保持算子参数、输入值和 BF16 autocast，只比较 channels-last 与 contiguous。",
+  "observed_utc": "2026-12-01T20:06:01.350115+00:00",
+  "schema": 1,
+  "training_updates": 0
+}
