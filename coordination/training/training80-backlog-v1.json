@@ -1,11 +1,12 @@
 {
   "minimum_ready_training": 5,
   "reserve_preparation_order": [
-    "reserve-gemma-vizwiz-native-cp4-rng-provider",
-    "reserve-vggt-tum-native-cp10-miopen-qualification",
     "reserve-hunyuanvideo-native-cp21-to22-muon-pair",
+    "reserve-sdxl-ratchet-native-cp3-to4",
     "internvl-original-native-first-update",
+    "reserve-vggt-tum-native-cp10-miopen-qualification",
     "reserve-llava-clevr-eos-causal-repair-first2",
+    "reserve-minicpm-off-cp3-to4-frozen-continuation",
     "gemma-usgs-render72-exposure25-resume20"
   ],
   "items": [
@@ -13,14 +14,28 @@
       "id": "reserve-gemma-vizwiz-native-cp4-rng-provider",
       "case": "T02.domain-vizwiz-native-cp3-to4",
       "kind": "training",
-      "state": "blocked",
+      "state": "terminal",
       "priority": 5,
-      "placement": {"f13r1n12": 8},
+      "placement": {
+        "f13r1n12": 8
+      },
       "min_updates": 1,
       "direct_request": "1244186b456f476fb50a06dfebafc6d6",
-      "attempt_receipts": ["local-only/vizwiz-cp4-v2-run-1244186b456f-once-send.json", "local-only/vizwiz-cp4-v2-1244186b456f-utc-continuation-send.json"],
-      "next_action": "原 .6387 同镜像独立核实 SwiftMixin 和 Transformers 的 RNG 调用链，目标新输入绑定保留 32 槽。仅在 .6385 精确归还及八卡清场后，对新业务身份调用一次原生恢复到第 4 步并独立读回。",
-      "source": "code/bw1000/training-gemma-vizwiz-cp3-resume4-keeper-v2/render.py"
+      "attempt_receipts": [
+        "local-only/vizwiz-cp4-v2-run-1244186b456f-once-send.json",
+        "local-only/vizwiz-cp4-v2-1244186b456f-utc-continuation-send.json"
+      ],
+      "next_action": "原 .6409 八卡从 CP3 恢复并完成第 4 步，.6411 独立清场，.6412 核验全部 17 个 CP4 文件。领域盲测另认领。",
+      "source": "code/bw1000/training-gemma-vizwiz-cp3-resume4-keeper-v2/render.py",
+      "completed_optimizer_updates": 1,
+      "handle": "1103606.6409",
+      "clean_post_handle": "1103606.6411",
+      "independent_cpu_readback_handle": "1103606.6412",
+      "evidence": {
+        "path": "results/bw1000/2026-12-01/training-reserve-gemma6409-cp4-independent6412-and-successors.json",
+        "bytes": 5743,
+        "SHA256": "137e8b86eea13396debbe7f9e688a17fe0ebba65a2bf90f3ba92333d2b73b6b0"
+      }
     },
     {
       "id": "reserve-vggt-tum-native-cp10-miopen-qualification",
@@ -2199,15 +2214,51 @@
       "kind": "training",
       "state": "blocked",
       "priority": 5,
-      "placement": {"f13r3n13": 1},
-      "min_updates": 2,
-      "next_action": "新 CP22 guest、独立 reader 和 38 件宿主部署包均过本机检查，保留原 .6311 凭据。核只读源验收、真实 n13 单卡 selector、设备放置和原 DTK 挂载。两臂均以 1e-5 做一次原生 Muon 更新。",
-      "evidence": {
-        "path": "results/bw1000/2026-12-01/training-hunyuanvideo-6309-cp21-real-muon-pair-and-independent-cpu-read.json",
-        "bytes": 4576,
-        "SHA256": "8dca7449f3a3626caad9eb0c5ec9664902ea660f8885a054c74a354ed4a20769"
+      "placement": {
+        "f13r3n13": 1
       },
-      "source": "code/bw1000/training-hunyuanvideo-t09-cp21-step22-paired-v1/guest.py"
+      "min_updates": 2,
+      "next_action": "目标端 38 件部署已核且 .6410 零卡挂载检查完成。补同镜像单卡 selector、完整物理空闲与独立启动权后，两臂以 1e-5 各做一次原生第 22 步 Muon 更新，读回两份 CP22。",
+      "evidence": {
+        "path": "results/bw1000/2026-12-01/training-reserve-gemma6409-cp4-independent6412-and-successors.json",
+        "bytes": 5743,
+        "SHA256": "137e8b86eea13396debbe7f9e688a17fe0ebba65a2bf90f3ba92333d2b73b6b0"
+      },
+      "source": "code/bw1000/training-hunyuanvideo-t09-cp21-step22-paired-owner-v1/HANDOFF.md"
+    },
+    {
+      "id": "reserve-sdxl-ratchet-native-cp3-to4",
+      "case": "T06.domain-sdxl-ratchet-cp3-to4-next-epoch",
+      "kind": "training",
+      "state": "blocked",
+      "priority": 5,
+      "placement": {
+        "f13r3n03": 1
+      },
+      "min_updates": 1,
+      "next_action": "目标端 CP3 四文件与镜像 Accelerate 已复算。由 Sol 绑定第二轮首个实际样本和增强，并用新进程从 CP3 恢复比较。通过后以 1e-4 完成一步并独立读回 CP4。",
+      "evidence": {
+        "path": "results/bw1000/2026-12-01/training-reserve-gemma6409-cp4-independent6412-and-successors.json",
+        "bytes": 5743,
+        "SHA256": "137e8b86eea13396debbe7f9e688a17fe0ebba65a2bf90f3ba92333d2b73b6b0"
+      }
+    },
+    {
+      "id": "reserve-minicpm-off-cp3-to4-frozen-continuation",
+      "case": "T05.domain-off-native-cp3-to4-lr-control",
+      "kind": "training",
+      "state": "blocked",
+      "priority": 8,
+      "placement": {
+        "f13r1n19": 8
+      },
+      "min_updates": 1,
+      "next_action": "核 .6355 半率 CP3 与 .5746 原连续第 4 步的游标、输入和实际正学习率。固定对照后准备一次新更新及 CP4 独立读回。旧八卡资格需重核。",
+      "evidence": {
+        "path": "results/bw1000/2026-12-01/training-minicpm-6329-original-cp3-independent-CPU6355.json",
+        "bytes": 6084,
+        "SHA256": "e1604bc2eb9edd2e8512d733915e6a5cfeacaf46a692596919a57c748164ce95"
+      }
     },
     {
       "id": "gemma-vizwiz-native-three-v1-original-6133",
