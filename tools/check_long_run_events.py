@@ -107,7 +107,10 @@ def slurm_state(run, snapshot, now):
     if len(matches) != 1 or matches[0]["job_name"] != run["job_name"]:
         raise ValueError("Exact Slurm step identity is unconfirmed")
     row = matches[0]
-    kind = row["state"].split()[0].rstrip("+")
+    parts = row["state"].split()
+    if not parts:
+        raise ValueError("Missing Slurm state")
+    kind = parts[0].rstrip("+")
     if kind in ACTIVE:
         return kind, {}
     if kind not in SLURM_TERMINALS:
