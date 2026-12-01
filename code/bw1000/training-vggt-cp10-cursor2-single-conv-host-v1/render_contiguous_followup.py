@@ -1,4 +1,4 @@
-"""Derive the one-variable contiguous follow-up from the observed .6925 package."""
+"""Derive one-variable VGGT follow-ups from the observed .6925 package."""
 
 import argparse
 from hashlib import sha256
@@ -48,7 +48,22 @@ def guest_source(text):
     return replace_once(text, "output = original(*args, **kwargs)", "output = original(contiguous)")
 
 
-def host_source(text):
+def guest_fp32_source(text):
+    text = guest_source(text)
+    beginning = text.index("            contiguous = value.contiguous(memory_format=torch.contiguous_format)")
+    end = text.index("            self.returned = True", beginning)
+    return text[:beginning] + '''            with torch.autocast(device_type="cuda", enabled=False):
+                need(not torch.is_autocast_enabled("cuda"), "EXACT_FP32_CONV_AUTOCAST_OFF")
+                self.pre["experimental_variable"] = "conv_autocast_disabled_only"
+                self.pre["attempt_input"] = tensor(torch, value)
+                self.pre["attempt_autocast"] = dict(enabled=False, operand_dtype=str(value.dtype))
+                self.worker.write(self.root / "conv-intent.json", self.pre)
+                self.attempted = True
+                output = original(value)
+''' + text[end:]
+
+
+def host_source(text, failure=FAILURE, clean_post=CLEAN_POST, label=LABEL):
     text = replace_once(text, 'release["kind"] == "owned_standby_terminal" and later_gpu',
                         'release["kind"] == "previous_diagnostic_terminal" and later_gpu')
     text = replace_once(text, 'and later_gpu[-1] == release["row"], "LATEST_GPU_RELEASE_NOT_EXACT_CURRENT_STANDBY")',
@@ -59,8 +74,8 @@ def host_source(text):
     last = text.index("\n\ndef exact_terminal_gpu", first)
     return text[:first] + f'''    post = release["post_row"]
     demand(release["kind"] == "previous_diagnostic_terminal"
-           and row[:4] == [{FAILURE!r}, {LABEL + '-gpu'!r}, "FAILED", "1:0"]
-           and len(post) == 9 and post[:4] == [{CLEAN_POST!r}, {LABEL + '-post'!r}, "COMPLETED", "0:0"]
+           and row[:4] == [{failure!r}, {label + '-gpu'!r}, "FAILED", "1:0"]
+           and len(post) == 9 and post[:4] == [{clean_post!r}, {label + '-post'!r}, "COMPLETED", "0:0"]
            and post[5] == DIAG_NODE and row[8] <= post[7] <= post[8]
            and set(row[6].split(",")) == {{"cpu=4", "gres/dcu=1", "mem=64G", "node=1"}}
            and set(post[6].split(",")) == {{"cpu=2", "mem=2G", "node=1"}},
@@ -68,7 +83,7 @@ def host_source(text):
 ''' + text[last:]
 
 
-def derive(source, output):
+def derive(source, output, fp32=False):
     raw = (source / "SOURCE_FILES.json").read_bytes()
     if sha256(raw).hexdigest() != MANIFEST:
         raise ValueError("Expected the exact manifest used for .6925")
@@ -76,7 +91,13 @@ def derive(source, output):
     files = {name: (source / name).read_bytes() for name in manifest}
     if any(pin(data) != manifest[name] for name, data in files.items()):
         raise ValueError("Original runtime member changed")
-    for name, transform in (("host.py", host_source), ("diagnostic/guest.py", guest_source)):
+    if fp32:
+        host = lambda code: host_source(code, "1103606.6929", "1103606.6930",
+                                        "vggt-cp10-cursor2-conv-n01-35264fb4767a")
+        guest = guest_fp32_source
+    else:
+        host, guest = host_source, guest_source
+    for name, transform in (("host.py", host), ("diagnostic/guest.py", guest)):
         code = transform(files[name].decode("utf8"))
         compile(code, name, "exec")
         files[name] = code.encode()
@@ -94,5 +115,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--fp32", action="store_true", help="Disable autocast only for the original Conv2d call")
     args = parser.parse_args()
-    print(json.dumps(derive(args.source, args.output), sort_keys=True))
+    print(json.dumps(derive(args.source, args.output, args.fp32), sort_keys=True))
