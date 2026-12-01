@@ -1,0 +1,106 @@
+{
+  "application_updates": 0,
+  "baseline": "1103606.6925",
+  "comparison": {
+    "experiment": "input_contiguous_format_only",
+    "layout": {
+      "channels_last": false,
+      "contiguous": true,
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "layout": "torch.strided",
+      "requires_grad": false,
+      "shape": [
+        2,
+        3,
+        224,
+        224
+      ],
+      "stride": [
+        150528,
+        50176,
+        224,
+        1
+      ]
+    },
+    "observed": {
+      "conv_call_entered": true,
+      "conv_call_returned": false,
+      "failure_phase": "original_conv",
+      "miopen_status_unknown_reported": true,
+      "optimizer_calls": 0,
+      "status": "failed"
+    },
+    "same": {
+      "assigned_PCI": true,
+      "batch_SHA256": true,
+      "boot_id": true,
+      "conv_provider": true,
+      "dilation": true,
+      "groups": true,
+      "input": true,
+      "input_autocast": true,
+      "kernel_size": true,
+      "padding": true,
+      "stride": true,
+      "weight": true
+    }
+  },
+  "conclusion": "同一输入批摘要、同一物理卡、同一次启动、同一卷积源和 BF16 autocast。改成 contiguous 后原 Conv2d 仍报 miopenStatusUnknownError。",
+  "evidence_SHA256": "86fcd30c1b9f46f39efc6fb696bb82c44699cdbb03351045ebf8ba7bbcb8c449",
+  "evidence_request": "97f525931e5342efa80e91d7460ef183",
+  "independent": {
+    "accounted": {
+      "gpu": [
+        "1103606.6929",
+        "vggt-cp10-cursor2-conv-n01-35264fb4767a-gpu",
+        "FAILED",
+        "1:0",
+        "67",
+        "f13r1n01",
+        "cpu=4,gres/dcu=1,mem=64G,node=1",
+        "2026-12-01T20:24:02",
+        "2026-12-01T20:25:09"
+      ],
+      "post": [
+        "1103606.6930",
+        "vggt-cp10-cursor2-conv-n01-35264fb4767a-post",
+        "COMPLETED",
+        "0:0",
+        "0",
+        "f13r1n01",
+        "cpu=2,mem=2G,node=1",
+        "2026-12-01T20:25:13",
+        "2026-12-01T20:25:13"
+      ],
+      "pre": [
+        "1103606.6928",
+        "vggt-cp10-cursor2-conv-n01-35264fb4767a-pre",
+        "COMPLETED",
+        "0:0",
+        "0",
+        "f13r1n01",
+        "cpu=2,mem=2G,node=1",
+        "2026-12-01T20:23:58",
+        "2026-12-01T20:23:58"
+      ]
+    },
+    "actual_assigned_PCI": "0000:09:00.0",
+    "conv_intent_SHA256": "e74c35d4b077d802c659f416001e3840726bbe8cce8f54f039ba8863cf1f1f02",
+    "conv_result_SHA256": "47106e03bf945c255acd446fee1980f6b1ad46ee550c3e57c649ef0876e1cae0",
+    "exact_clean_post": true,
+    "no_replay": true,
+    "original_n01_PCI": "0000:09:00.0",
+    "planned_convolutions": 1,
+    "planned_updates": 0,
+    "request": "35264fb4767a40298c70b3ad107be770",
+    "same_boot_as_6379": true,
+    "same_n01_PCI_as_6379": true,
+    "status": "MIOPEN_STATUS_UNKNOWN"
+  },
+  "kind": "actual single-variable negative control",
+  "next_experiment": "保持同一输入排布、批次和设备，只比较原 BF16 autocast 和 FP32。",
+  "observed_utc": "2026-12-01T20:26:55.120744+00:00",
+  "opening_source": "4aeb242a9f57b64fea410de7481dcc86794e859d",
+  "schema": 1
+}
