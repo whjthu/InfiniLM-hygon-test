@@ -19,23 +19,27 @@ CACHE = '''        cache = root / "dataset-cache"
 
 
 def render(raw):
-    if sha256(raw).hexdigest() != V6:
-        raise ValueError("Expected the exact Qwen v6 packet")
+    return rewrite_member(raw, V6, NATIVE_ENTRY, ENVIRONMENT, ENVIRONMENT + CACHE)
+
+
+def rewrite_member(raw, packet_sha, member, before, after):
+    if sha256(raw).hexdigest() != packet_sha:
+        raise ValueError("Expected the exact published Qwen packet")
     with ZipFile(BytesIO(raw)) as archive:
         entries = archive.infolist()
         manifest = json.loads(archive.read("PACKET.json"))
-        native = archive.read(NATIVE_ENTRY).decode()
-        if native.count(ENVIRONMENT) != 1:
-            raise ValueError("Expected a single trainer environment boundary")
-        native = native.replace(ENVIRONMENT, ENVIRONMENT + CACHE, 1)
-        compile(native, NATIVE_ENTRY, "exec")
-        native_bytes = native.encode()
-        manifest["files"][NATIVE_ENTRY] = {
-            "bytes": len(native_bytes), "SHA256": sha256(native_bytes).hexdigest(),
+        source = archive.read(member).decode()
+        if source.count(before) != 1:
+            raise ValueError(f"Expected a single change boundary in {member}")
+        source = source.replace(before, after, 1)
+        compile(source, member, "exec")
+        source_bytes = source.encode()
+        manifest["files"][member] = {
+            "bytes": len(source_bytes), "SHA256": sha256(source_bytes).hexdigest(),
         }
         manifest_bytes = (json.dumps(manifest, sort_keys=True, ensure_ascii=False, allow_nan=False,
                                      separators=(",", ":")) + "\n").encode()
-        updates = {"PACKET.json": manifest_bytes, NATIVE_ENTRY: native_bytes}
+        updates = {"PACKET.json": manifest_bytes, member: source_bytes}
         result = BytesIO()
         with ZipFile(result, "w", compression=ZIP_DEFLATED) as output:
             for entry in entries:
