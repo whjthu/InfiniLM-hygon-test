@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "category": "training updates persisted before summary failure",
+  "observed_utc": "2026-12-01T21:12:51+00:00",
+  "opening_source": "cd921b13c839fa461e352ffb99dd171b58ee6e88",
+  "raw_evidence": {
+    "vggt-step11-writable-home-independent-73872a41399c4fc6a53ae1e1a1f8f6f0.json": "18ac24cffb64c848f377226d3a1090e2d602723121504a0a72c3d447eff3b2c4",
+    "vggt-step11-writable-home-existing-checkpoints-7a98f19a63e8476ead105e834b6a3644.json": "aa0c7d27be117779a95cc738f218e779af43231122aa0f93acb9f186acf161d5"
+  },
+  "actual_adamw_update_witnesses": 2,
+  "independent_checkpoint_reloaded": 0,
+  "retained_original_run": {
+    "complete_update_witnesses": 0,
+    "errors": [
+      "RuntimeError: VGGT resume produced an invalid measured-step count",
+      "RuntimeError: VGGT resume produced an invalid measured-step count"
+    ],
+    "failures": {
+      "half": {
+        "type": "CalledProcessError"
+      },
+      "native": {
+        "type": "CalledProcessError"
+      }
+    },
+    "log_sha": "31b83f0d4e3384aa981442e48706bc8207b74912b1c0706f8533076344fd31a9",
+    "readback": {
+      "accounted": {
+        "gpu": [
+          "1103606.6944",
+          "vggt-cp10-step11-n01-60a3d796d7e3-gpu",
+          "FAILED",
+          "1:0",
+          "201",
+          "f13r1n01",
+          "cpu=4,gres/dcu=1,mem=64G,node=1",
+          "2026-12-01T21:09:25",
+          "2026-12-01T21:12:46"
+        ],
+        "post": [
+          "1103606.6945",
+          "vggt-cp10-step11-n01-60a3d796d7e3-post",
+          "COMPLETED",
+          "0:0",
+          "1",
+          "f13r1n01",
+          "cpu=2,mem=2G,node=1",
+          "2026-12-01T21:12:50",
+          "2026-12-01T21:12:51"
+        ],
+        "pre": [
+          "1103606.6943",
+          "vggt-cp10-step11-n01-60a3d796d7e3-pre",
+          "COMPLETED",
+          "0:0",
+          "0",
+          "f13r1n01",
+          "cpu=2,mem=2G,node=1",
+          "2026-12-01T21:09:21",
+          "2026-12-01T21:09:21"
+        ]
+      },
+      "actual_assigned_PCI": "0000:09:00.0",
+      "actual_updates": null,
+      "exact_clean_post": true,
+      "no_replay": true,
+      "pair_qualified": false,
+      "pair_result_SHA256": "6067426be94a9529900b71a6aa7a3a9dbd43ccb14b80df8a90fbbf61acb3f75d",
+      "planned_updates": 2,
+      "request": "60a3d796d7e34b709c2f662a8d26d2c2"
+    },
+    "readback_error": "",
+    "readback_rc": 0,
+    "receipts": [],
+    "reported_updates": null,
+    "request": "73872a41399c4fc6a53ae1e1a1f8f6f0"
+  },
+  "arms": {
+    "half": {
+      "checkpoint-11.pt": 2594191443,
+      "steps.ndjson": 764,
+      "tape": [
+        {
+          "applied_lr": 1e-05,
+          "batch_cursor": 2.0,
+          "camera_head_grad_norm_before_clip": 0.3182162642478943,
+          "global_optimizer_step": 11.0,
+          "grad_norm": 0.3182162642478943,
+          "head_after_SHA256": "0c0206154c01f0b560078831541abc81c87da45279841d1ac7d6e2df49a70aa9",
+          "head_before_SHA256": "eda6b13f4b7e50d9e502f75fd7d8c58f10428e0befa6887b6d1f2ec0c2c1bc86",
+          "input_SHA256": "e1764486ce6696b8569e12eea632a32acd0139a657105eb78e1764894967bf21",
+          "loss": 0.07246361672878265,
+          "optimizer_returned": true
+        }
+      ],
+      "tape_SHA256": "43831d948e4f73803a121d31e126c30b9baae0a5628f61efd7ff664d4f80b38e"
+    },
+    "native": {
+      "checkpoint-11.pt": 2594191443,
+      "steps.ndjson": 763,
+      "tape": [
+        {
+          "applied_lr": 2e-05,
+          "batch_cursor": 2.0,
+          "camera_head_grad_norm_before_clip": 0.3182162642478943,
+          "global_optimizer_step": 11.0,
+          "grad_norm": 0.3182162642478943,
+          "head_after_SHA256": "aaa8b2ad096cfa50835452d30ff919dd638f9727e89f01b1abd91618cfeb054f",
+          "head_before_SHA256": "eda6b13f4b7e50d9e502f75fd7d8c58f10428e0befa6887b6d1f2ec0c2c1bc86",
+          "input_SHA256": "e1764486ce6696b8569e12eea632a32acd0139a657105eb78e1764894967bf21",
+          "loss": 0.07246361672878265,
+          "optimizer_returned": true
+        }
+      ],
+      "tape_SHA256": "8b33e36e6308194c252816ebae7c544b8db21b159e164acee51acd253bbbf142"
+    }
+  },
+  "conclusion": "两组分别完成一次真实 AdamW 更新，都写出 CP11。使用同批输入，更新前 loss 均为 0.0724636，梯度范数均为 0.318216，两组更新后的权重摘要不同。",
+  "next_experiment": "Slurm 原作业仍记失败，两个分支均在步数摘要校验退出。两份检查点待新进程独立读取与核验，当前结果不能判定哪个学习率效果更好。"
+}
