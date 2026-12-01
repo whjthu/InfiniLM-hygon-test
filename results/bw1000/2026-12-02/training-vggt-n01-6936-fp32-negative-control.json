@@ -1,0 +1,158 @@
+{
+  "application_updates": 0,
+  "baseline": "1103606.6925",
+  "comparison": {
+    "autocast": {
+      "enabled": false,
+      "operand_dtype": "torch.float32"
+    },
+    "experiment": "conv_autocast_disabled_only",
+    "input": {
+      "channels_last": true,
+      "contiguous": false,
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "layout": "torch.strided",
+      "requires_grad": false,
+      "shape": [
+        2,
+        3,
+        224,
+        224
+      ],
+      "stride": [
+        150528,
+        1,
+        672,
+        3
+      ]
+    },
+    "observed": {
+      "conv_call_entered": true,
+      "conv_call_returned": false,
+      "error_message_SHA256": "1dca03383638222326e512bacd42dde97659dad4b93345817562132963bcae37",
+      "failure_phase": "original_conv",
+      "miopen_status_unknown_reported": true,
+      "optimizer_calls": 0,
+      "status": "failed"
+    },
+    "same": {
+      "assigned_PCI": true,
+      "batch_SHA256": true,
+      "boot_id": true,
+      "conv_provider": true,
+      "dilation": true,
+      "groups": true,
+      "input": true,
+      "input_autocast": true,
+      "kernel_size": true,
+      "padding": true,
+      "stride": true,
+      "weight": true
+    }
+  },
+  "conclusion": "同一张卡、同一批次和原 channels-last 排布，仅关闭首个 Conv2d 的 BF16 autocast。FP32 仍报同一 MIOpen 错误，原卷积未返回，未执行优化器更新。",
+  "evidence_SHA256": "308dd959c589b98d9ed8c4a786f5f359ab08f23753feb9ca9570ba65c4e2fa18",
+  "evidence_request": "c3eafd5425be46eab4ddc76736ec4564",
+  "independent": {
+    "accounted": {
+      "gpu": [
+        "1103606.6936",
+        "vggt-cp10-cursor2-conv-n01-8005b0e83394-gpu",
+        "FAILED",
+        "1:0",
+        "68",
+        "f13r1n01",
+        "cpu=4,gres/dcu=1,mem=64G,node=1",
+        "2026-12-01T20:49:11",
+        "2026-12-01T20:50:19"
+      ],
+      "post": [
+        "1103606.6937",
+        "vggt-cp10-cursor2-conv-n01-8005b0e83394-post",
+        "COMPLETED",
+        "0:0",
+        "1",
+        "f13r1n01",
+        "cpu=2,mem=2G,node=1",
+        "2026-12-01T20:50:21",
+        "2026-12-01T20:50:22"
+      ],
+      "pre": [
+        "1103606.6935",
+        "vggt-cp10-cursor2-conv-n01-8005b0e83394-pre",
+        "COMPLETED",
+        "0:0",
+        "1",
+        "f13r1n01",
+        "cpu=2,mem=2G,node=1",
+        "2026-12-01T20:49:07",
+        "2026-12-01T20:49:08"
+      ]
+    },
+    "actual_assigned_PCI": "0000:09:00.0",
+    "conv_intent_SHA256": "b1c1a15952c8baf8685dac13f0030ae3e7c5d3f676c2e12f81dd7cde6c10dafd",
+    "conv_result_SHA256": "62e81a49ed775dbce45fc3aee0684e8ac4b053648c0cb31471f97696d5aef4e3",
+    "exact_clean_post": true,
+    "no_replay": true,
+    "original_n01_PCI": "0000:09:00.0",
+    "planned_convolutions": 1,
+    "planned_updates": 0,
+    "request": "8005b0e833944ca28a814606c6360fbe",
+    "same_boot_as_6379": true,
+    "same_n01_PCI_as_6379": true,
+    "status": "MIOPEN_STATUS_UNKNOWN"
+  },
+  "kind": "actual single-variable negative control",
+  "library_cache_observation": {
+    "HOME": {
+      "configured": true,
+      "path_exists": false,
+      "readonly_mount": true
+    },
+    "HOME_dot_cache_miopen": {
+      "configured": true,
+      "path_exists": false,
+      "readonly_mount": true
+    },
+    "HOME_dot_config_miopen": {
+      "configured": true,
+      "path_exists": false,
+      "readonly_mount": true
+    },
+    "HOME_miopen_lockfiles": {
+      "configured": true,
+      "path_exists": false,
+      "readonly_mount": true
+    },
+    "MIOPEN_CACHE_DIR": {
+      "configured": false,
+      "path_exists": null,
+      "readonly_mount": null
+    },
+    "MIOPEN_CUSTOM_CACHE_DIR": {
+      "configured": false,
+      "path_exists": null,
+      "readonly_mount": null
+    },
+    "MIOPEN_USER_DB_PATH": {
+      "configured": false,
+      "path_exists": null,
+      "readonly_mount": null
+    },
+    "TMPDIR": {
+      "configured": true,
+      "path_exists": true,
+      "readonly_mount": false
+    },
+    "system_miopen_db": {
+      "configured": true,
+      "path_exists": true,
+      "readonly_mount": true
+    }
+  },
+  "next_experiment": "保持原配方，仅为诊断进程指定可写共享 HOME，复核 MIOpen 缓存与用户数据库能否建立。",
+  "observed_utc": "2026-12-01T20:50:22+00:00",
+  "opening_source": "92bf9414f8e32edce1db649c4154b85762978b26",
+  "schema": 1
+}

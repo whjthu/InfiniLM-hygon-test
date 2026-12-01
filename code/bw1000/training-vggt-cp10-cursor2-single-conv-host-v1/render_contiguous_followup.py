@@ -63,6 +63,25 @@ def guest_fp32_source(text):
 ''' + text[end:]
 
 
+def guest_home_source(text):
+    text = guest_source(text)
+    beginning = text.index("            contiguous = value.contiguous(memory_format=torch.contiguous_format)")
+    end = text.index("            self.returned = True", beginning)
+    return text[:beginning] + '''            home = self.root.parent / "miopen-diagnostic-home"
+            need(Path(os.environ["HOME"]) == home and home.is_dir()
+                 and not (os.statvfs(home).f_flag & os.ST_RDONLY)
+                 and os.access(home, os.W_OK), "EXACT_WRITABLE_DIAGNOSTIC_HOME")
+            need(torch.is_autocast_enabled("cuda") and torch.get_autocast_dtype("cuda") == torch.bfloat16,
+                 "EXACT_ORIGINAL_BF16_CONV_AUTOCAST")
+            self.pre["experimental_variable"] = "process_home_only"
+            self.pre["attempt_input"] = tensor(torch, value)
+            self.pre["attempt_autocast"] = dict(enabled=True, operand_dtype="torch.bfloat16")
+            self.worker.write(self.root / "conv-intent.json", self.pre)
+            self.attempted = True
+            output = original(value)
+''' + text[end:]
+
+
 def host_source(text, failure=FAILURE, clean_post=CLEAN_POST, label=LABEL):
     text = replace_once(text, 'release["kind"] == "owned_standby_terminal" and later_gpu',
                         'release["kind"] == "previous_diagnostic_terminal" and later_gpu')
@@ -83,7 +102,21 @@ def host_source(text, failure=FAILURE, clean_post=CLEAN_POST, label=LABEL):
 ''' + text[last:]
 
 
-def derive(source, output, fp32=False):
+def host_home_source(text):
+    text = host_source(text, "1103606.6936", "1103606.6937",
+                       "vggt-cp10-cursor2-conv-n01-8005b0e83394")
+    text = replace_once(text, "def container(root, run, *, extra=(), cpu=False):",
+                        "def container(root, run, *, extra=(), cpu=False, diagnostic_home=False):")
+    text = replace_once(text, '             + "exec " + shlex.join(["python3", "-B", "-u", *run]))',
+                        '             + ("export HOME=/output/miopen-diagnostic-home; " if diagnostic_home else "")\n'
+                        '             + "exec " + shlex.join(["python3", "-B", "-u", *run]))')
+    text = replace_once(text, '    argv = container(root, ["/vggt-conv-diagnostic/guest.py",',
+                        '    (root / "output/miopen-diagnostic-home").mkdir(mode=0o700)\n'
+                        '    argv = container(root, ["/vggt-conv-diagnostic/guest.py",')
+    return replace_once(text, 'request], extra=data)', 'request], extra=data, diagnostic_home=True)')
+
+
+def derive(source, output, fp32=False, writable_home=False):
     raw = (source / "SOURCE_FILES.json").read_bytes()
     if sha256(raw).hexdigest() != MANIFEST:
         raise ValueError("Expected the exact manifest used for .6925")
@@ -95,6 +128,8 @@ def derive(source, output, fp32=False):
         host = lambda code: host_source(code, "1103606.6929", "1103606.6930",
                                         "vggt-cp10-cursor2-conv-n01-35264fb4767a")
         guest = guest_fp32_source
+    elif writable_home:
+        host, guest = host_home_source, guest_home_source
     else:
         host, guest = host_source, guest_source
     for name, transform in (("host.py", host), ("diagnostic/guest.py", guest)):
@@ -115,6 +150,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--fp32", action="store_true", help="Disable autocast only for the original Conv2d call")
+    arm = parser.add_mutually_exclusive_group()
+    arm.add_argument("--fp32", action="store_true", help="Disable autocast only for the original Conv2d call")
+    arm.add_argument("--writable-home", action="store_true", help="Change only the diagnostic process HOME")
     args = parser.parse_args()
-    print(json.dumps(derive(args.source, args.output, args.fp32), sort_keys=True))
+    print(json.dumps(derive(args.source, args.output, args.fp32, args.writable_home), sort_keys=True))
