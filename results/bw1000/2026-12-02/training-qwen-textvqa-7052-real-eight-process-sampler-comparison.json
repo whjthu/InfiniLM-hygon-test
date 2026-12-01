@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "original_training_step": "1103606.7044",
+  "accounting": [
+    "1103606.7052",
+    "qwen-live-sampler-cpu-762a968cc34b411b84a16b6ca1891815",
+    "COMPLETED",
+    "0:0",
+    "24",
+    "f13r1n09",
+    "cpu=8,mem=16G,node=1",
+    "2026-12-01T23:33:59",
+    "2026-12-01T23:34:23"
+  ],
+  "comparison": {
+    "hf_batches_per_rank": 6,
+    "hf_method_signature": "(self) -> torch.utils.data.dataloader.DataLoader",
+    "hf_padded": 7,
+    "hf_rows": 48,
+    "loader_class": "accelerate.data_loader.DataLoaderShard",
+    "optimizer_updates": 0,
+    "sampler_class": "accelerate.data_loader.BatchSamplerShard",
+    "swift_missing": [
+      40
+    ],
+    "swift_rows": 40,
+    "unique_hf_rows": 41,
+    "world": 8
+  },
+  "device_kind": "CPU",
+  "optimizer_updates": 0,
+  "evidence_wrapper_SHA256": "2736c83e8548891d48444228a0346b5fbf487ab289e2c6f77c94fe2160aac02e",
+  "retained_logs": {
+    "stderr.private": "8fc8a0c74077ef0496651be46e93ae3f5bff41ea754cd6482159c33dacfbd23d",
+    "stdout.private": "55628e171edb1d517148174b86bdff3e602cb98a6bd49610965998fa3fe054cf"
+  },
+  "candidate_packet_SHA256": "fc3ef25f8a4a23da425d89bf3354e6aa5b8f61b9bcad5005a82827e96f3bb634",
+  "candidate_manifest_SHA256": "e7c37b259854eb40178a9e514c768808dcf1cb981542910f9b59766d7ff508d1",
+  "conclusion": "实际训练容器的 Swift 加载器每轮八进程共分配 40 条，遗漏索引 40。原生 Transformers/Accelerate 加载器覆盖 41 条，按规则补齐 7 槽，每个 rank 有 6 批。"
+}

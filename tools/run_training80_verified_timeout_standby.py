@@ -97,12 +97,13 @@ def run(publication, observation, nodes, *, probe_only=False):
         raise ValueError("Target intersects a known reservation")
     bridge.published(bridge.REPO, publication, [Path(__file__).relative_to(bridge.REPO).as_posix(), CLAIM])
     files = bridge.checked_source(publication)
+    _, _, owners = allocation.allocation(files["ledger.json"])
     request = uuid4().hex
     out = bridge.LOCAL / f"training80-timeout-physical-{request}"
     out.mkdir()
     bundle = dict(files={name: b64encode(raw).decode() for name, raw in files.items()},
                   pins={name: bridge.pin(raw) for name, raw in files.items()}, nodes=nodes,
-                  holds=sorted(protected), scope=scope)
+                  holds=sorted(protected.intersection(owners)), scope=scope)
     request_source = bridge.REMOTE_PROBE.replace(
         'command = [sys.executable, "-B", str(stage / "collect_training80_dispatch_snapshot.py"), "collect", REQUEST,',
         '# Run the pinned collector with the exact selected timeout records.', 1)
