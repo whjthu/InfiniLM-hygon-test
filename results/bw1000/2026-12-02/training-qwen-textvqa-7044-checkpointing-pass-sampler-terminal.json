@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "request": "5f9e0a3c4f884a1c8f9552e65f181ec5",
+  "terminal": {
+    "gpu": [
+      "1103606.7044",
+      "qwen-textvqa-first-two-5f9e0a3c4f884a1c8f9552e65f181ec5-gpu",
+      "FAILED",
+      "1:0",
+      "89",
+      "f13r1n09",
+      "cpu=64,gres/dcu=8,mem=224000M,node=1",
+      "2026-12-01T23:21:05",
+      "2026-12-01T23:22:34"
+    ],
+    "post": [
+      "1103606.7045",
+      "qwen-textvqa-first-two-5f9e0a3c4f884a1c8f9552e65f181ec5-post",
+      "COMPLETED",
+      "0:0",
+      "1",
+      "f13r1n09",
+      "cpu=2,mem=4G,node=1",
+      "2026-12-01T23:22:35",
+      "2026-12-01T23:22:36"
+    ],
+    "pre": [
+      "1103606.7043",
+      "qwen-textvqa-first-two-5f9e0a3c4f884a1c8f9552e65f181ec5-pre",
+      "COMPLETED",
+      "0:0",
+      "1",
+      "f13r1n09",
+      "cpu=2,mem=4G,node=1",
+      "2026-12-01T23:20:57",
+      "2026-12-01T23:20:58"
+    ]
+  },
+  "release": true,
+  "trained_optimizer_updates": 0,
+  "planned_optimizer_updates": 2,
+  "dataset_rows": 41,
+  "rank_sampler_failures": 8,
+  "native_log_SHA256": "d87c93d7186eeb8b8b15f0b0fa5123965abd43a1d704154d7fe3cde9f3ebd3f8",
+  "native_outcome_SHA256": "e26525e5bf46797fc18a09512b28cf5cdba0c03a9d7aa9a8873031b406f05d5f",
+  "post_SHA256": "f8e2865e8867d64b519d8d4738b0080116bbc25e4675c04be7911a0fad66547e",
+  "wrapper_SHA256": "0707369106ad1b3c53b6beb105605d1e1e0372bdb92671fa8e4fd5b2eef22c97",
+  "failure_reason": "八卡运行 89 秒。保留原配方通过前两处检查，8 个 rank 随后因实际批采样器组织方式与冻结预期不符退出。",
+  "conclusion": "定位到批采样器校验。需采集框架实际 DataLoader、BatchSampler、进程分片、每卡批数和样本重复情况，再区分版本包装差异和实际换批。"
+}
