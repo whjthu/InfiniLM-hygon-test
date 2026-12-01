@@ -29,6 +29,7 @@ LEDGER_SHA = "11d4cc4798f6533dc4bcf31d82dc2c206035aa498ab3842878a7cb56d688f71d"
 PCI_SHA = "df2b483f320d54383a2ccaf6e80eab3a69e6efbb3f0caf6d7292c56eb96f9b39"
 STANDBY = REPO / "code/bw1000/fleet-dcu-standby-v2"
 BRIDGE = REPO / "code/bw1000/fleet-dcu-standby-compute-bridge-v1"
+CONTROL_NODE = "f12r2n13"
 BRIDGE_ENTRY = """
 import sys
 sys.argv = ["bridge.py", "start", "--launch-only"]
@@ -48,7 +49,7 @@ assert set(bundle["files"]) == set(bundle["pins"]) == set(EXPECTED)
 nodes = bundle["nodes"]
 holds = bundle["holds"]
 assert 1 <= len(nodes) == len(set(nodes)) <= 8
-assert not set(nodes) & (set(holds) | {"f12r2n10", "f12r2n13"})
+assert not set(nodes) & (set(holds) | {CONTROL_NODE})
 assert all(re.fullmatch(r"f[0-9]{2}r[0-9]+n[0-9]{2}", node) for node in nodes + holds)
 files = {name: b64decode(value, validate=True) for name, value in bundle["files"].items()}
 assert all(sha256(raw).hexdigest() == bundle["pins"][name] for name, raw in files.items())
@@ -101,7 +102,7 @@ def envelope(path, request, data, program, *, name, authority, result_seconds):
 
 def run(nodes, publication):
     holds = user_held_nodes(REPO)
-    if set(nodes) & (holds | {"f12r2n10", "f12r2n13"}):
+    if set(nodes) & (holds | {CONTROL_NODE}):
         raise ValueError("standby targets intersect a user or control reservation")
     files = checked_source(publication)
     request = uuid4().hex
@@ -111,7 +112,8 @@ def run(nodes, publication):
     print(json.dumps(dict(probe_request=request, nodes=nodes)), flush=True)
     bundle = dict(files={name: b64encode(raw).decode() for name, raw in files.items()},
                   pins={name: pin(raw) for name, raw in files.items()}, nodes=nodes, holds=sorted(holds))
-    probe = f"EXPECTED={tuple(files)!r}\nLEDGER_SHA={LEDGER_SHA!r}\nPCI_SHA={PCI_SHA!r}\n" + REMOTE_PROBE
+    probe = (f"EXPECTED={tuple(files)!r}\nLEDGER_SHA={LEDGER_SHA!r}\nPCI_SHA={PCI_SHA!r}\n"
+             f"CONTROL_NODE={CONTROL_NODE!r}\n" + REMOTE_PROBE)
     started = time.monotonic()
     observation = envelope(path, request, bundle, probe, name="probe", authority=18, result_seconds=60)
     row = observation["response"]
