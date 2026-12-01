@@ -1,15 +1,66 @@
 {
   "minimum_ready_training": 5,
   "reserve_preparation_order": [
-    "reserve-hunyuanvideo-native-cp21-to22-muon-pair",
-    "reserve-sdxl-ratchet-native-cp3-to4",
-    "internvl-original-native-first-update",
+    "reserve-gemma-vizwiz-native-cp4-to5",
+    "reserve-hunyuanvideo-native-cp22-to25-muon-pair",
+    "reserve-hymotion-b10-cp1-lrpair-b11-dev",
     "reserve-vggt-tum-native-cp10-miopen-qualification",
     "reserve-llava-clevr-eos-causal-repair-first2",
-    "reserve-minicpm-off-cp3-to4-frozen-continuation",
-    "gemma-usgs-render72-exposure25-resume20"
+    "internvl-original-native-first-update",
+    "reserve-qwen-textvqa-original-eight-card-first2"
   ],
   "items": [
+    {
+      "id": "reserve-hunyuanvideo-native-cp22-to25-muon-pair",
+      "case": "T09.domain-t2v-native-cp22-to25-paired-continuation",
+      "kind": "training",
+      "state": "blocked",
+      "priority": 9,
+      "placement": {
+        "f13r3n13": 1
+      },
+      "min_updates": 6,
+      "next_action": "本机42件包和6项回归已通过。2026-12-01 17:41:54 目标原位核对原缓存、两臂CP22摘要均匹配。发布及安装生产包，核对归属、互斥及独立一张卡，随后沿原Muon调度执行23–25步双臂共六次更新，两份CP25独立读回。商品家族互斥单独取证。",
+      "evidence": {
+        "path": "results/bw1000/2026-12-01/training-hunyuanvideo-cp22-original6439-independent-two-checkpoint-readback.json",
+        "bytes": 2035,
+        "SHA256": "749a636dd18f4b2f4d510c117b85807893122dcd11e0f00c8a1e2fc5527368fb"
+      }
+    },
+    {
+      "id": "reserve-hymotion-b10-cp1-lrpair-b11-dev",
+      "case": "T08.domain-accad-b10-cp1-lrpair-b11-development",
+      "kind": "training",
+      "state": "blocked",
+      "priority": 9,
+      "placement": {
+        "f13r1n17": 1
+      },
+      "min_updates": 1,
+      "next_action": "沿 .6352 已核的CP1与原率CP2先验证B11骨架、朝向、固定条件和双适配器评分入口。兼容后冻住B10输入、噪声、RNG和原二步日程，只将第2步实际学习率设为5e-5，执行一次AdamW并独读另存CP2，与原率CP2对照开发集。",
+      "evidence": {
+        "path": "results/bw1000/2026-12-01/training-hymotion-b10-6352-exact-cp1-cp2-recovery.json",
+        "bytes": 6461,
+        "SHA256": "c0ba203d70dace13bbb7bf3bef76a7a01f93079108510d13fbdd8c72e55a1f69"
+      }
+    },
+    {
+      "id": "reserve-gemma-vizwiz-native-cp4-to5",
+      "case": "T02.domain-vizwiz-native-cp4-to5",
+      "kind": "training",
+      "state": "blocked",
+      "priority": 9,
+      "placement": {
+        "f13r1n12": 8
+      },
+      "min_updates": 1,
+      "next_action": "已独立读回原 .6409 的 CP4。冻结第 5 步每个 rank 的四个输入槽、RNG 与实际调度器值，准备一次正学习率更新和独立 CP5 读回。新入口与八卡准入均待核。",
+      "evidence": {
+        "path": "results/bw1000/2026-12-01/training-reserve-gemma6409-cp4-independent6412-and-successors.json",
+        "bytes": 5743,
+        "SHA256": "137e8b86eea13396debbe7f9e688a17fe0ebba65a2bf90f3ba92333d2b73b6b0"
+      }
+    },
     {
       "id": "reserve-gemma-vizwiz-native-cp4-rng-provider",
       "case": "T02.domain-vizwiz-native-cp3-to4",
@@ -1930,11 +1981,11 @@
         "f13r3n14": 8
       },
       "min_updates": 2,
-      "next_action": "本机同前缀 EOS 诊断已通过三项测试。先现场核 .5798 原图在 .5840 的 64 行中恰出现一次，再跑教师强制与真实生成对照。支持监督边界修正后，才冻结 CLEVR64 两次正学习率更新和 CP2 读回。",
+      "next_action": "已有 SCNet 原位只读核实 .5798 图像与 .5840 的 64 行唯一匹配，实际 193647 字节、图像 SHA、原清单及审计原件均匹配。同前缀诊断 worker 已核原发布 24571788。原诊断 owner 固定 f13r1n14，仍有 InternVL 原范围保留。先单独绑定无冲突诊断节点；当前台账的 f13r3n14 是后续八卡训练候选，需验证新诊断调用映射。证据支持后再冻结两次正学习率更新及 CP2 读回。",
       "evidence": {
-        "path": "results/bw1000/2026-12-01/training-sdxl-ratchet-cp1to3-and-llava-same-prefix-eos-local.json",
-        "bytes": 2068,
-        "SHA256": "bd4861e29516382ad67c17cb83036a9b37fdcf54f1357e42010dbf7205f862e9"
+        "path": "results/bw1000/2026-12-01/training-llava-5798-5840-target-single-media-and-original-binding.json",
+        "bytes": 876,
+        "SHA256": "02f1b815bd1ec4edde08f7c31e212bbe9dbe3b8ce6fd3f01575ff94b5b99c2f7"
       },
       "source": "code/bw1000/training-llava-clevr-same-prefix-eos-v1/stage.py"
     },
@@ -2212,52 +2263,76 @@
       "id": "reserve-hunyuanvideo-native-cp21-to22-muon-pair",
       "case": "T09.domain-hunyuanvideo-native-cp21-to22-muon-pair",
       "kind": "training",
-      "state": "blocked",
+      "state": "terminal",
       "priority": 5,
       "placement": {
         "f13r3n13": 1
       },
       "min_updates": 2,
-      "next_action": "目标端 38 件部署已核且 .6410 零卡挂载检查完成。补同镜像单卡 selector、完整物理空闲与独立启动权后，两臂以 1e-5 各做一次原生第 22 步 Muon 更新，读回两份 CP22。",
+      "next_action": "原 .6417 单卡完成两臂实际第 22 步更新，.6418 清场通过，独立零卡 .6439 在新进程打开两份 CP22 并验证原优化器与可训练参数内容。设备恢复和领域效果另行验收。",
       "evidence": {
-        "path": "results/bw1000/2026-12-01/training-reserve-gemma6409-cp4-independent6412-and-successors.json",
-        "bytes": 5743,
-        "SHA256": "137e8b86eea13396debbe7f9e688a17fe0ebba65a2bf90f3ba92333d2b73b6b0"
+        "path": "results/bw1000/2026-12-01/training-hunyuanvideo-cp22-original6439-independent-two-checkpoint-readback.json",
+        "bytes": 2035,
+        "SHA256": "749a636dd18f4b2f4d510c117b85807893122dcd11e0f00c8a1e2fc5527368fb"
       },
-      "source": "code/bw1000/training-hunyuanvideo-t09-cp21-step22-paired-owner-v1/HANDOFF.md"
+      "source": "code/bw1000/training-hunyuanvideo-t09-cp21-step22-paired-owner-v1/HANDOFF.md",
+      "direct_request": "2d8d640bf6624854be44c80b5d655c79",
+      "attempt_receipts": [
+        "local-only/t09-cp22-original-controller-once-d03a0e7a00444b25882c3ad941ba7a70.json",
+        "local-only/t09-cp22-original-controller-and-terminal-ad1b4544828544c8abf9f6ca9ff88797.json"
+      ],
+      "completed_optimizer_updates": 2,
+      "handle": "1103606.6417",
+      "clean_post_handle": "1103606.6418"
     },
     {
       "id": "reserve-sdxl-ratchet-native-cp3-to4",
       "case": "T06.domain-sdxl-ratchet-cp3-to4-next-epoch",
       "kind": "training",
-      "state": "blocked",
+      "state": "terminal",
       "priority": 5,
       "placement": {
         "f13r3n03": 1
       },
       "min_updates": 1,
-      "next_action": "目标端 CP3 四文件与镜像 Accelerate 已复算。由 Sol 绑定第二轮首个实际样本和增强，并用新进程从 CP3 恢复比较。通过后以 1e-4 完成一步并独立读回 CP4。",
+      "next_action": "原单卡 .3759 C0/74 秒，实际消费 view-00 完成一步 AdamW，1120 个可训练张量发生变化，.3760 独立清场。零卡 .3761 C0/10 秒，独立读回 CP4 四件和保存 RNG。已完成该短程范围，留出效果尚需独立评测。",
+      "handle": "1194900.3759",
+      "clean_post_handle": "1194900.3760",
+      "completed_optimizer_updates": 1,
+      "direct_request": "9feb64c3695e4ef4a235d424e1e28417",
+      "attempt_receipts": [
+        "local-only/sdxl-cp4-production-launch-efc71c733a4a4736bfd6504f02483fa3.json",
+        "local-only/sdxl-cp4-original-production-first-accounting-5154e086856948f0927ec39ccac778f0.json"
+      ],
       "evidence": {
-        "path": "results/bw1000/2026-12-01/training-reserve-gemma6409-cp4-independent6412-and-successors.json",
-        "bytes": 5743,
-        "SHA256": "137e8b86eea13396debbe7f9e688a17fe0ebba65a2bf90f3ba92333d2b73b6b0"
+        "path": "results/bw1000/2026-12-01/training-sdxl-cp4-native-original3759-and-3761-independent-readback.json",
+        "bytes": 4777,
+        "SHA256": "678ee875be3342229fe0154950bae6170704302a66389ecc62fc38d8d855073f"
       }
     },
     {
       "id": "reserve-minicpm-off-cp3-to4-frozen-continuation",
       "case": "T05.domain-off-native-cp3-to4-lr-control",
       "kind": "training",
-      "state": "blocked",
+      "state": "terminal",
       "priority": 8,
       "placement": {
         "f13r1n19": 8
       },
       "min_updates": 1,
-      "next_action": "核 .6355 半率 CP3 与 .5746 原连续第 4 步的游标、输入和实际正学习率。固定对照后准备一次新更新及 CP4 独立读回。旧八卡资格需重核。",
+      "next_action": "八卡 .6542 确认执行 32 次前向及一步真实 AdamW，八 rank 返回一致。CP4 目录存在 17 件。旧完整窗口判据误拒计划单步范围，原作业 FAILED 1:0 保留，.6543 独立清场通过。下一步只读独立验证原 CP4，避免重做 GPU。",
+      "handle": "1103606.6542",
+      "clean_post_handle": "1103606.6543",
+      "completed_optimizer_updates": 1,
+      "direct_request": "9c0243d5cce74f068b9b6eaa31572267",
+      "attempt_receipts": [
+        "local-only/minicpm-cp4-native-gpu-once-b1a87bfb29784905bff91362f455ecfe.json",
+        "local-only/minicpm-cp4-original-first-accounting-dcdd04010da54a0cb037a9c93c7449d6.json"
+      ],
       "evidence": {
-        "path": "results/bw1000/2026-12-01/training-minicpm-6329-original-cp3-independent-CPU6355.json",
-        "bytes": 6084,
-        "SHA256": "e1604bc2eb9edd2e8512d733915e6a5cfeacaf46a692596919a57c748164ce95"
+        "path": "results/bw1000/2026-12-01/training-minicpm-cp4-native-6542-real-update-post-and-completion-gate-failure.json",
+        "bytes": 12151,
+        "SHA256": "a4af276fe1846e192f0719ec92f0ad2fc8104acb16e5ef9c811485a3bd809118"
       }
     },
     {
