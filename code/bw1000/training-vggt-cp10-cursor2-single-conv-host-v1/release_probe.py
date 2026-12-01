@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import redirect_stdout
+import errno
 from hashlib import sha256
 import io
 import json
@@ -49,6 +50,17 @@ def label(request):
     return "vggt-conv-release-n01-" + request[:12]
 
 
+def read_topology(inventory):
+    try:
+        cards = inventory()
+    except PermissionError as error:
+        if error.errno not in (errno.EPERM, errno.EACCES):
+            raise
+        return dict(kfd_topology="DEFERRED_UNTIL_GPU_ASSIGNMENT", pci_to_kfd=None)
+    require(sorted(cards) == PCI and len(set(cards.values())) == 8, "exact eight KFD topology entries")
+    return dict(kfd_topology="VERIFIED", pci_to_kfd=cards)
+
+
 def snapshot(request, port):
     require(UUID.fullmatch(request) and 20000 <= port <= 60999, "exact release probe request and port")
     require(os.getuid() == UID and os.environ.get("SLURM_STEP_GPUS") in (None, "", "(null)")
@@ -64,17 +76,17 @@ def snapshot(request, port):
     data = json.loads(stdout.getvalue())
     import snapshot as host_snapshot
 
-    kfd = host_snapshot.kfd_inventory()
+    topology = read_topology(host_snapshot.kfd_inventory)
     live = owner["remaining"](PREDECESSOR)
-    require(sorted(kfd) == data["pci"] == PCI and BOOT.fullmatch(data["boot_id"])
+    require(data["pci"] == PCI and BOOT.fullmatch(data["boot_id"])
             and data["mode"] == "host_complete"
             and data["actual_host_numeric_cgroup"] is data["full_fd_inventory_performed"] is True
             and data["kfd_holder_count"] == 0 and not live, "exact n01 KFD, DRM and zero holders")
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", port))
     data.update(request=request, predecessor=PREDECESSOR, parent=PARENT, port=port, port_clear=True,
-                pci_to_kfd=kfd, predecessor_processes_remaining=len(live),
-                hyhal_present=Path("/opt/hyhal").is_dir())
+                predecessor_processes_remaining=len(live),
+                hyhal_present=Path("/opt/hyhal").is_dir(), **topology)
     return data
 
 
@@ -91,9 +103,15 @@ def reduce_release(request, worker_file, probe_file, accounting_file):
             and old["original_worker"]["owned_worker_returned"] is True
             and old["original_worker"]["pci"] == PCI and old["later_n01_GPU_accounting"] == [],
             "exact original standby worker and terminal")
+    topology = probe.get("kfd_topology", "VERIFIED")
+    if topology == "VERIFIED":
+        require(read_topology(lambda: probe["pci_to_kfd"])["kfd_topology"] == topology,
+                "verified KFD topology receipt")
+    else:
+        require(topology == "DEFERRED_UNTIL_GPU_ASSIGNMENT" and probe.get("pci_to_kfd") is None,
+                "expected a zero-GRES topology restriction")
     require(probe["request"] == request and probe["predecessor"] == PREDECESSOR
             and probe["parent"] == PARENT and probe["node"] == NODE and probe["pci"] == PCI
-            and sorted(probe["pci_to_kfd"]) == PCI and len(set(probe["pci_to_kfd"].values())) == 8
             and BOOT.fullmatch(probe["boot_id"]) and probe["mode"] == "host_complete"
             and probe["actual_host_numeric_cgroup"] is probe["full_fd_inventory_performed"] is probe["port_clear"] is True
             and probe["kfd_holder_count"] == probe["predecessor_processes_remaining"] == 0
@@ -107,7 +125,7 @@ def reduce_release(request, worker_file, probe_file, accounting_file):
                       physical_accounting_SHA256=accounting_sha)
     return dict(request=request, parent=PARENT, node=NODE, row=original, pci=PCI, boot=probe["boot_id"],
                 source_SHA256=digest(wire(provenance)), owned_worker_returned=True, independent_clean_post=True,
-                kind="owned_standby_terminal", evidence=provenance)
+                kind="owned_standby_terminal", evidence=provenance, kfd_topology=topology)
 
 
 def main():
