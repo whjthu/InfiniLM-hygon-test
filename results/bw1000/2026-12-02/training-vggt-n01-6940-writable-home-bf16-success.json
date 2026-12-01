@@ -1,0 +1,188 @@
+{
+  "schema": 1,
+  "kind": "actual single-variable positive control",
+  "baseline": "1103606.6925",
+  "comparison_failures": [
+    "1103606.6929",
+    "1103606.6936"
+  ],
+  "opening_source": "550fb6db4a7f994dc11af2f350ec81d403531d54",
+  "observed_utc": "2026-12-01T21:02:26+00:00",
+  "application_updates": 0,
+  "evidence_request": "6f95ea1876ae40d4b9d398751a32e29a",
+  "evidence_SHA256": "ee1dc37ae4eed6a4ae8f18ed118aad5ca80e85311b208062fb5d9e5a8bc90dc1",
+  "independent": {
+    "accounted": {
+      "gpu": [
+        "1103606.6940",
+        "vggt-cp10-cursor2-conv-n01-87f0e578839f-gpu",
+        "COMPLETED",
+        "0:0",
+        "68",
+        "f13r1n01",
+        "cpu=4,gres/dcu=1,mem=64G,node=1",
+        "2026-12-01T21:01:13",
+        "2026-12-01T21:02:21"
+      ],
+      "post": [
+        "1103606.6941",
+        "vggt-cp10-cursor2-conv-n01-87f0e578839f-post",
+        "COMPLETED",
+        "0:0",
+        "1",
+        "f13r1n01",
+        "cpu=2,mem=2G,node=1",
+        "2026-12-01T21:02:25",
+        "2026-12-01T21:02:26"
+      ],
+      "pre": [
+        "1103606.6939",
+        "vggt-cp10-cursor2-conv-n01-87f0e578839f-pre",
+        "COMPLETED",
+        "0:0",
+        "0",
+        "f13r1n01",
+        "cpu=2,mem=2G,node=1",
+        "2026-12-01T21:01:09",
+        "2026-12-01T21:01:09"
+      ]
+    },
+    "actual_assigned_PCI": "0000:09:00.0",
+    "conv_intent_SHA256": "31499655ebf2ebd5c01d09c2f9e3acafc230b1b931f8b44b639240d587e9caee",
+    "conv_result_SHA256": "6f39781db8f71698298d71dd42f81d344426ae9b319374649938b209a09206eb",
+    "exact_clean_post": true,
+    "no_replay": true,
+    "original_n01_PCI": "0000:09:00.0",
+    "planned_convolutions": 1,
+    "planned_updates": 0,
+    "request": "87f0e578839f4b60b3772a75e78d2433",
+    "same_boot_as_6379": true,
+    "same_n01_PCI_as_6379": true,
+    "status": "SYNCHRONIZED"
+  },
+  "comparison": {
+    "assigned_PCI": true,
+    "batch_SHA256": true,
+    "boot_id": true,
+    "conv_provider": true,
+    "dilation": true,
+    "groups": true,
+    "input": true,
+    "input_autocast": true,
+    "kernel_size": true,
+    "padding": true,
+    "stride": true,
+    "weight": true
+  },
+  "experiment": "process_home_only",
+  "input": {
+    "channels_last": true,
+    "contiguous": false,
+    "device": "cuda:0",
+    "dtype": "torch.float32",
+    "layout": "torch.strided",
+    "requires_grad": false,
+    "shape": [
+      2,
+      3,
+      224,
+      224
+    ],
+    "stride": [
+      150528,
+      1,
+      672,
+      3
+    ]
+  },
+  "autocast": {
+    "enabled": true,
+    "operand_dtype": "torch.bfloat16"
+  },
+  "result": {
+    "assigned_PCI": "0000:09:00.0",
+    "conv_call_entered": true,
+    "conv_call_returned": true,
+    "conv_intent_exists": true,
+    "kernel_completed": true,
+    "no_replay": true,
+    "observed_convolutions": 1,
+    "optimizer_calls": 0,
+    "output": {
+      "channels_last": true,
+      "contiguous": false,
+      "device": "cuda:0",
+      "dtype": "torch.bfloat16",
+      "layout": "torch.strided",
+      "requires_grad": false,
+      "shape": [
+        2,
+        1024,
+        16,
+        16
+      ],
+      "stride": [
+        262144,
+        1,
+        16384,
+        1024
+      ]
+    },
+    "planned_convolutions": 1,
+    "planned_optimizer_updates": 0,
+    "request": "87f0e578839f4b60b3772a75e78d2433",
+    "runtime_delta_SHA256": "25821e8f6dff1517f42092ab91a0e22a97289ecfb5e4781d5ad63801f696c0c4",
+    "status": "synchronized",
+    "step": "1103606.6940",
+    "within_deadline": true
+  },
+  "cache_locations": {
+    "HOME": [
+      true,
+      true,
+      false
+    ],
+    "HOME_dot_cache_miopen": [
+      true,
+      false,
+      false
+    ],
+    "HOME_dot_config_miopen": [
+      true,
+      true,
+      false
+    ],
+    "HOME_miopen_lockfiles": [
+      true,
+      true,
+      false
+    ],
+    "MIOPEN_CACHE_DIR": [
+      false,
+      null,
+      null
+    ],
+    "MIOPEN_CUSTOM_CACHE_DIR": [
+      false,
+      null,
+      null
+    ],
+    "MIOPEN_USER_DB_PATH": [
+      false,
+      null,
+      null
+    ],
+    "TMPDIR": [
+      true,
+      true,
+      false
+    ],
+    "system_miopen_db": [
+      true,
+      true,
+      true
+    ]
+  },
+  "conclusion": "同一张卡、同一批次、同一卷积提供方、原 BF16 和 channels-last，只改变诊断进程 HOME，即成功执行并同步原生卷积，输出 BF16 [2,1024,16,16]。",
+  "next_experiment": "新目录实际创建了 MIOpen 用户配置及锁目录。该对照未细分是哪种用户文件导致错误；仅核验首个卷积，下一组对原 CP10 做一次真实第 11 步并读回 CP11。"
+}
