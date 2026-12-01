@@ -17,12 +17,28 @@ from report_training80_backlog import BACKLOG, QUEUE_DB, read_original_holds, re
 
 
 FROZEN_SELECTION = """
-import json, pathlib, sys
+import json, os, pathlib, subprocess, sys, time
 import collect_training80_dispatch_snapshot as collector
 import training_dispatch_allocation as allocation
 request, pci, ledger, scope, holds = sys.argv[1:]
 scope = json.loads(scope)
 allocation.STALE_STEP_PROBE_SCOPE = collector.STALE_STEP_PROBE_SCOPE = scope
+os.environ.update(TZ='UTC', LC_ALL='C', SLURM_TIME_FORMAT='standard')
+
+# Slurm sometimes returns incomplete authority with an rc-0 diagnostic.
+# Retry only reads, once, within the original command deadline. The collector
+# still applies its original quiet-success checks to the second response.
+original_run = subprocess.run
+def retry_read(argv, *args, **kwargs):
+    started = time.monotonic()
+    result = original_run(argv, *args, **kwargs)
+    limit = kwargs.get('timeout')
+    if argv[0] in {'scontrol', 'squeue', 'sstat', 'sacct'} and result.returncode == 0 and result.stderr and limit:
+        remaining = limit - (time.monotonic() - started)
+        if remaining > 0.2:
+            return original_run(argv, *args, **dict(kwargs, timeout=remaining))
+    return result
+subprocess.run = retry_read
 print(json.dumps(collector.collect(request, pathlib.Path(ledger).read_bytes(),
     json.loads(pathlib.Path(pci).read_bytes()), [43843, 43844],
     priority_nodes=[entry[0] for entry in scope.values()], held_nodes=json.loads(holds),
