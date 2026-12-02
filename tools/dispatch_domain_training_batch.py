@@ -236,6 +236,7 @@ def main():
     p.add_argument("--claim-sha256", required=True)
     p.add_argument("--plan-sha256")
     p.add_argument("--published-commit", default="")
+    p.add_argument("--case", help="Stage, dispatch or inspect one case independently from a published batch")
     a = p.parse_args()
     project = a.project.resolve(strict=True)
     home, claim_file = under(project, a.home), under(project, a.claim)
@@ -252,7 +253,11 @@ def main():
     nodes = [n for c in cases.values() for n in c["nodes"]]
     if len(nodes) != len(set(nodes)):
         raise ValueError("The explicit batch contains overlapping owners")
-    plan = home / "admission-plan.json"
+    if a.case is not None:
+        if a.case not in cases:
+            raise ValueError("The requested case is not in the published claim")
+        cases = {a.case: cases[a.case]}
+    plan = home / (f"{a.case}-independent-admission-plan.json" if a.case else "admission-plan.json")
     if a.action == "stage":
         entries = stage(project, home, cases)
         freeze(plan, entries)
