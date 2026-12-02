@@ -111,3 +111,9 @@ MiniCPM-V-4.6 训练步骤 1194900.4207 正常完成 320 步，CP320 在 1194900
 两份 Gemma 适配器和 Qwen TextOCR 第 960 步适配器均已保存到共享的模型归档。Qwen 的 16,000 区域盲测仍在运行。
 
 [三份共享盘模型卡、最终 VizWiz 评分及 Qwen 原生回执](../../results/bw1000/2026-12-03/qwen7201-textocr-and-gemma-vizwiz-cp384-evaluations.json)
+
+## MiniCPM 场景文字问答，第 1,280 步
+
+`1194900.4199` 在 16 台、128 卡完成 1,280 步，归档于共享盘 `models/domain-model-archive/1194900.4199`。独立评估 `1103606.7262` 在四台各一张卡运行 8 分 12 秒。在同一组 2,479 道 TextVQA 盲题上，底座得分 67.49%，适配器 71.67%，提高 4.19 个百分点。两组生成失败均为 0。底座预测沿用已核对的 `1194900.4204`。这个比较衡量最终适配器相对原底座的增量。
+
+[训练、评估终态及逐题结果校验](../../results/bw1000/2026-12-03/domain-queue-qwen-evaluation-and-open-images-geometry.json)
