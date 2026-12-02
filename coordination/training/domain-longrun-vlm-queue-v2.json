@@ -1,0 +1,1189 @@
+{
+  "schema": "bw1000.training.domain-longrun-vlm-queue.v2",
+  "as_of": "2026-12-02",
+  "model_count": 5,
+  "scope": "22个可区分的视觉语言领域模型；观察样本小于发布预注册门槛时，只作为工程依据。",
+  "hardware_baseline": {
+    "one_node": "8 DCU、BF16、每卡批1、累积4，全局批32为原同配方试训与 A100 比较的尺度。",
+    "production": "8台64 DCU、每卡批1、累积2，全局批128不可同旧8卡标成同配方。16台128 DCU仅在同一产品保持全局批128的独立对照。",
+    "performance": "固定5步预热、20步计时、三轮中位数、多卡按最慢rank；对比相同工作量与配方的 A100。60%/80%/90%阶段吞吐；VLM原任务效果允许相对退化≤5%。"
+  },
+  "monitoring": {
+    "logs": "解析训练目录 loss、grad_norm、learning_rate、样本与全局步、固定开发指标及峰值显存；优先已有 ml 运行时原生日志。",
+    "stop": "任一 rank 非有限或更新/计数错立刻停；训练期间无全局步推进超过 max(180 秒, 5×前20步的中位步时)，先以读取数据、通信和 I/O 日志区分；连续两次开发评估超过目标回退阈值，停止续训并留最后合格断点。",
+    "adjust": "保留旧证据。一次只改一个主要变量；loss或grad_norm 10步内重复10×稳定中位数时先查数据/输入与数值，再单独降LR；模拟/试训仅用于定位。checkpoint按40到100步；每个模型首100步内执行同一采样流的连续和新进程恢复对照。",
+    "blind": "盲评不用于早停；按图或自然组做配对区间，发布冻结名单SHA与失败计数。"
+  },
+  "observation": {
+    "receipt": "results/bw1000/2026-12-02/training-vlm22-current-public-assets-and-textocr-join.json",
+    "qwen_step_seen": 32,
+    "vizwiz": ".7194已经完成16次更新；工程样本179/53。",
+    "minicpm": "64卡640步完成，128卡及盲推理各在跑；独立数字配方.4197在跑。",
+    "download": "TextOCR 两份标注完成；VQAv2 四标注完成；VizWiz 图、GQA 问题/图、COCO 图/标注皆只见 partial，这些资产暂无长训资格。",
+    "textocr_grid": {
+      "train": 151955,
+      "dev": 14506,
+      "blind_images": 1000,
+      "blind_regions": 16000,
+      "ready_to_train": "results/bw1000/2026-12-02/training-qwen-textocr-grid-dcu64-admissible.json"
+    }
+  },
+  "jobs": [
+    {
+      "id": "VLM01",
+      "model": "Qwen3-VL-8B-Instruct",
+      "title": "街景与招牌文字问答",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "场景文字问答 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "原 qwen3_vl 语言 LoRA SFT；使用全量已冻结 TextVQA，原生图文预处理、BF16 SDPA 及检查点；按小字、反射和多行做分桶。",
+      "data": {
+        "available": "TextVQA 0.5.1，32,308 训练题／21,305 图；4,649 开发题／3,073 图；完整图像挂载已实查。训练与盲评分开。",
+        "gap": "当前模型盲评未完成；独立 TextVQA 题单封存与发布级尺度指标待落实。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 960,
+        "continuation_updates": null,
+        "effective_batch": 128,
+        "initial_sample_exposures": 122880,
+        "max_sample_exposures": 122880,
+        "wall_minutes_for_initial_attempt": 720,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "同拓扑继续前验证最近checkpoint参数、优化器/调度器、64 rank RNG、游标和恢复首步；旧句柄不作为新排队。"
+      },
+      "quality_gate": {
+        "decision": "按图隔离官方 TextVQA，分别报小字、反射、多行；对原底座 VQA +≥3 pp，95% 配对图级置信下界 >0；通用 TextVQA 非目标桶下降≤1 pp。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "RUNNING",
+        "evidence": [
+          "coordination/tasks/training-qwen-textvqa-full-fixed-media-dcu64-v1.json",
+          "results/bw1000/2026-12-02/training-qwen-textvqa-7193-first-six-true-optimizer-updates.json",
+          "results/bw1000/2026-12-02/training-vlm22-current-public-assets-and-textocr-join.json"
+        ],
+        "entry": "tools/m01_bootstrap_trace.py",
+        "command": [
+          "sacct",
+          "-n",
+          "-P",
+          "-j",
+          "1103606.7193",
+          "-o",
+          "JobIDRaw,State,ExitCode,ElapsedRaw"
+        ],
+        "detail": "真实64卡；共享训练日志已到第32次有限更新，非新提交。",
+        "ready_for_new_submission": false,
+        "slurm_step": "1103606.7193",
+        "command_purpose": "核原编号；已发训练或工程步骤，仅观察"
+      },
+      "data_request": null
+    },
+    {
+      "id": "VLM02",
+      "model": "Qwen3-VL-8B-Instruct",
+      "title": "印尼零售收据总额与币种",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "收据总额与币种 JSON LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "CORD 标签进行字段约束 SFT；从相同底座与 token 预算比较只做 SFT 和格式校验加奖励的 GRPO；奖励分开统计 JSON 可解析、金额、币种。",
+      "data": {
+        "available": "CORD-v2 官方 800/100/100 文档，项目已有只取 total.total_price 的适配器；48 个合成票据是工程输入。",
+        "gap": "四分片共享回执、币种可见复核、跨商户补充资料以及完整 GRPO 长训训练入口尚缺。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 192,
+        "continuation_updates": 128,
+        "effective_batch": 128,
+        "initial_sample_exposures": 24576,
+        "max_sample_exposures": 40960,
+        "wall_minutes_for_initial_attempt": 480,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首阶段完成新进程恢复对照，开发主指标相对上阶段改善且普通能力合格才续训；无需等待盲评后再做超参挑选。"
+      },
+      "quality_gate": {
+        "decision": "新商户／票据模板成组保盲；总额+币种严格准确率较等预算 SFT +≥4 pp、95% 商户配对下界>0；TextVQA下降≤1 pp。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/datasets/vlm-sources.json",
+          "tools/vlm_long_training/seed_data.py",
+          "results/bw1000/2026-12-02/training-qwen-m02-deepseekmath-outcome-grpo-cpu-reference.json"
+        ],
+        "entry": "tools/vlm_long_training/seed_data.py",
+        "command": [],
+        "detail": "现有种子只证总额字段；消费版和长训发布均待做。",
+        "ready_for_new_submission": false
+      },
+      "data_request": {
+        "target": "https://github.com/clovaai/cord",
+        "cases": "CORD 固定分片及有许可补充票据，输出 receipt_id、merchant_group、image、币种原文、总额、字段可见性、split；真实≥3,000/400/400。"
+      }
+    },
+    {
+      "id": "VLM03",
+      "model": "Qwen3-VL-8B-Instruct",
+      "title": "指针表盘读数与量程判断",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "读数和区间误差 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "场景裁片 SFT，连续表值使用序数区间损失；降低单位混淆。用原生完整图或同固定裁剪作对照。",
+      "data": {
+        "available": "TextVQA 具备 32,308 训练题；Mini 的真实数字问题选择器可复用筛候选，现已实查的数字子集并无仪表面、量程和指针标签。",
+        "gap": "需要独立表盘标注及不同量程/刻度样式；需要序数损失与固定乱序盲评。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 320,
+        "continuation_updates": 192,
+        "effective_batch": 128,
+        "initial_sample_exposures": 40960,
+        "max_sample_exposures": 65536,
+        "wall_minutes_for_initial_attempt": 480,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首阶段完成新进程恢复对照，开发主指标相对上阶段改善且普通能力合格才续训；无需等待盲评后再做超参挑选。"
+      },
+      "quality_gate": {
+        "decision": "按仪表型号和拍摄地点隔离；归一化 MAE 对相同输入 SFT 相对下降≥12%，最大刻度越界比例不增；普通数字 TextVQA下降≤1 pp。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/tasks/training-qwen-textvqa-full-fixed-media-dcu64-v1.json",
+          "coordination/tasks/training-minicpm-textvqa-numeric-160-dcu64-v1.json",
+          "tools/gen_long_training/textvqa_numeric.py"
+        ],
+        "entry": null,
+        "command": [],
+        "detail": "已查现成数字输入类型，无法推定表盘读数 GT。",
+        "ready_for_new_submission": false
+      },
+      "data_request": {
+        "target": "https://textvqa.org/download/",
+        "cases": "先给真实指针表候选清点，保留 source/licence、device_group、针尖和刻度、量程、读数、单位及每图 SHA；不足 4,000/500/500 时交接缺口。"
+      }
+    },
+    {
+      "id": "VLM04",
+      "model": "Qwen3-VL-8B-Instruct",
+      "title": "同图中英文混排文字抄读",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "混排文本转写 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "用固定文字框裁片 SFT，普通英文字用基座 CE 回放；多语言教师仅使用有人工标注的框对做 KL，不把未核对译文转成金标。",
+      "data": {
+        "available": "TextOCR v0.1 原始标注已闭合，与现有 TextVQA 图像实查有效词框 689,275/103,248。19,256/2,730 词含非 ASCII 字符，尚无中英文混排人工标签。",
+        "gap": "英文主数据不能证明有足够混排；缺权利确认的中文及双语整牌框、同图串接任务与混排评测。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 512,
+        "continuation_updates": 256,
+        "effective_batch": 128,
+        "initial_sample_exposures": 65536,
+        "max_sample_exposures": 98304,
+        "wall_minutes_for_initial_attempt": 480,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首阶段完成新进程恢复对照，开发主指标相对上阶段改善且普通能力合格才续训；无需等待盲评后再做超参挑选。"
+      },
+      "quality_gate": {
+        "decision": "场景/商铺隔离；中英分字混合 CER 对等预算裁片 SFT 相对降≥10%，纯英文 TextOCR CER 不恶化超过1 pp，通用 VQA 下降≤1 pp。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/datasets/bootstrap-sources.json",
+          "coordination/training/datasets/vlm-sources.json",
+          "results/bw1000/2026-12-02/training-vlm22-current-public-assets-and-textocr-join.json"
+        ],
+        "entry": "tools/vlm_long_training/textocr_join.py",
+        "command": [],
+        "detail": "官方标注字节就绪，双语分层数据和蒸馏未就绪。",
+        "ready_for_new_submission": false
+      },
+      "data_request": {
+        "target": "https://textvqa.org/textocr/dataset/",
+        "cases": "给 TextOCR+TextVQA 同图字符分布。补有许可的真实混排招牌，输出 scene_group、原始文本/脚本、polygon、阅读顺序、照片 SHA 与许可；真实≥8,000/1,000/1,000。"
+      }
+    },
+    {
+      "id": "VLM05",
+      "model": "Qwen3-VL-8B-Instruct",
+      "title": "密集小字区域定位与转写",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "输出文字框和转写的 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "固定全图与 4×4 位置提示，联合输出文字框和逐字转写，使用已验证的原生 Qwen LoRA SFT。相同图、位置提示和解码下比较裸底座。",
+      "data": {
+        "available": "NFS 已实写 Swift 训练 151,955 行/21,105 图，开发 14,506 行/2,023 图；从原官方验证另取 1,000 图/16,000 区域作为独立盲集，输入和金标分文件；manifest b1d9f2d5eac2e508921aa84c881dd52dd928329e20fff04e58d7a1f26ee6604c。",
+        "gap": "训练和盲测限制每区最多 12 个词，盲集有 8,615 个排在限制之外的词，评分会单列，结果只代表这一明确范围。通用能力需另用 TextVQA 回归；照片的权利随发布清单保留。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 960,
+        "continuation_updates": null,
+        "effective_batch": 128,
+        "initial_sample_exposures": 122880,
+        "max_sample_exposures": 122880,
+        "wall_minutes_for_initial_attempt": 720,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首960步为独立正式训练。接受一次新预算前，需验证完整优化器、调度器、64 rank RNG 和恢复后首步；下一阶段另冻结配方。"
+      },
+      "quality_gate": {
+        "decision": "冻结1,000图/16,000区域；按0–1000盒坐标进行 IoU≥0.5 且字形严格相等的最大匹配F1。相对裸底座+≥4 pp且图级配对置信下界>0，解析/未完成率≤1%，通用 TextVQA下降≤1 pp。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "READY",
+        "evidence": [
+          "coordination/training/datasets/bootstrap-sources.json",
+          "coordination/training/datasets/vlm-sources.json",
+          "results/bw1000/2026-12-02/training-vlm22-current-public-assets-and-textocr-join.json",
+          "coordination/tasks/training-qwen-textocr-grid-dcu64-v1.json",
+          "results/bw1000/2026-12-02/training-qwen-textocr-grid-dcu64-admissible.json"
+        ],
+        "entry": "tools/m01_bootstrap_trace.py",
+        "command": [
+          "/usr/local/python3.12/bin/python3",
+          "-B",
+          "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/vlm05-qwen-textocr-grid-59019bbdcd199e7d/tools/m01_bootstrap_trace.py",
+          "--project",
+          "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+          "--source",
+          "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/qwen-textvqa-dcu64-5b45a7e16656447a/tools",
+          "--data",
+          "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/vlm05-textocr-regions-grid-v1",
+          "--run",
+          "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/vlm05-qwen-textocr-regions-dcu64-v1",
+          "--dataset-contract",
+          "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/vlm05-qwen-textocr-grid-59019bbdcd199e7d/coordination/training/qwen-textocr-grid-contract-v1.json",
+          "--parent",
+          "1103606",
+          "--nodes",
+          "f12r2n10",
+          "f12r2n11",
+          "f12r2n12",
+          "f12r2n13",
+          "f13r1n10",
+          "f13r1n11",
+          "f13r1n12",
+          "f13r1n13",
+          "--steps",
+          "960",
+          "--minutes",
+          "720",
+          "--port",
+          "49553"
+        ],
+        "detail": "远端数据、模型、Python入口已实装，八节点只读挂载检查 .7196 COMPLETED 0:0，随后 HOST 再核 exact launch。预检是零卡；64卡960步训练还未提交。",
+        "ready_for_new_submission": true,
+        "ready_receipt": "results/bw1000/2026-12-02/training-qwen-textocr-grid-dcu64-admissible.json",
+        "command_purpose": "新训练提交；收据对应唯一未创建结果目录，提交前复核实际节点占用。",
+        "preflight_slurm_step": "1103606.7196"
+      },
+      "data_request": null
+    },
+    {
+      "id": "VLM06",
+      "model": "Gemma-3-4B-IT",
+      "title": "地震信息卡数值与单位联合识别",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "事件卡数字和单位 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "原生 Gemma LoRA SFT，字段 m / km / UTC 严格规范；以同配方 CE 对比 Huber 数值辅助损失，并在未见渲染版式验证。",
+      "data": {
+        "available": "USGS CP25 已独立 52/96 vs 40/96（8事件组）。训练种子 72 QA／12 事件图。",
+        "gap": "完整大规模 USGS 稳定事件快照、渲染器参数分组和实际 Huber 实现未就绪；旧首次恢复微步有偏差。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 512,
+        "continuation_updates": 256,
+        "effective_batch": 128,
+        "initial_sample_exposures": 65536,
+        "max_sample_exposures": 98304,
+        "wall_minutes_for_initial_attempt": 480,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首阶段完成新进程恢复对照，开发主指标相对上阶段改善且普通能力合格才续训；无需等待盲评后再做超参挑选。"
+      },
+      "quality_gate": {
+        "decision": "按事件/地理时段留出；数字+单位严格正确率对底座+≥5 pp、对CE+≥2 pp；数值归一MAE不退步，通用VQA下降≤1 pp。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/gemma-usgs-cp25-candidate.zh-CN.md",
+          "coordination/training/datasets/vlm-sources.json"
+        ],
+        "entry": "tools/vlm_long_training/prepare.py",
+        "command": [],
+        "detail": "旧8组共96题仅是候选效果，尚无64卡配方。",
+        "ready_for_new_submission": false
+      },
+      "data_request": {
+        "target": "https://earthquake.usgs.gov/fdsnws/event/1/",
+        "cases": "共享盘固化大量独立地震事件 JSON、source SHA 及按地理时段的分割；出事件ID、经纬度、magnitude、depth_km、utc、event_group。需≥8,000/1,000/1,000事件。"
+      }
+    },
+    {
+      "id": "VLM07",
+      "model": "Gemma-3-4B-IT",
+      "title": "弱画质照片回答或拒答",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "VizWiz 回答及拒答 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "学普通问答和二分类答得出，首阶段联合 CE；等预算对照加 Brier 概率校准，按光照和模糊强度观察误拒。",
+      "data": {
+        "available": "VizWiz 训练179图/358行，开发53图/106行；已完成 16 步，LoRA张量 476 项改变。原标注完整，两个全量图 ZIP 未完整。",
+        "gap": "完整图片、独立十票金标评估、读取非受采样温度影响的答得出概率需要补齐。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 384,
+        "continuation_updates": 256,
+        "effective_batch": 128,
+        "initial_sample_exposures": 49152,
+        "max_sample_exposures": 81920,
+        "wall_minutes_for_initial_attempt": 480,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首阶段完成新进程恢复对照，开发主指标相对上阶段改善且普通能力合格才续训；无需等待盲评后再做超参挑选。"
+      },
+      "quality_gate": {
+        "decision": "官方 VizWiz val 按图盲评；不可回答 AP 对底座提升≥3 pp，回答VQA≤1 pp退化；配对图级区间，另报平衡召回、误拒率及 TextVQA 回归。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/tasks/training-gemma-vizwiz-joint-answerability16-n14-v1.json",
+          "results/bw1000/2026-12-02/training-gemma-vizwiz-7194-joint16-terminal-and-checkpoint.json",
+          "results/bw1000/2026-12-02/training-vlm22-current-public-assets-and-textocr-join.json"
+        ],
+        "entry": "tools/vlm_long_training/vizwiz_sft.py",
+        "command": [
+          "sacct",
+          "-n",
+          "-P",
+          "-j",
+          "1103606.7194",
+          "-o",
+          "JobIDRaw,State,ExitCode,ElapsedRaw"
+        ],
+        "detail": "已完成的编号是8卡16步工程，正式长训仍缺完整图片。",
+        "ready_for_new_submission": false,
+        "slurm_step": "1103606.7194",
+        "command_purpose": "核原编号；已发训练或工程步骤，仅观察"
+      },
+      "data_request": {
+        "target": "https://vizwiz.org/tasks-and-datasets/vqa/",
+        "cases": "完成原 train/val 图像并按 SHA 校验；输出 image_id、原问题、10票、answerability、官方 split，保持以图为单位去重和旧污染排除。"
+      }
+    },
+    {
+      "id": "VLM08",
+      "model": "Gemma-3-4B-IT",
+      "title": "读屏助手的一句话回答",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "简明读屏回答 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "用长度和关键信息约束构建偏好对；短答案只保留任务所需字段，以同输入SFT对比 DPO；不挪用拒答任务的优化目标。",
+      "data": {
+        "available": "VizWiz 有179/53工程可见图片与官方多答金标，当前完整媒体缺失；尚无人工判定一句话有效性的偏好对。",
+        "gap": "需要独立人工可访问性偏好和遗漏实体标签；校准评语/长度指标。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 240,
+        "continuation_updates": 160,
+        "effective_batch": 128,
+        "initial_sample_exposures": 30720,
+        "max_sample_exposures": 51200,
+        "wall_minutes_for_initial_attempt": 480,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首阶段完成新进程恢复对照，开发主指标相对上阶段改善且普通能力合格才续训；无需等待盲评后再做超参挑选。"
+      },
+      "quality_gate": {
+        "decision": "独立相机使用者照片/问句集；盲评偏好胜率≥60%、遗漏信息率低于 SFT；不可答误拒不得退化>1 pp，TextVQA下降≤1 pp。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/datasets/vlm-sources.json",
+          "coordination/tasks/training-gemma-vizwiz-joint-answerability16-n14-v1.json",
+          "results/bw1000/2026-12-02/training-vlm22-current-public-assets-and-textocr-join.json"
+        ],
+        "entry": "tools/vlm_long_training/vizwiz_sft.py",
+        "command": [],
+        "detail": "官方答案只作候选偏好种子，偏好未经人工校验。",
+        "ready_for_new_submission": false
+      },
+      "data_request": {
+        "target": "https://vizwiz.org/tasks-and-datasets/vqa/",
+        "cases": "完成图像，给问题、十票、最小足够答、过长拒对、必保留实体、人工审校、group；真实≥8,000/800/800。"
+      }
+    },
+    {
+      "id": "VLM09",
+      "model": "Gemma-3-4B-IT",
+      "title": "模糊或反光小票的总额识别",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "模糊小票总额 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "以干净真实小票向退化视图蒸馏；SFT+同图变换一致性，分别测模糊、眩光与真实低清，防止用合成退化效果冒替真实指标。",
+      "data": {
+        "available": "CORD 官方800/100/100，当前不假设四分片已经就绪；工程已验证 VizWiz 的低质图像路径，但其票据 GT 未分离。",
+        "gap": "需要已审核真实反光留出和成对扰动训练图，以及新的连续恢复与跨GPU测试。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 192,
+        "continuation_updates": 192,
+        "effective_batch": 128,
+        "initial_sample_exposures": 24576,
+        "max_sample_exposures": 49152,
+        "wall_minutes_for_initial_attempt": 420,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首阶段完成新进程恢复对照，开发主指标相对上阶段改善且普通能力合格才续训；无需等待盲评后再做超参挑选。"
+      },
+      "quality_gate": {
+        "decision": "按店铺/PDF模板/采集设备保盲；真实反光桶金额严格对照普通 SFT 提升≥4 pp；干净小票和 TextVQA 降≤1 pp。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/datasets/vlm-sources.json",
+          "results/bw1000/2026-12-02/training-gemma-vizwiz-7194-joint16-terminal-and-checkpoint.json",
+          "tools/vlm_long_training/seed_data.py"
+        ],
+        "entry": null,
+        "command": [],
+        "detail": "现有低质量图工程不是小票训练证据。",
+        "ready_for_new_submission": false
+      },
+      "data_request": {
+        "target": "https://github.com/clovaai/cord",
+        "cases": "冻结原图和金额，另收有许可真实反光受损票据；给 merchant_group、干净/退化图关联、金额单位、severity，至少3,000/400/400文档。"
+      }
+    },
+    {
+      "id": "VLM10",
+      "model": "InternVL3.5-8B-HF",
+      "title": "空间关系的互逆一致性",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "双向空间关系 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "在官方关系问答上 SFT，再加入真实同图交换主客体得到逆关系的 KL；平衡正逆样本和射影方向，人物识别不作标签。",
+      "data": {
+        "available": "原56条训练的独立冻结96对比：CP25 68/96、底座16/96；只覆盖关系题。原 GQA 两个大 ZIP 仍在写。",
+        "gap": "缺完整图像和1.2题集，逆关系标签及留出广域分值；旧 CP25可作为同入口参考。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 768,
+        "continuation_updates": 256,
+        "effective_batch": 128,
+        "initial_sample_exposures": 98304,
+        "max_sample_exposures": 131072,
+        "wall_minutes_for_initial_attempt": 600,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首阶段完成新进程恢复对照，开发主指标相对上阶段改善且普通能力合格才续训；无需等待盲评后再做超参挑选。"
+      },
+      "quality_gate": {
+        "decision": "按底层场景图隔离；正逆成对都对比普通 SFT+≥5 pp，广域平衡 GQA下降≤1 pp；按方向和物体类型分层。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-12-02/training-internvl-5382-frozen96-independent-domain-effect.json",
+          "results/bw1000/2026-12-02/training-vlm22-current-public-assets-and-textocr-join.json",
+          "coordination/training/datasets/vlm-sources.json"
+        ],
+        "entry": "tools/vlm_long_training/acquire.py",
+        "command": [],
+        "detail": "旧候选效果确实存在，不能把96题外推正式长训。",
+        "ready_for_new_submission": false
+      },
+      "data_request": {
+        "target": "https://cs.stanford.edu/people/dorarad/gqa/download.html",
+        "cases": "冻结题集、场景图与图片权利表；保留 args=(subject,object), relation, inverse, scene/image groups；真实≥16,000/2,000/2,000关系对。"
+      }
+    },
+    {
+      "id": "VLM11",
+      "model": "InternVL3.5-8B-HF",
+      "title": "遮挡场景多物体计数",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "遮挡计数 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "在可验证目标框和实例标签训练 SFT/计数累计分布的排序损失，对少、中、多目标和不同遮挡覆盖公平采样。",
+      "data": {
+        "available": "VQAv2 train/val 问题、标签四个 ZIP 完整；对应 COCO train/val 图与实例标注仍部分；原 GQA 未提供遮挡标签。",
+        "gap": "需要实图、COCO/LVIS 实例重叠、遮挡定义和真实计数核验；训练 loss 待接统一运行器。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 640,
+        "continuation_updates": 256,
+        "effective_batch": 128,
+        "initial_sample_exposures": 81920,
+        "max_sample_exposures": 114688,
+        "wall_minutes_for_initial_attempt": 600,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首阶段完成新进程恢复对照，开发主指标相对上阶段改善且普通能力合格才续训；无需等待盲评后再做超参挑选。"
+      },
+      "quality_gate": {
+        "decision": "场景图及采样来源成组；遮挡桶平均绝对计数误差较普通 SFT 降≥10%，未遮挡计数率下降≤1 pp，广域 VQA下降≤1 pp。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/datasets/vqa-v2-sources.json",
+          "results/bw1000/2026-12-02/training-vlm22-current-public-assets-and-textocr-join.json",
+          "results/bw1000/2026-12-02/training-internvl-5382-frozen96-independent-domain-effect.json"
+        ],
+        "entry": "tools/vlm_long_training/acquire.py",
+        "command": [],
+        "detail": "四份标注已核，未达到可训的数据—媒体闭合。",
+        "ready_for_new_submission": false
+      },
+      "data_request": {
+        "target": "https://cocodataset.org/#download",
+        "cases": "输出 image_id,polygon/RLE,category,count,遮挡件审核、来源和权利，至少10,000/1,000/1,000图；保存遮挡≥30%的独立子组。"
+      }
+    },
+    {
+      "id": "VLM12",
+      "model": "InternVL3.5-8B-HF",
+      "title": "流程图节点、连线与终点推理",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "流程图结构推理 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "先训练结构化节点/边，再对路径验算奖励做规则可核的偏好优化；每条边标签真值来自许可证允许的原标注。",
+      "data": {
+        "available": "现盘已核 GQA/VQAv2/COCO 均不含经验证的流程图 DAG 和步进标签；无可用目标数。",
+        "gap": "需公开可用结构图、图族重叠排除和实际 GRPO actor入口；计分器需验方向及不可达。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 384,
+        "continuation_updates": 256,
+        "effective_batch": 128,
+        "initial_sample_exposures": 49152,
+        "max_sample_exposures": 81920,
+        "wall_minutes_for_initial_attempt": 480,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首阶段完成新进程恢复对照，开发主指标相对上阶段改善且普通能力合格才续训；无需等待盲评后再做超参挑选。"
+      },
+      "quality_gate": {
+        "decision": "按图模板和拓扑族盲测；完整路径正确率对等预算 SFT +≥5 pp；真实图连线 F1≥85%，普通 GQA下降≤1 pp。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/datasets/vlm-sources.json",
+          "results/bw1000/2026-12-02/training-vlm22-current-public-assets-and-textocr-join.json"
+        ],
+        "entry": "tools/vlm_long_training/launch.py",
+        "command": [],
+        "detail": "AI2D 是场景和权限核查候选，真实流程图未验收。",
+        "ready_for_new_submission": false
+      },
+      "data_request": {
+        "target": "https://github.com/allenai/ai2d",
+        "cases": "先完成官方用途/再分发核查，输出 image_id,可核 nodes, directed_edges、问题与合法路径集；另交流程图来源并区分 AI2D 学术示意图。目标≥8,000/800/800。"
+      }
+    },
+    {
+      "id": "VLM13",
+      "model": "InternVL3.5-8B-HF",
+      "title": "多对象图片的短语框定位",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "指代表达框排序 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "原生注册图文模型 LoRA；学同图正负框排序，再解码标准化坐标；与同图不加排序的 SFT 对照。",
+      "data": {
+        "available": "GQA 关联图仍为部分；COCO图和实例标注未齐，不能推断 RefCOCO 照片已能解析。",
+        "gap": "缺指代表达到真框的官方注释和完整 COCO 图，排除 TextVQA 同图的交叉。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 512,
+        "continuation_updates": 256,
+        "effective_batch": 128,
+        "initial_sample_exposures": 65536,
+        "max_sample_exposures": 98304,
+        "wall_minutes_for_initial_attempt": 480,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首阶段完成新进程恢复对照，开发主指标相对上阶段改善且普通能力合格才续训；无需等待盲评后再做超参挑选。"
+      },
+      "quality_gate": {
+        "decision": "按图和同一拍摄序列保盲；对照相同提示 SFT，IoU≥0.5 的定位准确率增≥4 pp；普通 GQA下降≤1 pp。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/datasets/vlm-sources.json",
+          "results/bw1000/2026-12-02/training-vlm22-current-public-assets-and-textocr-join.json"
+        ],
+        "entry": "tools/vlm_long_training/prepare.py",
+        "command": [],
+        "detail": "现有 COCO 标注未能承担 refer QA，训练入口待接真实数据。",
+        "ready_for_new_submission": false
+      },
+      "data_request": {
+        "target": "https://github.com/lichengunc/refer",
+        "cases": "提供经许可的 RefCOCO/+/g 固定份额、image_id/phrase/box、原图和官方 split 与泄漏筛查；目标≥12,000/1,200/1,200图。"
+      }
+    },
+    {
+      "id": "VLM14",
+      "model": "LLaVA-OneVision-1.5-8B-Instruct",
+      "title": "物体描述的幻觉抑制",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "保真一图一描述 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "原生 OneVision SFT；优化对证实实例的 EOS 与由标注支持的正负描述偏好对。用等预算同样题单 SFT 对照，兼顾描述信息覆盖。",
+      "data": {
+        "available": "COCO 三份大资产未完整；旧 CLEVR `.5232` 两臂 16题均达到生成限制，`.5840` 未证 EOS 改善。",
+        "gap": "需要真正的 COCO captions/instances/media、POPE 三套共同核对，补齐可终止解码与偏好训练。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 384,
+        "continuation_updates": 128,
+        "effective_batch": 128,
+        "initial_sample_exposures": 49152,
+        "max_sample_exposures": 65536,
+        "wall_minutes_for_initial_attempt": 600,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首阶段完成新进程恢复对照，开发主指标相对上阶段改善且普通能力合格才续训；无需等待盲评后再做超参挑选。"
+      },
+      "quality_gate": {
+        "decision": "按图隔离、POPE三套官方题和 COCO 描述留出；宏 F1 对等预算 SFT +≥3 pp，CIDEr下降≤2%，空答/达上限记失败。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/long-train-vlm.zh-CN.md",
+          "coordination/training/datasets/vlm-sources.json",
+          "results/bw1000/2026-12-02/training-vlm22-current-public-assets-and-textocr-join.json"
+        ],
+        "entry": "tools/vlm_long_training/prepare.py",
+        "command": [],
+        "detail": "已有 COCO/POPE 适配入口；不能继承旧 EOS 通过。",
+        "ready_for_new_submission": false
+      },
+      "data_request": {
+        "target": "https://cocodataset.org/#download",
+        "cases": "完整 COCO 图/描述/实例与 POPE 原三套，按图和内容SHA隔离、给 image_id/caption/instance/support/许可。"
+      }
+    },
+    {
+      "id": "VLM15",
+      "model": "LLaVA-OneVision-1.5-8B-Instruct",
+      "title": "零售货架物品位置和数量",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "货架货位计数 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "原生 SFT+左右/上下/行列位置的对比 hinge，难例来自同 SKU 邻近框；冻结视觉骨干。",
+      "data": {
+        "available": "现盘 COCO 和 GQA 未证有货架框；旧 CLEVR 合成框不能承担真实货架盲测。",
+        "gap": "缺真实货架图与位置、计数审校；需验证位置坐标与原生预处理的映射。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 384,
+        "continuation_updates": 128,
+        "effective_batch": 128,
+        "initial_sample_exposures": 49152,
+        "max_sample_exposures": 65536,
+        "wall_minutes_for_initial_attempt": 480,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首阶段完成新进程恢复对照，开发主指标相对上阶段改善且普通能力合格才续训；无需等待盲评后再做超参挑选。"
+      },
+      "quality_gate": {
+        "decision": "按店铺/拍摄序列留出；数量及位置全对准确率对纯 SFT +≥5 pp，COCO CIDEr下降≤2%。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/datasets/vlm-sources.json",
+          "results/bw1000/2026-12-02/training-vlm22-current-public-assets-and-textocr-join.json",
+          "coordination/training/long-train-vlm.zh-CN.md"
+        ],
+        "entry": null,
+        "command": [],
+        "detail": "项目没有可核真实货架样本；无提交入口。",
+        "ready_for_new_submission": false
+      },
+      "data_request": {
+        "target": "https://github.com/eg4000/SKU110K_CVPR19",
+        "cases": "核官方下载和用途权益，提供原图、框、店铺或拍摄分组；补人工核对 SKU、货位和数量 JSONL，目标≥8,000/800/800图。"
+      }
+    },
+    {
+      "id": "VLM16",
+      "model": "LLaVA-OneVision-1.5-8B-Instruct",
+      "title": "工业装配外观异常证据",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "装配异常分类与证据 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "用经标注零件及可见异常图 SFT，加正负对和故障区域监督；只交可复核部位，不要求无图推断故障。",
+      "data": {
+        "available": "现有库 COCO/VizWiz 及 CLEVR 不能提供真实工业缺陷训练标签及盲测。",
+        "gap": "需工业异常样本、按同型正常图对照和元数据许可；缺 mask→原生归一框转换。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 320,
+        "continuation_updates": 192,
+        "effective_batch": 128,
+        "initial_sample_exposures": 40960,
+        "max_sample_exposures": 65536,
+        "wall_minutes_for_initial_attempt": 480,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首阶段完成新进程恢复对照，开发主指标相对上阶段改善且普通能力合格才续训；无需等待盲评后再做超参挑选。"
+      },
+      "quality_gate": {
+        "decision": "按产品族及扫描批次隔离；少数故障 macro-F1 比相同训练曝光 SFT ≥5 pp，正常误报不增>1 pp，通用 VQA下降≤1 pp。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/datasets/vlm-sources.json",
+          "results/bw1000/2026-12-02/training-vlm22-current-public-assets-and-textocr-join.json"
+        ],
+        "entry": null,
+        "command": [],
+        "detail": "MVTec AD只作部分异常原型，装配数据不得直接当它已有。",
+        "ready_for_new_submission": false
+      },
+      "data_request": {
+        "target": "https://www.mvtec.com/company/research/datasets/mvtec-ad",
+        "cases": "核非商业研究许可；并行收集可再发布的装配集。输出 product_group、异常类型、mask/框、正常配对、SHA和许可；数据计划≥5,000/500/500。"
+      }
+    },
+    {
+      "id": "VLM17",
+      "model": "LLaVA-OneVision-1.5-8B-Instruct",
+      "title": "分镜先后和同一角色跟踪",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "多图分镜理解 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "按真实相邻图片顺序做排序 SFT 与一致性损失，训练同角色真假配对；阶段先验 OneVision 对多图模板的顺序与截断。",
+      "data": {
+        "available": "现有 COCO/VQAv2图片互相独立，公开批次没有完成可用的同故事配对；旧 EOS 未认证多图。",
+        "gap": "需许可允许的多帧故事及原生图序重放；角色故事分组和多图推理待加。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 320,
+        "continuation_updates": 192,
+        "effective_batch": 128,
+        "initial_sample_exposures": 40960,
+        "max_sample_exposures": 65536,
+        "wall_minutes_for_initial_attempt": 480,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首阶段完成新进程恢复对照，开发主指标相对上阶段改善且普通能力合格才续训；无需等待盲评后再做超参挑选。"
+      },
+      "quality_gate": {
+        "decision": "故事和角色不交叉；顺序完全准确率比同输入 SFT +≥5 pp，角色切换错误率下降≥8%相对，单图 VQA下降≤1 pp。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/datasets/vlm-sources.json",
+          "coordination/training/long-train-vlm.zh-CN.md"
+        ],
+        "entry": "tools/vlm_long_training/launch.py",
+        "command": [],
+        "detail": "题型有真实候选来源，未宣称可直接下载或提交。",
+        "ready_for_new_submission": false
+      },
+      "data_request": {
+        "target": "https://visionandlanguage.net/VIST/",
+        "cases": "核官方照片权益，保存 story_id, ordered_image_ids, role IDs, caption、照片分许可和拆分；至少8,000/800/800故事，找不到完整角色时保留缺失。"
+      }
+    },
+    {
+      "id": "VLM18",
+      "model": "MiniCPM-V-4.6",
+      "title": "普通现场文字问答",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "MiniCPM 场景文字 SFT LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "原生 MiniCPM 完全冻结视觉及对齐模块，LoRA16、SDPA、5步预热。64/128同数据曝光速度对照属同一模型产品。",
+      "data": {
+        "available": "TextVQA 32,308训练/2,295开发/2,479按图盲题，项目已分割；64卡640步真完成。",
+        "gap": "盲评进行中，等成对原始中间值；128卡只是同产品规模验证。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 640,
+        "continuation_updates": null,
+        "effective_batch": 128,
+        "initial_sample_exposures": 81920,
+        "max_sample_exposures": 81920,
+        "wall_minutes_for_initial_attempt": 720,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。"
+      },
+      "quality_gate": {
+        "decision": "同底座逐图2,479官方 TextVQA盲题，共同解码、空/失败记0；VQA +≥3 pp，95%图级区间下界>0；指定非OCR公开题下降≤1 pp。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "EFFECT_PENDING",
+        "evidence": [
+          "coordination/tasks/training-minicpm-public-textvqa-640-dcu64-v1.json",
+          "results/bw1000/2026-12-02/training-minicpm-textvqa-4194-64-dcu-640-steps-terminal.json",
+          "results/bw1000/2026-12-02/training-vlm22-current-public-assets-and-textocr-join.json"
+        ],
+        "entry": "tools/gen_long_training/minicpm.py",
+        "command": [
+          "sacct",
+          "-n",
+          "-P",
+          "-j",
+          "1194900.4194",
+          "-o",
+          "JobIDRaw,State,ExitCode,ElapsedRaw"
+        ],
+        "detail": ".4194 正式训练完成，.4195 为 128 卡同产品运行，.4196 为盲推理运行。",
+        "ready_for_new_submission": false,
+        "slurm_step": "1194900.4194",
+        "command_purpose": "核原编号；已发训练或工程步骤，仅观察"
+      },
+      "data_request": null
+    },
+    {
+      "id": "VLM19",
+      "model": "MiniCPM-V-4.6",
+      "title": "图片日期、价格和数字读取",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "数字读录 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "问题模式预选纯数字读录，冻结清洗等效标签；沿用 MiniCPM 原生训练及相同有效批次，对比 `.4194` 通用 OCR 便于区分能力。",
+      "data": {
+        "available": "TextVQA 精确 7,486/516/593，分别6,500/461/505图；独立数字产品64卡160步 `.4197` 真实运行。",
+        "gap": "独立盲评待作业完成，未对正在写出的模型宣称效果。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 160,
+        "continuation_updates": null,
+        "effective_batch": 128,
+        "initial_sample_exposures": 20480,
+        "max_sample_exposures": 20480,
+        "wall_minutes_for_initial_attempt": 240,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "同拓扑继续前验证最近checkpoint参数、优化器/调度器、64 rank RNG、游标和恢复首步；旧句柄不作为新排队。"
+      },
+      "quality_gate": {
+        "decision": "593题官方 TextVQA盲评对裸基座 +≥3 pp；数值/格式失败计0，另报泛化到未见显示器和普通 OCR非数字桶下降≤1 pp。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "RUNNING",
+        "evidence": [
+          "coordination/tasks/training-minicpm-textvqa-numeric-160-dcu64-v1.json",
+          "results/bw1000/2026-12-02/training-vlm22-current-public-assets-and-textocr-join.json"
+        ],
+        "entry": "tools/gen_long_training/minicpm.py",
+        "command": [
+          "sacct",
+          "-n",
+          "-P",
+          "-j",
+          "1194900.4197",
+          "-o",
+          "JobIDRaw,State,ExitCode,ElapsedRaw"
+        ],
+        "detail": "和 .4194 对照，方法和盲题预先冻结，当前在跑。",
+        "ready_for_new_submission": false,
+        "slurm_step": "1194900.4197",
+        "command_purpose": "核原编号；已发训练或工程步骤，仅观察"
+      },
+      "data_request": null
+    },
+    {
+      "id": "VLM20",
+      "model": "MiniCPM-V-4.6",
+      "title": "食品包装净含量与单位",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "包装净含量+单位 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "从真实正面包装标签做 LoRA SFT，在数字和物理单位联合严格正确时得分；普通 OCR 最小回放减少通用能力回退。",
+      "data": {
+        "available": "先前配方有28个试点位置，不能证明商品/品牌规模；`seed_data.py packaging` 有真实人工复核入口。",
+        "gap": "缺完整 OFF 商品/图片关联和有字面确认的 quantity；净含量与包装总值区别需人工复核。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 320,
+        "continuation_updates": 192,
+        "effective_batch": 128,
+        "initial_sample_exposures": 40960,
+        "max_sample_exposures": 65536,
+        "wall_minutes_for_initial_attempt": 480,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首阶段完成新进程恢复对照，开发主指标相对上阶段改善且普通能力合格才续训；无需等待盲评后再做超参挑选。"
+      },
+      "quality_gate": {
+        "decision": "按品牌和 SKU 双重隔离；数字+单位严格正确率对等预算场景数字 LoRA +≥5 pp，量纲错误率对裸底座下降≥10%相对，普通OCR下降≤1 pp。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/datasets/vlm-sources.json",
+          "tools/vlm_long_training/seed_data.py",
+          "coordination/tasks/training-minicpm-textvqa-numeric-160-dcu64-v1.json"
+        ],
+        "entry": null,
+        "command": [],
+        "detail": "不使用当前 .4197 泛数字配方替代品牌隔离目标。",
+        "ready_for_new_submission": false
+      },
+      "data_request": {
+        "target": "https://registry.opendata.aws/openfoodfacts-images/",
+        "cases": "提交条码、品牌、重量/容量原文、量纲、图上确证框、图片单独许可 SHA；至少3,000/500/500不同 SKU；不从 catalog 自动推成可见。"
+      }
+    },
+    {
+      "id": "VLM21",
+      "model": "MiniCPM-V-4.6",
+      "title": "表格交叉单元格和读序定位",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "表格定位与抄录 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "学行列索引、单元格文本和邻接；采用边界感知 CE，切分保证完整原图；对照无边界辅助头的同预算SFT。",
+      "data": {
+        "available": "现有 TextVQA 真图片可以提供单字先验，但未提供表格行列结构。尚无完整表格任务资产。",
+        "gap": "需确认 PubTables-1M 在本项目训练/再分发范围，保留原文档标识并筛相同 PDF ；基础模板无法代替逻辑行列验证。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 512,
+        "continuation_updates": 256,
+        "effective_batch": 128,
+        "initial_sample_exposures": 65536,
+        "max_sample_exposures": 98304,
+        "wall_minutes_for_initial_attempt": 600,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首阶段完成新进程恢复对照，开发主指标相对上阶段改善且普通能力合格才续训；无需等待盲评后再做超参挑选。"
+      },
+      "quality_gate": {
+        "decision": "按论文/文档来源切分；交叉格严格值准确率 +≥5 pp、结构 GriTS 增≥3 pp（相对普通SFT的绝对百分点），普通 OCR下降≤1 pp。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/datasets/vlm-sources.json",
+          "coordination/tasks/training-minicpm-textvqa-numeric-160-dcu64-v1.json"
+        ],
+        "entry": null,
+        "command": [],
+        "detail": "相邻格和逻辑网格注释没有就绪。",
+        "ready_for_new_submission": false
+      },
+      "data_request": {
+        "target": "https://github.com/microsoft/table-transformer",
+        "cases": "固定发布版本，提供 image_id、doc_group、cell bbox、row/col span、真实字符串和多行/合并行分桶；目标≥12,000/1,200/1,200表格。"
+      }
+    },
+    {
+      "id": "VLM22",
+      "model": "MiniCPM-V-4.6",
+      "title": "指示牌左右和去向辨认",
+      "artifact": {
+        "type": "BF16 LoRA",
+        "product": "方向判断 LoRA",
+        "delivery": "底座/数据/代码 SHA、可独立加载的 adapter、推理解码配方、盲评原始记录；训练断点另保留完整优化器状态"
+      },
+      "method": "使用原图和真实镜像几何生成配对提示，镜像样本只在箭头对称语义可判时转标签；同图一致性 KL 对照纯SFT。",
+      "data": {
+        "available": "数字 TextVQA是真实场景8k级输入，当前没有箭头坐标、设施相对位置和同行进方向标签。",
+        "gap": "需真实交通/建筑导视照片及逐箭头标签；合成镜像排除不可交换的镜像文字，额外验证输入几何；不复用数字任务结果。",
+        "storage": "SCNet 共享盘；manifest 按源图/组与 SHA 固定，盲集不得用于调参"
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 288,
+        "continuation_updates": 192,
+        "effective_batch": 128,
+        "initial_sample_exposures": 36864,
+        "max_sample_exposures": 61440,
+        "wall_minutes_for_initial_attempt": 480,
+        "microbatch_per_rank": 1,
+        "accumulation": 2,
+        "scale_comparison": "只有64卡正式阶段满足同口径吞吐和样本/步；下一次128卡累积1、固定全局批128，以同配方和相同曝光量另测，不改变领域模型计数。",
+        "continue_gate": "首阶段完成新进程恢复对照，开发主指标相对上阶段改善且普通能力合格才续训；无需等待盲评后再做超参挑选。"
+      },
+      "quality_gate": {
+        "decision": "按地点/设施和摄影者划分，左/右/直行均衡；对照普通SFT方向准确率和镜像两边同时正确均提升≥4 pp，非方向 TextVQA下降≤1 pp。",
+        "baseline": "同一冻结原底座、相同图分割、解码与评分；有方法改动时补相同数据、曝光与可训练边界的 CE/SFT；测试失败进入分母。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/datasets/vlm-sources.json",
+          "coordination/tasks/training-minicpm-textvqa-numeric-160-dcu64-v1.json",
+          "results/bw1000/2026-12-02/training-vlm22-current-public-assets-and-textocr-join.json"
+        ],
+        "entry": null,
+        "command": [],
+        "detail": "现有图没有方向 GT；需要新的独立归纳目标。",
+        "ready_for_new_submission": false
+      },
+      "data_request": {
+        "target": "https://textvqa.org/download/",
+        "cases": "从现有许可图审候选；补有许可的公共导视，输出 photo_sha、箭头 bbox、方向/文本、人行/车行、设施地点组及镜像适用标记。真实≥6,000/600/600。"
+      }
+    }
+  ]
+}

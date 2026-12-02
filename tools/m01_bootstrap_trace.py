@@ -54,6 +54,31 @@ def media_binding(project, data):
     return counts, [f"{canonical}:{target}:ro" for target in sorted(observed)]
 
 
+def training_input(args, module):
+    ready = module.check_data(args.data)
+    manifest_sha = module.file_hash(args.data / "data/data.json")
+    if args.dataset_contract is None:
+        require(ready["rows"] == {"train": 32308, "dev": 4649}, "Expected the full frozen Qwen TextVQA input")
+        display = {"title": "Qwen3-VL 全量文字问答试训", "method": "TextVQA LoRA SFT 和按节点启动跟踪",
+                   "name": "TextVQA", "version": "0.5.1"}
+    else:
+        require(args.dataset_contract.is_relative_to(args.project), "Dataset contract must be below the shared project")
+        contract = json.loads(args.dataset_contract.read_bytes())
+        require(set(contract) == {"data_manifest_sha256", "data_manifest_contract", "display"},
+                "Unexpected dataset contract fields")
+        display = contract["display"]
+        require(set(display) == {"title", "method", "name", "version"} and
+                all(isinstance(value, str) and value.strip() for value in display.values()),
+                "A dataset contract needs nonempty workbench labels")
+        require(contract["data_manifest_sha256"] == manifest_sha and
+                isinstance(contract["data_manifest_contract"], str) and
+                ready.get("contract") == contract["data_manifest_contract"],
+                "Prepared data bytes or schema differ from the dataset contract")
+    counts, binds = media_binding(args.project, args.data)
+    require(counts == ready["rows"], "Actual input row count differs from data receipt")
+    return ready, manifest_sha, binds, display
+
+
 def check_visible_media(data):
     rank = int(os.environ.get("SLURM_NODEID", "0"))
     step = os.environ.get("SLURM_JOB_ID", "") + "." + os.environ.get("SLURM_STEP_ID", "")
@@ -144,19 +169,23 @@ def submit(args):
     maximum = 16 if len(args.nodes) == 1 else 960
     require(re.fullmatch(r"[0-9]+", args.parent) and re.fullmatch(r"[A-Za-z0-9-]{1,50}", args.run.name)
             and 0 < args.steps <= maximum and 1 <= args.minutes <= 720 and 1024 <= args.port <= 65535, "Invalid run budget")
-    ready = module.check_data(args.data)
-    require(ready["rows"] == {"train": 32308, "dev": 4649}, "Expected the full frozen Qwen TextVQA input")
-    counts, binds = media_binding(args.project, args.data)
-    require(counts == ready["rows"], "Actual input row count differs from data receipt")
+    ready, manifest_sha, binds, display = training_input(args, module)
     module.check_allocation(args.parent, args.nodes)
     for line in module.scheduler("scontrol", "show", "step", "-o", args.parent):
         row = fields(line)
         if row.get("State") in {"RUNNING", "COMPLETING", "PENDING"} and "gres/dcu=" in row.get("TRES", ""):
             active = set(module.scheduler("scontrol", "show", "hostnames", row["NodeList"]))
             require(not active.intersection(args.nodes), "An active GPU owner occupies the diagnostic roster")
+    if args.preflight_only:
+        require(not args.run.exists(), "Run namespace is in use")
+        for path in (*module.runtime_paths(args.project), Path(module.APPTAINER), args.source / "m01_training_log.py"):
+            require(path.exists(), f"Required installed Qwen runtime path missing: {path.name}")
+        print(json.dumps({"data_manifest_sha256": manifest_sha, "rows": ready["rows"], "parent": args.parent,
+                          "nodes": args.nodes, "media_mounts": binds}, ensure_ascii=False))
+        return
     module.shared(args.run.parent)
     args.run.mkdir(mode=0o700)
-    write_snapshot(args.run / "data-mounts.json", {"rows": counts, "media_mounts": binds})
+    write_snapshot(args.run / "data-mounts.json", {"rows": ready["rows"], "media_mounts": binds})
     logs = args.run / "node-logs"
     logs.mkdir()
     label = "m01-trace-" + args.run.name
@@ -168,10 +197,10 @@ def submit(args):
                sys.executable, "-u", "-B", str(source), "worker", str(args.project), str(args.data), str(args.run),
                str(args.source), str(len(args.nodes)), str(args.steps), str(args.port)]
     write_snapshot(args.run / "launch-intent.json", {"command": command, "label": label, "source": str(args.source),
-                   "data_manifest_sha256": module.file_hash(args.data / "data/data.json"), "scope": "fresh_optimizer"})
-    write_snapshot(args.run / "workbench.json", {"schema": 1, "title": "Qwen3-VL 全量文字问答试训",
-        "model": "Qwen3-VL-8B-Instruct", "method": "TextVQA LoRA SFT 和按节点启动跟踪", "target_steps": args.steps,
-        "dataset": {"name": "TextVQA", "version": "0.5.1", **ready["rows"],
+                   "data_manifest_sha256": manifest_sha, "scope": "fresh_optimizer"})
+    write_snapshot(args.run / "workbench.json", {"schema": 1, "title": display["title"],
+        "model": "Qwen3-VL-8B-Instruct", "method": display["method"], "target_steps": args.steps,
+        "dataset": {"name": display["name"], "version": display["version"], **ready["rows"],
                     "manifest": str(args.data / "data/data.json")},
         "metrics": {"path": "loss.jsonl", "format": "jsonl"}, "script": source.relative_to(args.project).as_posix(),
         "repo_script": "tools/m01_bootstrap_trace.py"})
@@ -197,6 +226,8 @@ def main():
     parser.add_argument("--steps", type=int, default=8)
     parser.add_argument("--minutes", type=int, default=30)
     parser.add_argument("--port", type=int, required=True)
+    parser.add_argument("--dataset-contract", type=lambda value: Path(value).resolve())
+    parser.add_argument("--preflight-only", action="store_true")
     submit(parser.parse_args())
 
 

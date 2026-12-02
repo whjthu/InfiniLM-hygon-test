@@ -1,0 +1,332 @@
+{
+  "schema": 1,
+  "observed_at": "2026-12-02T09:34:15.474727+00:00",
+  "request": "cd6e3f63e97b4b3ba0fe441251f901f4",
+  "receipt_sha256": "92e3735614419c5a6f581e62a29157c153bebb3fee1ab5da741434c6a34e4eba",
+  "base_model_manifest_sha256": "ddcb8756dc66474f348bd81bb1730874ba78af8b46567e6a99596cedf5594ae6",
+  "jobs": [
+    {
+      "id": "NEW01",
+      "model": "MiniCPM-V-4.6",
+      "title": "商品品牌读录",
+      "artifact": "Reloadable BF16 MiniCPM LoRA with training, holdout and runtime manifest",
+      "method": "LoRA SFT (rank16, alpha32), freeze vision and aligner",
+      "data": {
+        "rows": {
+          "dev": 276,
+          "test": 304,
+          "train": 3978
+        },
+        "groups": {
+          "dev": 255,
+          "test": 285,
+          "train": 3746
+        },
+        "version": "e6fda40e81cfa2b30934e6952924f7650cc953e1341974a9402bcb7b1bdfee75",
+        "source": "results/minicpm-public-textvqa-640-dcu64-v2",
+        "split": "Image-disjoint official TextVQA candidate, selected by frozen question text. Gold remains out of inputs."
+      },
+      "budget": {
+        "nodes": 8,
+        "cards": 64,
+        "initial_updates": 192,
+        "effective_batch": 128,
+        "initial_sample_exposures": 24576,
+        "initial_minutes": 360,
+        "continue_gate": "Review each saved checkpoint on fixed dev. Complete the initial budget unless nonfinite or broken data. Extend only when independent dev improvement continues; use fixed untouched blind set for delivery."
+      },
+      "quality_gate": "Same answerless, image-isolated TextVQA holdout for naked base and LoRA. Real reload, at least +3 pp official VQA accuracy, with failures and capped answers retained. Use dev only to select continuation; maintain a general OCR holdout.",
+      "status": {
+        "state": "READY",
+        "ready_receipt": {
+          "cards": 64,
+          "command": [
+            "/usr/local/python3.12/bin/python3",
+            "-B",
+            "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/minicpm-textvqa-domain-batch-5a247f66a58e2aea/tools/run_training_flow.py",
+            "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/minicpm-textvqa-brand-192-dcu64-v1",
+            "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/minicpm-textvqa-brand-192-dcu64-v1/plan.json"
+          ],
+          "dataset_sha256": "e6fda40e81cfa2b30934e6952924f7650cc953e1341974a9402bcb7b1bdfee75",
+          "groups": {
+            "dev": 255,
+            "test": 285,
+            "train": 3746
+          },
+          "id": "NEW01",
+          "nodes": [
+            "f13r2n01",
+            "f13r2n02",
+            "f13r2n03",
+            "f13r2n04",
+            "f13r2n05",
+            "f13r2n06",
+            "f13r2n07",
+            "f13r2n08"
+          ],
+          "parent": "1103606",
+          "plan_sha256": "53c9a0ab3679bc4967bd8f0b956a50d812f7744fea312cfaa88f4cf666f38eba",
+          "preflight_sha256": "4c3a81526f8c961e7d290440cd9cefa6a8dc755b2283157852fbe91104e40b9b",
+          "rows": {
+            "dev": 276,
+            "test": 304,
+            "train": 3978
+          },
+          "steps": 192,
+          "observed_at": "2026-12-02T09:34:15.474727+00:00"
+        },
+        "command": [
+          "/usr/local/python3.12/bin/python3",
+          "-B",
+          "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/minicpm-textvqa-domain-batch-5a247f66a58e2aea/tools/run_training_flow.py",
+          "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/minicpm-textvqa-brand-192-dcu64-v1",
+          "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/minicpm-textvqa-brand-192-dcu64-v1/plan.json"
+        ],
+        "slurm_step": null,
+        "entry": "tools/gen_long_training/prepare_textvqa_domains.py",
+        "evidence": [
+          "coordination/tasks/training-minicpm-four-textvqa-domains-longrun-v1.json"
+        ],
+        "prepare_request": "cd6e3f63e97b4b3ba0fe441251f901f4"
+      },
+      "data_request": null
+    },
+    {
+      "id": "NEW02",
+      "model": "MiniCPM-V-4.6",
+      "title": "书刊与唱片封面读录",
+      "artifact": "Reloadable BF16 MiniCPM LoRA with training, holdout and runtime manifest",
+      "method": "LoRA SFT (rank16, alpha32), freeze vision and aligner",
+      "data": {
+        "rows": {
+          "dev": 93,
+          "test": 105,
+          "train": 1278
+        },
+        "groups": {
+          "dev": 80,
+          "test": 89,
+          "train": 1147
+        },
+        "version": "84c46d29e903f94bf2fff3fc5de287d8effd48a7c0c4a5d8ab2870ca2777216a",
+        "source": "results/minicpm-public-textvqa-640-dcu64-v2",
+        "split": "Image-disjoint official TextVQA candidate, selected by frozen question text. Gold remains out of inputs."
+      },
+      "budget": {
+        "nodes": 1,
+        "cards": 8,
+        "initial_updates": 120,
+        "effective_batch": 32,
+        "initial_sample_exposures": 3840,
+        "initial_minutes": 360,
+        "continue_gate": "Review each saved checkpoint on fixed dev. Complete the initial budget unless nonfinite or broken data. Extend only when independent dev improvement continues; use fixed untouched blind set for delivery."
+      },
+      "quality_gate": "Same answerless, image-isolated TextVQA holdout for naked base and LoRA. Real reload, at least +3 pp official VQA accuracy, with failures and capped answers retained. Use dev only to select continuation; maintain a general OCR holdout.",
+      "status": {
+        "state": "READY",
+        "ready_receipt": {
+          "cards": 8,
+          "command": [
+            "/usr/local/python3.12/bin/python3",
+            "-B",
+            "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/minicpm-textvqa-domain-batch-5a247f66a58e2aea/tools/run_training_flow.py",
+            "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/minicpm-textvqa-publication-120-dcu8-v1",
+            "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/minicpm-textvqa-publication-120-dcu8-v1/plan.json"
+          ],
+          "dataset_sha256": "84c46d29e903f94bf2fff3fc5de287d8effd48a7c0c4a5d8ab2870ca2777216a",
+          "groups": {
+            "dev": 80,
+            "test": 89,
+            "train": 1147
+          },
+          "id": "NEW02",
+          "nodes": [
+            "f13r1n15"
+          ],
+          "parent": "1103606",
+          "plan_sha256": "04be7274f1415ceeb15fde685cd1583313deae323a46202db70299dac550ef1c",
+          "preflight_sha256": "5cb9b3a66452a091ea506e458dca8b0c72bab090df6c6344c9cf1bc5a23f8626",
+          "rows": {
+            "dev": 93,
+            "test": 105,
+            "train": 1278
+          },
+          "steps": 120,
+          "observed_at": "2026-12-02T09:34:15.474727+00:00"
+        },
+        "command": [
+          "/usr/local/python3.12/bin/python3",
+          "-B",
+          "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/minicpm-textvqa-domain-batch-5a247f66a58e2aea/tools/run_training_flow.py",
+          "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/minicpm-textvqa-publication-120-dcu8-v1",
+          "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/minicpm-textvqa-publication-120-dcu8-v1/plan.json"
+        ],
+        "slurm_step": null,
+        "entry": "tools/gen_long_training/prepare_textvqa_domains.py",
+        "evidence": [
+          "coordination/tasks/training-minicpm-four-textvqa-domains-longrun-v1.json"
+        ],
+        "prepare_request": "cd6e3f63e97b4b3ba0fe441251f901f4"
+      },
+      "data_request": null
+    },
+    {
+      "id": "NEW03",
+      "model": "MiniCPM-V-4.6",
+      "title": "图中文字精确转录",
+      "artifact": "Reloadable BF16 MiniCPM LoRA with training, holdout and runtime manifest",
+      "method": "LoRA SFT (rank16, alpha32), freeze vision and aligner",
+      "data": {
+        "rows": {
+          "dev": 117,
+          "test": 125,
+          "train": 1681
+        },
+        "groups": {
+          "dev": 112,
+          "test": 122,
+          "train": 1616
+        },
+        "version": "95ffdb6c31fd1e11e22621f0eee7cfc236ab03e16f4df1a58cf114857c08ec4d",
+        "source": "results/minicpm-public-textvqa-640-dcu64-v2",
+        "split": "Image-disjoint official TextVQA candidate, selected by frozen question text. Gold remains out of inputs."
+      },
+      "budget": {
+        "nodes": 1,
+        "cards": 8,
+        "initial_updates": 160,
+        "effective_batch": 32,
+        "initial_sample_exposures": 5120,
+        "initial_minutes": 360,
+        "continue_gate": "Review each saved checkpoint on fixed dev. Complete the initial budget unless nonfinite or broken data. Extend only when independent dev improvement continues; use fixed untouched blind set for delivery."
+      },
+      "quality_gate": "Same answerless, image-isolated TextVQA holdout for naked base and LoRA. Real reload, at least +3 pp official VQA accuracy, with failures and capped answers retained. Use dev only to select continuation; maintain a general OCR holdout.",
+      "status": {
+        "state": "READY",
+        "ready_receipt": {
+          "cards": 8,
+          "command": [
+            "/usr/local/python3.12/bin/python3",
+            "-B",
+            "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/minicpm-textvqa-domain-batch-5a247f66a58e2aea/tools/run_training_flow.py",
+            "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/minicpm-textvqa-lettering-160-dcu8-v1",
+            "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/minicpm-textvqa-lettering-160-dcu8-v1/plan.json"
+          ],
+          "dataset_sha256": "95ffdb6c31fd1e11e22621f0eee7cfc236ab03e16f4df1a58cf114857c08ec4d",
+          "groups": {
+            "dev": 112,
+            "test": 122,
+            "train": 1616
+          },
+          "id": "NEW03",
+          "nodes": [
+            "f13r1n17"
+          ],
+          "parent": "1103606",
+          "plan_sha256": "8c7d9113478150565d620766c9b1e6452f75eb3998aba8b7f7831309c45d318c",
+          "preflight_sha256": "56fd3e52909c76aa1288de93f67e82912ecf765ae2cfcf63c4f7642411f271ae",
+          "rows": {
+            "dev": 117,
+            "test": 125,
+            "train": 1681
+          },
+          "steps": 160,
+          "observed_at": "2026-12-02T09:34:15.474727+00:00"
+        },
+        "command": [
+          "/usr/local/python3.12/bin/python3",
+          "-B",
+          "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/minicpm-textvqa-domain-batch-5a247f66a58e2aea/tools/run_training_flow.py",
+          "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/minicpm-textvqa-lettering-160-dcu8-v1",
+          "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/minicpm-textvqa-lettering-160-dcu8-v1/plan.json"
+        ],
+        "slurm_step": null,
+        "entry": "tools/gen_long_training/prepare_textvqa_domains.py",
+        "evidence": [
+          "coordination/tasks/training-minicpm-four-textvqa-domains-longrun-v1.json"
+        ],
+        "prepare_request": "cd6e3f63e97b4b3ba0fe441251f901f4"
+      },
+      "data_request": null
+    },
+    {
+      "id": "NEW04",
+      "model": "MiniCPM-V-4.6",
+      "title": "按方向读取文字",
+      "artifact": "Reloadable BF16 MiniCPM LoRA with training, holdout and runtime manifest",
+      "method": "LoRA SFT (rank16, alpha32), freeze vision and aligner",
+      "data": {
+        "rows": {
+          "dev": 73,
+          "test": 82,
+          "train": 986
+        },
+        "groups": {
+          "dev": 68,
+          "test": 78,
+          "train": 954
+        },
+        "version": "270a91a643e10cdbdcb5623623db57e1060a4b3db571589b9d9ab1292293c232",
+        "source": "results/minicpm-public-textvqa-640-dcu64-v2",
+        "split": "Image-disjoint official TextVQA candidate, selected by frozen question text. Gold remains out of inputs."
+      },
+      "budget": {
+        "nodes": 1,
+        "cards": 8,
+        "initial_updates": 96,
+        "effective_batch": 32,
+        "initial_sample_exposures": 3072,
+        "initial_minutes": 360,
+        "continue_gate": "Review each saved checkpoint on fixed dev. Complete the initial budget unless nonfinite or broken data. Extend only when independent dev improvement continues; use fixed untouched blind set for delivery."
+      },
+      "quality_gate": "Same answerless, image-isolated TextVQA holdout for naked base and LoRA. Real reload, at least +3 pp official VQA accuracy, with failures and capped answers retained. Use dev only to select continuation; maintain a general OCR holdout.",
+      "status": {
+        "state": "READY",
+        "ready_receipt": {
+          "cards": 8,
+          "command": [
+            "/usr/local/python3.12/bin/python3",
+            "-B",
+            "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/minicpm-textvqa-domain-batch-5a247f66a58e2aea/tools/run_training_flow.py",
+            "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/minicpm-textvqa-orientation-96-dcu8-v1",
+            "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/minicpm-textvqa-orientation-96-dcu8-v1/plan.json"
+          ],
+          "dataset_sha256": "270a91a643e10cdbdcb5623623db57e1060a4b3db571589b9d9ab1292293c232",
+          "groups": {
+            "dev": 68,
+            "test": 78,
+            "train": 954
+          },
+          "id": "NEW04",
+          "nodes": [
+            "f13r1n18"
+          ],
+          "parent": "1103606",
+          "plan_sha256": "8473e4280e1e0087d360410dbf7640ce03049340ffe19d3bc19ebb5b21a8d7e4",
+          "preflight_sha256": "246426282c30f9db452ab5abc296534b654493deff966ea4fd9839ee24f6baf9",
+          "rows": {
+            "dev": 73,
+            "test": 82,
+            "train": 986
+          },
+          "steps": 96,
+          "observed_at": "2026-12-02T09:34:15.474727+00:00"
+        },
+        "command": [
+          "/usr/local/python3.12/bin/python3",
+          "-B",
+          "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/minicpm-textvqa-domain-batch-5a247f66a58e2aea/tools/run_training_flow.py",
+          "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/minicpm-textvqa-orientation-96-dcu8-v1",
+          "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/minicpm-textvqa-orientation-96-dcu8-v1/plan.json"
+        ],
+        "slurm_step": null,
+        "entry": "tools/gen_long_training/prepare_textvqa_domains.py",
+        "evidence": [
+          "coordination/tasks/training-minicpm-four-textvqa-domains-longrun-v1.json"
+        ],
+        "prepare_request": "cd6e3f63e97b4b3ba0fe441251f901f4"
+      },
+      "data_request": null
+    }
+  ]
+}
