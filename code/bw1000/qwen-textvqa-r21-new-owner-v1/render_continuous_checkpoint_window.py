@@ -123,6 +123,11 @@ def render(raw):
     ])
     update("owner.py", [
         ("from device import scope_module", "from contract import CHECKPOINT_STEPS, CONTINUOUS_UPDATES\nfrom device import scope_module"),
+        ('gate="import sys;sys.path.insert(0,sys.argv[1]);import prepare;assert len(prepare.stage_proof())==41"',
+         'gate=("import sys;from pathlib import Path;trainer=Path(sys.argv[1]);"\n'
+         '          "sys.path[:0]=[str(trainer),str(trainer.parent)];"\n'
+         '          "import contract,prepare;assert Path(contract.__file__).parent==trainer.parent;"\n'
+         '          "assert len(prepare.stage_proof())==41")'),
         ('            read=runpy.run_path(str(sources/"native_entry.py"),run_name="_verified_independent_native_read")["capture"]\n'
          '            observed=read(run/"capture")',
          '            native=runpy.run_path(str(sources/"native_entry.py"),run_name="_verified_independent_native_read")\n'
