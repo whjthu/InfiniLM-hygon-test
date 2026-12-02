@@ -77,6 +77,11 @@ def training_adapters(project, c):
         adapters[arm] = dict(path=checkpoint.relative_to(project).as_posix(),
                             members={n: sha(checkpoint / n) for n in gqa_predict.CHECKPOINT_FILES},
                             result_sha256=sha(final), slurm=cfg["step"], native=native[0])
+        if "final_training_results" in c and (
+            adapters[arm]["result_sha256"] != c["final_training_results"][arm]
+            or adapters[arm]["members"] != c["final_adapter_files"][arm]
+        ):
+            raise ValueError("Recovered evaluation differs from the already verified final weights")
     return adapters
 
 
@@ -133,7 +138,8 @@ def run(project, claim, runtime_path, home):
         write_snapshot(home / "admission.json", dict(adapters=adapters, plan_sha256=c["plan_sha256"]))
         node = choose_node(c)
         argv = [sys.executable, "-B", str(Path(vizwiz.__file__).resolve()), "--project", str(project),
-                "predict", "--runtime", str(runtime_path), "--adapters", str(adapter_path), "--prompts", c["prompts"],
+                "predict", "--runtime", runtime_path.relative_to(project).as_posix(),
+                "--adapters", adapter_path.relative_to(project).as_posix(), "--prompts", c["prompts"],
                 "--prompts-sha256", c["prompts_sha256"], "--run", c["output"], "--parent", c["parent"],
                 "--nodes", node, "--minutes", str(c["minutes"]), "--execute"]
         with (home / "predict.log").open("xb") as log:
