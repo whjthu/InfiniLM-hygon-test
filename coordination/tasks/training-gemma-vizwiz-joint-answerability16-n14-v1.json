@@ -1,0 +1,23 @@
+{
+  "schema": "bw1000.training.gemma-vizwiz-joint-answerability.v1",
+  "owner": "bw1000",
+  "model": "Gemma-3-4B-IT",
+  "capability": "Answer a question from a low-quality photograph when evidence is present, otherwise flag it as unanswerable. The model learns ordinary answering and explicit answerability prompts together.",
+  "source": {"prepare": "tools/vlm_long_training/vizwiz_sft.py", "launch": "tools/vlm_long_training/launch.py",
+             "mode": "--joint-answerability", "training_from_original_base": true},
+  "data": {"source": "already staged VizWiz official ZIP prefixes", "prepare_request": "482819f772c949718502b02ff2ca7955",
+           "sha256": "84d17bc5f6477f291db8f8d9015b940a91b8c29bb604192ad7cf40bdb1b98496",
+           "train_images": 179, "train_answerable_images": 126, "train_unanswerable_images": 53, "train_rows": 358,
+           "dev_images": 53, "dev_answerable_images": 37, "dev_unanswerable_images": 16, "dev_rows": 106,
+           "raw_source_train_prefix_bytes": 155189248, "raw_source_val_prefix_bytes": 84934656,
+           "excluded_previous_training_and_dev_images": "8-card pilot checkpoint-8 and original 12-picture CP5 course",
+           "new_download": false},
+  "output": "results/training-gemma-vizwiz-answerability16-20261202-v1",
+  "allocation": {"parent": "1103606", "node": "f13r1n14", "dcu": 8, "memory_mib": 224000,
+                 "wall_minutes": 35, "port": 49373, "explicit_cpus_per_task": false, "keep_workbench_heartbeat": true},
+  "recipe": {"steps": 16, "global_batch": 32, "gradient_accumulation": 4, "bf16": true, "sdpa": true, "sequence": 512,
+             "vision_frozen": true, "learning_rate": "1e-4", "lora_rank": 16, "lora_alpha": 32, "output": "stable LoRA adapter"},
+  "verification": {"pilot": "16 finite updates and LoRA bytes changed, checkpoint and 8 rank RNGs read back, separate dev metrics",
+                   "full_effect": "On independent frozen VizWiz holdout compare base and joint LoRA, with old answer-only CP8 as additional reference where applicable. Use an answerability confidence score, unanswerable AP +3 percentage points and official VQA accuracy decrease at most 1 percentage point. Report false refusals and answerability stratified results."},
+  "qualification": "targeted engineering candidate, not the formal full dataset long run"
+}

@@ -105,7 +105,7 @@ def target(row):
     return question, min(votes, key=lambda answer: (-votes[answer], answer))
 
 
-def jsonl_and_media(output, annotations, sources, *, minimum, cap, excluded=()):
+def jsonl_and_media(output, annotations, sources, *, minimum, cap, excluded=(), joint_answerability=False):
     from PIL import Image
 
     seen = set(excluded)
@@ -114,6 +114,7 @@ def jsonl_and_media(output, annotations, sources, *, minimum, cap, excluded=()):
         image_dir = output / split
         image_dir.mkdir()
         written = 0
+        total_rows = 0
         count = Counter()
         with (output / f"{split}.jsonl").open("x", encoding="utf-8", newline="\n") as sink:
             for name, payload in sources[split]:
@@ -136,20 +137,26 @@ def jsonl_and_media(output, annotations, sources, *, minimum, cap, excluded=()):
                 count["answerable" if row["answerable"] else "unanswerable"] += 1
                 media[str(path)] = {"sha256": fingerprint, "asset_id": name, "split": split,
                                     "license": "CC BY 4.0", "source": AUTH_SOURCE}
-                sink.write(json.dumps({"images": [str(path)], "messages": [
-                    {"role": "user", "content": "<image>\n" + question}, {"role": "assistant", "content": answer_text},
-                ]}, ensure_ascii=False) + "\n")
+                examples = [(question, answer_text)]
+                if joint_answerability:
+                    examples.append(("Given this image, is the following question answerable? Reply only answerable or unanswerable.\n"
+                                     + question, "answerable" if row["answerable"] else "unanswerable"))
+                for prompt, response in examples:
+                    sink.write(json.dumps({"images": [str(path)], "messages": [
+                        {"role": "user", "content": "<image>\n" + prompt}, {"role": "assistant", "content": response},
+                    ]}, ensure_ascii=False) + "\n")
+                    total_rows += 1
                 written += 1
                 if written == cap[split]:
                     break
         require(written >= minimum[split] and count["unanswerable"] and count["answerable"],
                 f"VizWiz {split} lacks sufficient balanced independent rows: {written}, {dict(count)}")
-        rows[split], counts[split] = written, dict(count)
+        rows[split], counts[split] = total_rows, dict(count)
     write_snapshot(output / "media.json", media)
     return rows, counts
 
 
-def materialize(output, assets, limits, minimum, cap, excluded):
+def materialize(output, assets, limits, minimum, cap, excluded, joint_answerability=False):
     path = assets / "vizwiz-vqa-annotations/Annotations.zip"
     blob = path.read_bytes()
     require(sha256(blob).hexdigest() == ANNOTATION_ZIP_SHA256, "VizWiz annotation ZIP differs from publisher revision")
@@ -163,15 +170,18 @@ def materialize(output, assets, limits, minimum, cap, excluded):
         sources[name] = source_images(directory, split, limits[name])
         annotations[name] = {record["image"]: record for record in train} if split == "train" else val
     old_images = set()
-    if excluded:
-        shared(excluded)
-        old_images = {name for line in excluded.read_bytes().splitlines() for name in json.loads(line)["images"]}
+    for prior in excluded:
+        shared(prior)
+        old_images.update(name for line in prior.read_bytes().splitlines() for name in json.loads(line)["images"])
     output.mkdir(mode=0o700)
     rows, classes = jsonl_and_media(output, annotations, sources, minimum=minimum, cap=cap,
-                                   excluded={file_hash(Path(path)) for path in old_images})
+                                   excluded={file_hash(Path(path)) for path in old_images},
+                                   joint_answerability=joint_answerability)
     write_snapshot(output / "data.json", {
         "schema": 1, "source": "VizWiz VQA", "version": "official-train-val-prefix-pilot-v1" if limits["train"] is not None
-        else "official-train-val-v1", "model_key": "gemma", "rows": rows, "images": rows, "classes": classes,
+        else "official-train-val-v1", "model_key": "gemma", "rows": rows,
+        "images": {split: count["answerable"] + count["unanswerable"] for split, count in classes.items()}, "classes": classes,
+        "task": "answer_and_explicit_answerability" if joint_answerability else "answer_only",
         "annotation_rejects": annotation_rejects, "source_sha256": {str(path): ANNOTATION_ZIP_SHA256},
         "prefix_limits": limits, "excluded_prior_image_paths": len(old_images), "formal_blind_evaluation": False,
         "jsonl_sha256": {s: file_hash(output / f"{s}.jsonl") for s in rows}, "media_sha256": file_hash(output / "media.json"),
@@ -182,7 +192,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--exclude-prior-swift", type=Path)
+    parser.add_argument("--exclude-prior-swift", type=Path, action="append", default=[])
+    parser.add_argument("--joint-answerability", action="store_true")
     for split, minimum, cap in (("train", 64, 128), ("dev", 24, 48)):
         parser.add_argument(f"--{split}-prefix-bytes", type=int)
         parser.add_argument(f"--{split}-min", type=int, default=minimum)
@@ -196,7 +207,7 @@ def main():
     output, assets = args.output.resolve(), args.assets.resolve(strict=True)
     shared(output.parent)
     shared(assets)
-    materialize(output, assets, limits, minimum, cap, args.exclude_prior_swift)
+    materialize(output, assets, limits, minimum, cap, args.exclude_prior_swift, args.joint_answerability)
 
 
 if __name__ == "__main__":
