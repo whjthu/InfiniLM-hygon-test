@@ -53,13 +53,35 @@ def holdout(run):
     return ready, rows
 
 
+def inference_engine(model_path, max_tokens):
+    import torch
+    from swift.infer_engine import RequestConfig, TransformersEngine
+    from swift.model import get_model_processor
+    from swift.template import get_template
+
+    loaded, processor = get_model_processor(str(model_path), model_type="minicpmv4_6", load_model=True,
+                                             download_model=False, device_map={"": 0}, torch_dtype=torch.bfloat16,
+                                             attn_impl="sdpa")
+    if loaded is None or hasattr(loaded, "peft_config") or processor.model_meta.template != "minicpmv4_6":
+        raise ValueError("Evaluation did not load a naked original MiniCPM base")
+    loaded.eval()
+    loaded.requires_grad_(False)
+    template = get_template(processor, template_type="minicpmv4_6", max_length=4096, max_pixels=262144,
+                            padding_side="right", padding_free=False, truncation_strategy="raise")
+    engine = TransformersEngine(loaded, template=template, max_batch_size=1)
+    generation = RequestConfig(max_tokens=max_tokens, temperature=0, num_beams=1, n=1, stream=False,
+                               return_details=True, stop=[])
+    actual = engine._prepare_generation_config(generation)
+    if actual.do_sample or actual.num_beams != 1 or actual.max_new_tokens != max_tokens:
+        raise ValueError("Unfrozen greedy generation policy")
+    return engine, generation
+
+
 def generate(run, training_result, model_path, output, policy, read_holdout=holdout):
     if not os.environ.get("SLURM_STEP_ID", "").isdecimal():
         raise ValueError("Generate only inside an owned live numbered step")
     import torch
-    from swift.infer_engine import AdapterRequest, InferRequest, RequestConfig, TransformersEngine
-    from swift.model import get_model_processor
-    from swift.template import get_template
+    from swift.infer_engine import AdapterRequest, InferRequest
 
     if torch.cuda.device_count() != 1:
         raise ValueError("Evaluation requires one explicitly assigned visible card")
@@ -82,22 +104,7 @@ def generate(run, training_result, model_path, output, policy, read_holdout=hold
         if active[path] != expected_sha:
             raise ValueError("Frozen holdout image changed")
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
-    loaded, processor = get_model_processor(str(model_path), model_type="minicpmv4_6", load_model=True,
-                                             download_model=False, device_map={"": 0}, torch_dtype=torch.bfloat16,
-                                             attn_impl="sdpa")
-    if loaded is None or hasattr(loaded, "peft_config") or processor.model_meta.template != "minicpmv4_6":
-        raise ValueError("Evaluation did not load a naked original MiniCPM base")
-    loaded.eval()
-    loaded.requires_grad_(False)
-    template = get_template(processor, template_type="minicpmv4_6", max_length=4096, max_pixels=262144,
-                            padding_side="right", padding_free=False, truncation_strategy="raise")
-    engine = TransformersEngine(loaded, template=template, max_batch_size=1)
-    max_tokens = 128 if policy == "short-answer-v1" else 32
-    generation = RequestConfig(max_tokens=max_tokens, temperature=0, num_beams=1, n=1, stream=False,
-                               return_details=True, stop=[])
-    actual = engine._prepare_generation_config(generation)
-    if actual.do_sample or actual.num_beams != 1 or actual.max_new_tokens != max_tokens:
-        raise ValueError("Unfrozen greedy generation policy")
+    engine, generation = inference_engine(model_path, 128 if policy == "short-answer-v1" else 32)
     files, counts = {}, {}
     for arm in ARMS:
         adapter = None if arm == "base" else AdapterRequest(name="minicpm_long_eval", path=str(checkpoint))
