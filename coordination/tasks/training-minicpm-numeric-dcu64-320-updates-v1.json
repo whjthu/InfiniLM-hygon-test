@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "model": "MiniCPM-V-4.6",
+  "purpose": "Test whether doubling to 320 updates improves numeric scene text OCR without changing the fixed train, dev, blind images or global batch.",
+  "parent": "1103606",
+  "nodes": [
+    "f13r1n14",
+    "f13r1n19",
+    "f13r1n20",
+    "f13r2n09",
+    "f13r2n10",
+    "f13r2n11",
+    "f13r3n13",
+    "f13r3n14"
+  ],
+  "cards": 64,
+  "minutes": 480,
+  "steps": 320,
+  "save_steps": 80,
+  "port": 46489,
+  "global_batch": 128,
+  "microbatch": 1,
+  "accumulation": 2,
+  "planned_exposures": 40960,
+  "optimizer": "fresh",
+  "explicit_cpus_per_task": false,
+  "output": "results/minicpm-textvqa-numeric-160-dcu64-v1/train-long320-v2",
+  "data_root": "results/minicpm-textvqa-numeric-160-dcu64-v1",
+  "recipe_base": "results/minicpm-textvqa-numeric-160-dcu64-v1/recipe.json",
+  "recipe_base_sha256": "9fa0a0666eaee58e85362e80d256133a42d7a524db10dd6458e7751b51056c30",
+  "comparison_to": "1194900.4197",
+  "dataset_receipt_sha256": "9734ee74c529068e0567e26d0231ffbb1fae84210b662d47ae745a231f147740",
+  "data": {
+    "rows": {
+      "dev": 516,
+      "test": 593,
+      "train": 7486
+    },
+    "groups": {
+      "dev": 461,
+      "test": 505,
+      "train": 6500
+    }
+  },
+  "source": "incoming/minicpm-textvqa-domain-batch-5a247f66a58e2aea/tools",
+  "source_sha256": {
+    "cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+    "collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+    "gen_long_training/dataset.py": "5f9c9847c54573639f5d39097b849e60ef67219f991ec8900762e0ba175e16af",
+    "gen_long_training/minicpm.py": "24a91d946aacfeac67094779ccfbade23218062d660f28b6f3d0a364caa18b1e",
+    "gen_long_training/minicpm_progress.py": "e19978e3b34c08ad69d9bec262bf1a219aa2f51a85fd2c90f027c43df10a123f",
+    "m01_training.py": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6",
+    "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+    "tuning_queue.py": "2b5f636ef5ac9e3f5bf5730f91849f4f3606227d65e2f154cd3b61b76fe6c354"
+  },
+  "baseline_adapter_sha256_receipt": "results/bw1000/2026-12-02/training-domain-five-longrun-admission-and-data-status.json",
+  "provenance": {
+    "free_nodes_sha256": "57b47b3f02a2dd90d6d10e6dcdb13487833cd6ce23dc28576c6d77893060eab5",
+    "original_recipe_observation_sha256": "67cf8d391b72686f6b226dcc3200c37b02683726e813fa6d06cc6d5601a7e434"
+  },
+  "evaluation": "Compare the 160 and 320 step schedules on the existing frozen 593-question numeric OCR holdout. Use the same answer-only generation policy for all arms, and retain generation failures.",
+  "authorized_action": "One fresh 64-card step after published claim and actual preflight"
+}
