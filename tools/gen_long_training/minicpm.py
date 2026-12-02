@@ -38,6 +38,7 @@ FIXED = ("--model_type", "minicpmv4_6", "--template", "minicpmv4_6", "--torch_dt
 ASSETS = ("model", "swift", "processor", "vision", "framework", "container", "apptainer")
 MODEL_MANIFEST = "code/bw1000/training-minicpm-final-tail-r2/MODEL_FILES.json"
 MODEL_MANIFEST_SHA256 = "ddcb8756dc66474f348bd81bb1730874ba78af8b46567e6a99596cedf5594ae6"
+ARCHIVE_ROOT = Path("models/domain-model-archive")
 
 
 def default_assets(project):
@@ -93,10 +94,44 @@ def validate(config):
     for path in config["assets"].values():
         if not isinstance(path, str) or not Path(path).is_absolute() or any(c in path for c in ",:\n"):
             raise ValueError("Invalid runtime asset path")
+    if "init_adapter" in config:
+        source = config["init_adapter"]
+        if (config.get("resume_from") or not isinstance(source, dict)
+                or set(source) != {"training_step", "model_card_sha256"}
+                or not isinstance(source["training_step"], str)
+                or not re.fullmatch(r"[0-9]+\.[0-9]+", source["training_step"])
+                or not isinstance(source["model_card_sha256"], str)
+                or not re.fullmatch(r"[a-f0-9]{64}", source["model_card_sha256"])):
+            raise ValueError("An archived adapter initializer requires a numbered step and model card hash, with no resume")
     return config
 
 
-def swift_args(config, train, dev, directory, resume=None):
+def adapter_initialization(config, project, *, verify_weights=True):
+    source = config.get("init_adapter")
+    if source is None:
+        return None
+    archive = dataset.inside(project, ARCHIVE_ROOT / source["training_step"])
+    card_path = dataset.pinned(archive, "model-card.json", source["model_card_sha256"])
+    card = json.loads(card_path.read_bytes())
+    if card["state"] != "ARCHIVED" or card["slurm_step"] != source["training_step"]:
+        raise ValueError("The archived adapter does not match the requested training step")
+    original_recipe = json.loads(dataset.pinned(project, card["recipe"], card["recipe_sha256"]).read_bytes())
+    if Path(original_recipe["assets"]["model"]).resolve() != Path(config["assets"]["model"]).resolve():
+        raise ValueError("The archived adapter targets a different base model")
+    expected = card["adapter_files_sha256"]
+    if set(expected) != {"adapter_config.json", "adapter_model.safetensors"}:
+        raise ValueError("The model card must pin both adapter files")
+    adapter_config = json.loads(dataset.pinned(archive, "adapter_config.json", expected["adapter_config.json"]).read_bytes())
+    if (adapter_config.get("peft_type") != "LORA" or adapter_config.get("task_type") != "CAUSAL_LM"
+            or (adapter_config.get("r"), adapter_config.get("lora_alpha"), adapter_config.get("lora_dropout")) != (16, 32, 0.05)
+            or adapter_config.get("bias", "none") != "none" or adapter_config.get("modules_to_save")):
+        raise ValueError("The initializer must match the MiniCPM language LoRA recipe")
+    if verify_weights:
+        dataset.pinned(archive, "adapter_model.safetensors", expected["adapter_model.safetensors"])
+    return dict(source, path=str(archive), adapter_files_sha256=expected)
+
+
+def swift_args(config, train, dev, directory, resume=None, init_adapter=None):
     args = ["python3", "-B", "-m", "swift.cli.main", "sft", *FIXED, "--model", config["assets"]["model"],
             "--dataset", str(train), "--val_dataset", str(dev), "--output_dir", str(directory / "model"),
             "--max_steps", str(config["steps"]), "--gradient_accumulation_steps", {1: "4", 8: "2", 16: "1"}[len(config["nodes"])],
@@ -105,6 +140,8 @@ def swift_args(config, train, dev, directory, resume=None):
             "--callbacks", "minicpm_long_progress"]
     if resume:
         args.extend(("--resume_from_checkpoint", str(resume)))
+    if init_adapter:
+        args.extend(("--adapters", init_adapter["path"]))
     return args
 
 
@@ -184,7 +221,10 @@ def worker(config, run, directory, project):
              f"{assets['vision']}:/vision:ro", f"{assets['processor']}:/processor:ro",
              f"{assets['framework']}:{assets['framework']}:ro"]
     resume = config.get("resume_from")
-    command = swift_args(config, train, dev, directory, resume)
+    init_adapter = adapter_initialization(config, project, verify_weights=False)
+    if init_adapter:
+        env["TRAINING_INIT_ADAPTER"] = json.dumps(init_adapter, separators=(",", ":"))
+    command = swift_args(config, train, dev, directory, resume, init_adapter)
     body = "set -e; source /opt/dtk/env.sh; exec " + shlex.join(["env", *(f"{k}={v}" for k, v in env.items()), *command])
     os.execv(assets["apptainer"], [assets["apptainer"], "exec", "--rocm", "--no-home", "--bind", ",".join(binds),
                                    assets["container"], "/bin/bash", "-c", body])
@@ -228,6 +268,11 @@ def finish(config, directory):
             or evidence["actual_updates"] != list(range(start + 1, config["steps"] + 1))
             or evidence["initial_adapter_sha256"] == evidence["final_adapter_sha256"]):
         raise ValueError("Optimizer callbacks did not prove actual updates and changed trainable weights")
+    if "init_adapter" in config:
+        init = evidence.get("init_adapter", {})
+        if (any(init.get(k) != value for k, value in config["init_adapter"].items())
+                or not init.get("matched_tensors") or init.get("optimizer_initial_entries") != 0):
+            raise ValueError("Missing archived adapter and fresh optimizer witness")
     steps = {row["global_step"] for row in dataset.read_manifest(directory / "loss.jsonl")
              if "loss" in row and math.isfinite(row["loss"])}
     if state["global_step"] != config["steps"] or steps != set(range(start + 1, config["steps"] + 1)):
@@ -295,15 +340,16 @@ def launch(config, config_path, run, directory, project, output):
         raise ValueError("A matching numbered step already exists; reconcile it before retry")
     model_manifest = asset_identity(config, project)
     resume_source = resume_admission(config, run)
+    init_adapter = adapter_initialization(config, project)
     directory.mkdir(parents=True, exist_ok=True)
     with intent_path.open("x", encoding="utf-8") as marker:
         json.dump(dict(label=label, config_sha256=dataset.file_hash(config_path), nodes=config["nodes"],
                        model_manifest_sha256=model_manifest, steps=config["steps"], save_steps=config["save_steps"],
                        data_receipt_sha256=dataset.file_hash(run / "dataset/receipt.json"),
-                       resume_source=resume_source), marker)
+                       resume_source=resume_source, **({"init_adapter_source": init_adapter} if init_adapter else {})), marker)
     dataset_name = ready.get("dataset_name", "包装净含量")
     dataset.write(directory / "workbench.json", dict(schema=1, title="MiniCPM · " + dataset_name, model="MiniCPM-V-4.6",
-                  method="原生语言 LoRA SFT 对照", target_steps=config["steps"],
+                  method="归档 LoRA 初始化 SFT" if init_adapter else "原生语言 LoRA SFT 对照", target_steps=config["steps"],
                   dataset=dict(name=dataset_name, **ready["rows"], sha256=ready["manifest_sha256"], manifest="dataset/receipt.json"),
                   metrics=dict(path="loss.jsonl", format="jsonl"), script=Path(__file__).resolve().relative_to(project).as_posix(),
                   repo_script="tools/gen_long_training/minicpm.py"))
@@ -318,7 +364,8 @@ def launch(config, config_path, run, directory, project, output):
     dataset.write(output, {**result, "base_model": str(Path(config["assets"]["model"]).resolve(strict=True)),
                           "model_manifest_sha256": model_manifest, "config_sha256": dataset.file_hash(config_path),
                           "data_receipt_sha256": dataset.file_hash(run / "dataset/receipt.json"),
-                          "resume_source": resume_source})
+                          "resume_source": resume_source,
+                          **({"init_adapter_source": init_adapter} if init_adapter else {})})
 
 
 def main():
@@ -350,12 +397,15 @@ def main():
         missing = [key for key, value in config["assets"].items() if not Path(value).exists()]
         if not claimed <= members or claimed & user_held_nodes(project) or missing:
             raise ValueError("Missing assets or invalid owned Slurm node scope")
-        dataset.write(output, dict(plan=swift_args(config, train, dev, args.directory, config.get("resume_from")),
+        init_adapter = adapter_initialization(config, project)
+        dataset.write(output, dict(plan=swift_args(config, train, dev, args.directory, config.get("resume_from"), init_adapter),
                                    nodes=config["nodes"], parent=config["parent"], data_rows=ready["rows"],
-                                   data_sha256=dataset.file_hash(run / "dataset/receipt.json"), scope="host preflight"))
+                                   data_sha256=dataset.file_hash(run / "dataset/receipt.json"), scope="host preflight",
+                                   **({"init_adapter_source": init_adapter} if init_adapter else {})))
     elif args.action == "render":
         _, train, dev = resolve_inputs(args.run)
-        print(json.dumps(swift_args(config, train, dev, args.directory, config.get("resume_from"))))
+        init_adapter = adapter_initialization(config, args.project.resolve(strict=True))
+        print(json.dumps(swift_args(config, train, dev, args.directory, config.get("resume_from"), init_adapter)))
     elif args.action == "worker":
         worker(config, args.run.resolve(), args.directory.resolve(), args.project.resolve())
     else:

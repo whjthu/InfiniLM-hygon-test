@@ -121,6 +121,9 @@ def stage(project, home, cases):
             recipe = read(original)
             recipe.update({k: case[k] for k in ("parent", "nodes", "steps", "save_steps", "minutes", "port")})
             recipe.pop("resume_from", None)
+            recipe.pop("init_adapter", None)
+            if "init_adapter" in case:
+                recipe["init_adapter"] = case["init_adapter"]
             recipe["data_contract"] = {"receipt_sha256": case["dataset_sha256"], "minimum_rows": case["rows"],
                                        "minimum_training_groups": case["groups"]["train"]}
             cfg = home / f"{key}-recipe.json"

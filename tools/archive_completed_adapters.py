@@ -78,14 +78,24 @@ def archive(project, storage, config, accounting):
     data = under(project, config["dataset_receipt"])
     data_receipt = read(data)
     recipe = under(project, config["recipe"])
+    initializer = read(recipe).get("init_adapter")
+    lineage = {}
+    if initializer is not None:
+        source = read(train / "result.json")["init_adapter_source"]
+        if (any(source.get(key) != value for key, value in initializer.items())
+                or any(witness.get("init_adapter", {}).get(key) != value for key, value in source.items())):
+            raise ArchiveError("Archived adapter initializer differs from the recipe or first-step witness")
+        lineage["init_adapter_source"] = source
     card = dict(**config, state="ARCHIVED", observed_at=datetime.now(timezone.utc).isoformat(),
                 elapsed=elapsed, adapter_files_sha256=files, dataset_sha256=digest(data), dataset_rows=data_receipt["rows"],
                 recipe_sha256=digest(recipe), optimizer_witness_sha256=digest(witness_path), last_training_loss=losses[-1]["loss"],
-                current_adapter_path=str(target), resume_checkpoint=str(checkpoint), reload_verified=False)
+                current_adapter_path=str(target), resume_checkpoint=str(checkpoint), reload_verified=False, **lineage)
     if target.exists():
         kept = read(target / "model-card.json")
         if (kept["adapter_files_sha256"] != files or kept["dataset_sha256"] != card["dataset_sha256"]
-                or kept["recipe_sha256"] != card["recipe_sha256"] or any(digest(target / n) != h for n, h in files.items())):
+                or kept["recipe_sha256"] != card["recipe_sha256"]
+                or kept.get("init_adapter_source") != card.get("init_adapter_source")
+                or any(digest(target / n) != h for n, h in files.items())):
             raise ArchiveError("Existing archive has different provenance or bytes")
         return kept
     with TemporaryDirectory(prefix=".adapter-", dir=storage) as work:
