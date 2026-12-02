@@ -123,7 +123,7 @@ def stage(project, home, cases):
             recipe.pop("resume_from", None)
             recipe["data_contract"] = {"receipt_sha256": case["dataset_sha256"], "minimum_rows": case["rows"],
                                        "minimum_training_groups": case["groups"]["train"]}
-            cfg, pre = home / f"{key}-recipe.json", run / "successor-preflight.json"
+            cfg, pre = home / f"{key}-recipe.json", home / f"{key}-preflight.json"
             freeze(cfg, recipe)
             base = [sys.executable, "-B", str(source / "gen_long_training/minicpm.py")]
             shared_flags = ["--config-sha256", digest(cfg), "--code-sha256", case["source_files"]["gen_long_training/minicpm.py"],
