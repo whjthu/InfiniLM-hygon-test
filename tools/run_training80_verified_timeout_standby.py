@@ -30,6 +30,12 @@ os.environ.update(TZ='UTC', LC_ALL='C', SLURM_TIME_FORMAT='standard')
 # still applies its original quiet-success checks to the second response.
 original_run = subprocess.run
 def retry_read(argv, *args, **kwargs):
+    # The controller's per-step lookup can print a diagnostic even when its
+    # response contains the parent inventory. Request that inventory directly;
+    # the unchanged witness selects and validates the exact numbered row.
+    if (tuple(argv[:3]) == ('scontrol', 'show', 'step') and len(argv) == 5
+            and argv[3] in scope and argv[4] == '--oneliner'):
+        argv = (*argv[:3], argv[3].split('.')[0], argv[4])
     started = time.monotonic()
     result = original_run(argv, *args, **kwargs)
     limit = kwargs.get('timeout')
