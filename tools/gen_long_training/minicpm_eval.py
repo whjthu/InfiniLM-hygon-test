@@ -77,9 +77,11 @@ def inference_engine(model_path, max_tokens):
     return engine, generation
 
 
-def generate(run, training_result, model_path, output, policy, read_holdout=holdout):
+def generate(run, training_result, model_path, output, policy, read_holdout=holdout, *, arms=ARMS):
     if not os.environ.get("SLURM_STEP_ID", "").isdecimal():
         raise ValueError("Generate only inside an owned live numbered step")
+    if not arms or len(arms) != len(set(arms)) or not set(arms) <= set(ARMS):
+        raise ValueError("Expected distinct supported prediction arms")
     import torch
     from swift.infer_engine import AdapterRequest, InferRequest
 
@@ -106,7 +108,7 @@ def generate(run, training_result, model_path, output, policy, read_holdout=hold
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
     engine, generation = inference_engine(model_path, 128 if policy == "short-answer-v1" else 32)
     files, counts = {}, {}
-    for arm in ARMS:
+    for arm in arms:
         adapter = None if arm == "base" else AdapterRequest(name="minicpm_long_eval", path=str(checkpoint))
         path = output / f"{arm}.jsonl"
         failed = 0
