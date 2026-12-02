@@ -3,7 +3,7 @@
 from argparse import ArgumentParser
 from collections import defaultdict
 import ctypes
-from hashlib import file_digest
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -25,8 +25,11 @@ def read(path):
 
 
 def digest(path):
+    value = sha256()
     with path.open("rb") as stream:
-        return file_digest(stream, "sha256").hexdigest()
+        for chunk in iter(lambda: stream.read(1 << 20), b""):
+            value.update(chunk)
+    return value.hexdigest()
 
 
 def pin(path, checksum):
