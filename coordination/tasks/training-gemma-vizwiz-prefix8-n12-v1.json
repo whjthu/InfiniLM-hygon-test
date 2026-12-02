@@ -1,0 +1,16 @@
+{
+  "schema": "bw1000.training.gemma-vizwiz-existing-data-prefix-pilot.v1",
+  "owner": "bw1000",
+  "model": "Gemma-3-4B-IT",
+  "purpose": "Validate 8 independent optimizer steps on previously unused public VizWiz images, including answerable and unanswerable rows. This is an entry validation; formal domain evaluation and long training require separate data and qualification.",
+  "new_download_authorized_by_this_claim": false,
+  "sources": ["tools/vlm_long_training/vizwiz_sft.py", "tools/vlm_long_training/launch.py"],
+  "assets": "datasets/domain-public-v1",
+  "run": "results/training-gemma-vizwiz-prefix8-20261202-v1",
+  "slurm_label": "vlm-training-gemma-vizwiz-prefix8-20261202-v1",
+  "allocation": {"parent": "1103606", "nodes": ["f13r1n12"], "dcu_per_node": 8, "wall_minutes": 25, "memory_mib": 224000, "explicit_cpus_per_task": false, "preserve_zero_gres_workbench_heartbeat": true, "port": 49367},
+  "recipe": {"steps": 8, "micro_batch": 1, "gradient_accumulation": 4, "effective_batch": 32, "precision": "bfloat16", "max_sequence": 512, "attention": "sdpa", "frozen_vision": true, "lora_rank": 16, "lora_alpha": 32, "gradient_checkpointing": false, "learning_rate": "1e-4", "init": "original_pinned_base"},
+  "prefix_binding": {"train_etag": "2a1703b5e-59afdc1e58080", "val_etag": "cff49831-59b08b3044b40", "train_min_unique_images": 64, "dev_min_unique_images": 24, "train_max_images": 128, "dev_max_images": 48, "training_exclusions": "original native 800-row VizWiz view image SHA-256s"},
+  "source_observations": ["f2bc27cfd27c4e7eaaa5776eb1b7b0ab", "270a57a7e08e44caaeb469e75cb37e51"],
+  "acceptance": {"admission": "fresh Slurm device handoff, original model and runtime paths, actual data and receipt digests", "train": "numbered Slurm job, finite metrics, real changed LoRA parameters, 8-rank RNG and checkpoint at step 8", "effect": "prepared dev loss only; independent unseen holdout remains separate"}
+}
