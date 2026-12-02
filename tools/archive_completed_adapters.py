@@ -58,15 +58,18 @@ def archive(project, storage, config, accounting):
         witness = read(witness_path)
         valid = (witness["actual_updates"] == list(range(1, steps + 1))
                  and witness["initial_adapter_sha256"] != witness["final_adapter_sha256"])
-    elif witness_kind == "swift-terminal-parameter-change":
+    elif witness_kind in {"swift-terminal-parameter-change", "m01-terminal-parameter-change"}:
         witness_path = train / "parameter-update.json"
         witness = read(witness_path)
         result = read(train / "train-result.json")
-        valid = (result["slurm"] == handle and result["step"] == steps and result["phase"] == "target_completed"
+        valid = (result["slurm"] == handle and result["step"] == steps
                  and Path(result["checkpoint"]).resolve(strict=True) == checkpoint
-                 and result["parameter_update"] == witness
-                 and witness["started_global_step"] == 0 and witness["global_step"] == steps
-                 and witness["initial_sha256"] != witness["final_sha256"])
+                 and result["parameter_update"] == witness)
+        if witness_kind == "swift-terminal-parameter-change":
+            valid &= (result["phase"] == "target_completed" and witness["started_global_step"] == 0
+                      and witness["global_step"] == steps and witness["initial_sha256"] != witness["final_sha256"])
+        else:
+            valid &= (witness["from_step"] == 0 and witness["to_step"] == steps and witness["before"] != witness["after"])
     else:
         raise ArchiveError("Unrecognized training witness format")
     if not valid:
