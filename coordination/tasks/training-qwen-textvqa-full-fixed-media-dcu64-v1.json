@@ -1,0 +1,14 @@
+{
+  "schema": "bw1000.training.qwen-full-frozen-textvqa-absolute-media-v1",
+  "owner": "bw1000",
+  "model": "Qwen3-VL-8B-Instruct",
+  "purpose": "Train and checkpoint a street-text OCR LoRA on all frozen TextVQA inputs using the original Qwen template and fixed multi-node batch. Read scene text including signs, reflections, small characters and multilingual labels.",
+  "source": "tools/m01_bootstrap_trace.py",
+  "unchanged_previously_installed_worker": "incoming/qwen-textvqa-dcu64-5b45a7e16656447a/tools/m01_training.py",
+  "prior": {"cancelled_multinode": "1103606.7181", "diagnostic_failed": "1103606.7189", "cause_on_7189": "Frozen JSONL uses absolute paths in the original TextVQA media view, which were invisible inside the old container. Preserve the old outcome and explicitly mount that read-only source with a fresh run."},
+  "data": {"prepared_run": "results/m01-public-textvqa-v051-dcu64-v2", "train_rows": 32308, "dev_rows": 4649, "evaluated_blindseparately": true},
+  "output": "results/qwen-fulltextvqa-dcu64-fixed-media-v1",
+  "allocation": {"parent": "1103606", "nodes": ["f13r1n01", "f13r1n02", "f13r1n03", "f13r1n04", "f13r1n05", "f13r1n07", "f13r1n08", "f13r1n09"], "dcu_per_node": 8, "memory_MiB_per_node": 224000, "explicit_cpus_per_task": false, "wall_minutes": 720, "port": 49481, "preserve_zero_gres_heartbeat": true},
+  "recipe": {"optimizer_steps": 960, "global_batch": 128, "microbatch_per_rank": 1, "gradient_accumulation": 2, "precision": "bfloat16", "max_length": 4096, "attn": "sdpa", "lora_rank": 16, "lora_alpha": 32, "lora_dropout": 0.05, "freeze_vision_and_aligner": true, "learning_rate": "1e-4", "scheduler": "cosine", "resume": "Between same-roster attempts, load a complete checkpoint with exact optimizer, scheduler, and all 64 RNGs. This first attempt starts from the frozen base with a fresh optimizer."},
+  "verification": {"before_dispatch": "All eight compute containers can resolve the original read-only media root; node rank 0 checks all unique images and every other node checks the same 64 deterministic JPEGs; no model or GPUs in this visibility preflight.", "training": "Independent numbered accounting, ordered finite loss/gradients, changed adapter digest, and target checkpoint with 64 rank RNG files. Per-node startup logs distinguish admission, DNS, container, loader, and training.", "effect": "At least +3 percentage points image-disjoint TextVQA score against base; document small text, reflections, multiline examples, missing prediction and failures. Performance comparison uses an uninstrumented equally configured rerun only if needed."}
+}

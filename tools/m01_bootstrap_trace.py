@@ -2,6 +2,7 @@
 
 import argparse
 from datetime import datetime, timezone
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -31,6 +32,49 @@ def load(source):
 
     require(Path(m01_training.__file__).resolve() == source / "m01_training.py", "Unexpected Qwen worker source")
     return m01_training
+
+
+def media_binding(project, data):
+    canonical = (data / "data/images").resolve(strict=True)
+    require(canonical.is_relative_to(project), "The TextVQA media directory is outside the project")
+    observed = set()
+    counts = {}
+    for split in ("train", "dev"):
+        counts[split] = 0
+        with (data / f"data/{split}.jsonl").open(encoding="utf-8") as lines:
+            for line in lines:
+                name, = json.loads(line)["images"]
+                path = Path(name)
+                require(path.is_absolute() and path.is_relative_to(project) and ".." not in path.parts
+                        and re.fullmatch(r"[0-9a-f]{16}\.jpg", path.name), "Unexpected image path in frozen TextVQA JSONL")
+                observed.add(path.parent)
+                counts[split] += 1
+    require(observed and all(path.resolve(strict=True) == canonical for path in observed),
+            "The dataset refers to images outside its original media directory")
+    return counts, [f"{canonical}:{target}:ro" for target in sorted(observed)]
+
+
+def check_visible_media(data):
+    rank = int(os.environ.get("SLURM_NODEID", "0"))
+    step = os.environ.get("SLURM_JOB_ID", "") + "." + os.environ.get("SLURM_STEP_ID", "")
+    require(re.fullmatch(r"[0-9]+\.[0-9]+", step), "Visibility check must run in a numbered Slurm step")
+    paths, counts = set(), {}
+    for split in ("train", "dev"):
+        counts[split] = 0
+        with (data / f"data/{split}.jsonl").open(encoding="utf-8") as lines:
+            for line in lines:
+                name, = json.loads(line)["images"]
+                paths.add(Path(name))
+                counts[split] += 1
+    ordered = sorted(paths, key=lambda path: sha256(path.name.encode()).digest())
+    checked = ordered if rank == 0 else ordered[:64]
+    for path in checked:
+        require(path.is_file() and path.stat().st_size > 3, f"Missing or empty mounted TextVQA media: {path.name}")
+    for path in ordered[:64]:
+        with path.open("rb") as stream:
+            require(stream.read(3) == b"\xff\xd8\xff", f"Mounted TextVQA JPEG magic differs: {path.name}")
+    print(json.dumps({"step": step, "rank": rank, "node": socket.gethostname().split(".", 1)[0], "rows": counts,
+                      "unique_paths": len(paths), "paths_verified": len(checked), "jpeg_samples": 64}), flush=True)
 
 
 def completed_row(scheduler, step, *, clock=monotonic, wait=sleep):
@@ -69,8 +113,13 @@ def worker(project, data, run, source, nodes, steps, port):
         body = argv[-1].replace("source /opt/dtk/env.sh; ", "source /opt/dtk/env.sh; " + stage, 1)
         for key, value in {"PYTHONUNBUFFERED": "1", "NCCL_DEBUG": "INFO", "NCCL_DEBUG_SUBSYS": "INIT,NET"}.items():
             os.environ["APPTAINERENV_" + key] = value
-        record(run, "container_exec", node_rank=rank)
-        old_exec(executable, [*argv[:-1], pref + body])
+        mounts = json.loads((run / "data-mounts.json").read_bytes())["media_mounts"]
+        require(mounts and all("," not in x for x in mounts), "Invalid prepared TextVQA mounts")
+        command = argv[:-1]
+        bind = command.index("--bind") + 1
+        command[bind] = ",".join([command[bind], *mounts])
+        record(run, "container_exec", node_rank=rank, media_mounts=mounts)
+        old_exec(executable, [*command, pref + body])
 
     os.execv = trace_exec
     module.worker(run, project, nodes, roster[0], steps, port, "", data)
@@ -92,10 +141,13 @@ def submit(args):
         hold = json.loads((holds / file).read_bytes())
         require(hold["state"] in {active, "RELEASED_BY_USER"}, "Invalid reserved node manifest")
         require(hold["state"] != active or not set(hold["nodes"]).intersection(args.nodes), "User reservation intersects the run")
+    maximum = 16 if len(args.nodes) == 1 else 960
     require(re.fullmatch(r"[0-9]+", args.parent) and re.fullmatch(r"[A-Za-z0-9-]{1,50}", args.run.name)
-            and 0 < args.steps <= 16 and 1 <= args.minutes <= 60 and 1024 <= args.port <= 65535, "Invalid run budget")
+            and 0 < args.steps <= maximum and 1 <= args.minutes <= 720 and 1024 <= args.port <= 65535, "Invalid run budget")
     ready = module.check_data(args.data)
     require(ready["rows"] == {"train": 32308, "dev": 4649}, "Expected the full frozen Qwen TextVQA input")
+    counts, binds = media_binding(args.project, args.data)
+    require(counts == ready["rows"], "Actual input row count differs from data receipt")
     module.check_allocation(args.parent, args.nodes)
     for line in module.scheduler("scontrol", "show", "step", "-o", args.parent):
         row = fields(line)
@@ -104,6 +156,7 @@ def submit(args):
             require(not active.intersection(args.nodes), "An active GPU owner occupies the diagnostic roster")
     module.shared(args.run.parent)
     args.run.mkdir(mode=0o700)
+    write_snapshot(args.run / "data-mounts.json", {"rows": counts, "media_mounts": binds})
     logs = args.run / "node-logs"
     logs.mkdir()
     label = "m01-trace-" + args.run.name
@@ -131,6 +184,8 @@ def submit(args):
 
 
 def main():
+    if sys.argv[1:2] == ["check-visible-media"]:
+        return check_visible_media(Path(sys.argv[2]))
     if sys.argv[1:2] == ["worker"]:
         project, data, run, source, nodes, steps, port = sys.argv[2:]
         return worker(Path(project), Path(data), Path(run), Path(source), int(nodes), int(steps), int(port))
