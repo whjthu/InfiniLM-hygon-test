@@ -1,0 +1,95 @@
+{
+  "baseline": "results/bw1000/2026-12-02/training-sdxl-7188-cc0-ddp8-three-updates-and-independent-checkpoints.json",
+  "candidate_launcher_result_sha256": "0f6b7f5e2fd08b8ac8371ea38323d466c0a5f41b8537975d38beb65715af0d1d",
+  "checkpoint_arms": {
+    "candidate": {
+      "adapter_sha256": "499c1be0bb28f29697e9417e29851eb546d9d8189f5297a0d26b7d31cb4c3260",
+      "checkpoint": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-cc0-silhouette-weighted-ddp-f13r2n07-v1/checkpoint-0000003",
+      "loss_journal_sha256": "12669f3a11bf428f687e560961d804735ea699d329bc2a90486176ec83e87ae2",
+      "optimizer_updates": 3,
+      "slurm": [
+        "1103606.7190",
+        "sdxl-long-sdxl-cc0-silhouette-weighted-ddp-f13r2n07-v1",
+        "COMPLETED",
+        "0:0",
+        "2026-12-02T08:49:56"
+      ]
+    },
+    "control": {
+      "adapter_sha256": "487dda47db1c85a3fe8f998843d7ce382bfc51b482a641fe98165b5b9208a5f9",
+      "checkpoint": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-cc0-silhouette-caption-mse-ddp-f13r2n07-v1/checkpoint-0000003",
+      "loss_journal_sha256": "6bf7a538a8c27fcff3e58e035a1e9f590dc964e6fce2723740440bc1e5f3c9e1",
+      "optimizer_updates": 3,
+      "slurm": [
+        "1103606.7188",
+        "sdxl-long-sdxl-cc0-silhouette-caption-mse-ddp-f13r2n07-v1",
+        "COMPLETED",
+        "0:0",
+        "2026-12-02T08:25:42"
+      ]
+    }
+  },
+  "claim": "coordination/tasks/training-sdxl-cc0-silhouette-weighted-ddp-f13r2n07-v1.json",
+  "decision": "Keep native MSE as baseline. The foreground-weighted CP3 is an experimental candidate with different adapter bytes. Six-image denoising loss gives no advantage at this dose. A separate same-prompt, same-seed generation and segmentation/CLIP evaluation on unseen product families determines whether it improves silhouette quality.",
+  "development": [
+    {
+      "images": 6,
+      "native_mse": 0.035166919231414795,
+      "step": 0,
+      "weighted_training_mse": 0.035166919231414795
+    },
+    {
+      "images": 6,
+      "native_mse": 0.033647820353507996,
+      "step": 1,
+      "weighted_training_mse": 0.03370347122351328
+    },
+    {
+      "images": 6,
+      "native_mse": 0.03120924284060796,
+      "step": 2,
+      "weighted_training_mse": 0.031288025279839836
+    },
+    {
+      "images": 6,
+      "native_mse": 0.028904924790064495,
+      "step": 3,
+      "weighted_training_mse": 0.029022715985774994
+    }
+  ],
+  "exact_mask_pins_reverified": 24,
+  "formal_a100_performance_credit": 0,
+  "formal_domain_delivery": 0,
+  "independent_readback": {
+    "request": "4f66942db76f4ae8a1a4cf4691f5913c",
+    "sha256": "ff852f9b53d7ae2e964ffff9a83a2406500f3f65b3d1525b236d9532f9a4fdc3"
+  },
+  "native_outer_flow_failed": true,
+  "native_scheduler_completed": true,
+  "observer": {
+    "request": "6be88197cd1a45918108b1790347bc56",
+    "sha256": "1ebd4b9b5d8226a4a05371e2550a2e024db0621c48f8c31177c7bd550e5be4af"
+  },
+  "publication": "d31f8fa983373fa9dcbf36ce2ebd7cfaf28b1392",
+  "reader_source": {
+    "file": "tools/sdxl_long_training/compare_objectives.py",
+    "sha256": "1e7ffacafc968a691f411c3934a43c13b47f74b0bde56188a638de2da6978eb9"
+  },
+  "same_initial_adapter": "8784eab675398e9be2eb382d21e3765f0f7973d77a23ba234f5b64051187ba78",
+  "scheduler": [
+    "1103606.7190",
+    "sdxl-long-sdxl-cc0-silhouette-weighted-ddp-f13r2n07-v1",
+    "COMPLETED",
+    "0:0",
+    "2026-12-02T08:49:56",
+    "2026-12-02T08:59:27",
+    "571",
+    "f13r2n07",
+    "cpu=1,gres/dcu=8,mem=224000M,node=1"
+  ],
+  "schema": 1,
+  "scope": "Eight-DCU same-input paired engineering run comparing native SDXL MSE and area-normalized foreground-weighted MSE. 24 unique training images, six development images from two disjoint product families, three fully completed AdamW updates per arm.",
+  "step3_weighted_vs_native_development_mse_percent": 0.4075125486954656,
+  "training_objective": "Weight = 1 + area-averaged foreground occupancy, renormalized to mean 1. Development loss uses unweighted MSE in both arms.",
+  "weighted_outer_flow_passed": true
+}
