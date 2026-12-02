@@ -180,6 +180,8 @@ def stage(project, home, cases):
                     "--manifest-sha", case["dataset_sha256"], "--parent", case["parent"], "--nodes", *case["nodes"],
                     "--scope", "pilot", "--steps", str(case["steps"]), "--save-steps", str(case["save_steps"]),
                     "--minutes", str(case["minutes"]), "--port", str(case["port"]), "--learning-rate", str(case["learning_rate"])]
+            if "resolution" in case:
+                args.extend(("--resolution", str(case["resolution"])))
             plan = json.loads(command(*base, "plan", *args))
             pre = home / f"{key}-plan.json"
             freeze(pre, plan)

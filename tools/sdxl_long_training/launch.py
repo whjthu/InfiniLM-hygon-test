@@ -50,6 +50,9 @@ def binding(args):
     if (args.scope == "long" and args.steps < 80 or args.scope == "smoke" and args.steps > 25
             or args.scope == "pilot" and not 40 <= args.steps <= 160):
         raise ValueError("Smoke, pilot and production training have separate step budgets")
+    resolution = getattr(args, "resolution", 256)
+    if resolution not in {256, 512}:
+        raise ValueError("SDXL training resolution must be 256 or 512 pixels")
     if not re.fullmatch(r"[a-f0-9]{64}", args.manifest_sha):
         raise ValueError("Expected frozen real dataset SHA")
     if not math.isfinite(args.foreground_weight) or not 1 < args.foreground_weight <= 4:
@@ -62,7 +65,7 @@ def binding(args):
     return dict(run=str(run), project=str(project), scope=args.scope, data_root=str(args.data_root.resolve()),
                 manifest=str(args.manifest.resolve()), manifest_sha=args.manifest_sha, nodes=args.nodes, parent=args.parent,
                 steps=args.steps, stop_after=args.stop_after, minutes=args.minutes, port=args.port, seed=args.seed,
-                learning_rate=args.learning_rate, save_steps=args.save_steps, resolution=256,
+                learning_rate=args.learning_rate, save_steps=args.save_steps, resolution=resolution,
                 objective=args.objective, foreground_weight=args.foreground_weight,
                 reference_initial_adapter=args.reference_initial_adapter,
                 batch=n*8 if args.scope == "smoke" else 128,
@@ -262,6 +265,7 @@ def main():
         cfg.add_argument("--save-steps", type=int, required=True)
         cfg.add_argument("--seed", type=int, default=20260911)
         cfg.add_argument("--learning-rate", type=float, default=1e-4)
+        cfg.add_argument("--resolution", type=int, choices=(256, 512), default=256)
         cfg.add_argument("--objective", choices=("native-mse", "foreground-weighted-mse"), default="native-mse")
         cfg.add_argument("--foreground-weight", type=float, default=2.0)
         cfg.add_argument("--reference-initial-adapter")

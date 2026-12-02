@@ -1,0 +1,160 @@
+{
+  "schema": 1,
+  "dispatcher_sha256": "30799b6b3f7b5c05179dd97d77a1c9ec441ea8ac4c972f2e6a0fbfac9006c933",
+  "node_hold_sha256": {
+    "user-slurm-node-holds.json": "96b757b338e00c80c092ccc67550355bc6f15986ada79d0d0420a3c9e79155c5",
+    "infiniops-slurm-node-hold.json": "417a81b80b826677a00e636d75879bb51ae03a9c97b4dfff31cfd371bd5dd779"
+  },
+  "scheduler_readback_sha256": "5313fb393565f1b6bf3d3445b7bdaef6aff0657e198c23ed60eae831a2a57cab",
+  "mixture_data_readiness_sha256": "1bf9d7f83697f910c9d1fa7a128ae0c907eecb9a1a7f0d5675f3e1670711ded1",
+  "mixture_builder_sha256": "f495b20d8d021d38a7702ae30948c629e599c41866244f140526d4939c2be8c0",
+  "sdxl_dataset_receipt_sha256": "938299381dd1c7382ce16f0640de08b6c364e8994554c82cdd25d2a137547ec2",
+  "sdxl_source_parent": "incoming/sdxl-gen02-pilot-b77d654d93bc7dc8/tools",
+  "jobs": {
+    "minicpm_natural": {
+      "trainer": "minicpm",
+      "goal": "Compare sampling mixtures for naturally imbalanced COCO six-task reasoning",
+      "run": "results/minicpm-coco-task-balance-pair-v1/natural",
+      "output": "results/minicpm-coco-task-balance-pair-v1/natural/train",
+      "dataset_sha256": "3194dbb303d2a1e6f5f9e3c37865de7e4f95a577c6645bfed511b620d46696fb",
+      "rows": {
+        "dev": 2758,
+        "test": 2729,
+        "train": 7770
+      },
+      "groups": {
+        "dev": 254,
+        "test": 252,
+        "train": 2233
+      },
+      "source": "incoming/minicpm-textvqa-domain-batch-5a247f66a58e2aea/tools",
+      "source_files": {
+        "cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+        "collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+        "gen_long_training/dataset.py": "5f9c9847c54573639f5d39097b849e60ef67219f991ec8900762e0ba175e16af",
+        "gen_long_training/minicpm.py": "24a91d946aacfeac67094779ccfbade23218062d660f28b6f3d0a364caa18b1e",
+        "gen_long_training/minicpm_progress.py": "e19978e3b34c08ad69d9bec262bf1a219aa2f51a85fd2c90f027c43df10a123f",
+        "m01_training.py": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6",
+        "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+        "tuning_queue.py": "2b5f636ef5ac9e3f5bf5730f91849f4f3606227d65e2f154cd3b61b76fe6c354"
+      },
+      "template_recipe": "results/minicpm-textvqa-numeric-160-dcu64-v1/recipe.json",
+      "template_recipe_sha256": "9fa0a0666eaee58e85362e80d256133a42d7a524db10dd6458e7751b51056c30",
+      "parent": "1103606",
+      "nodes": [
+        "f13r3n14"
+      ],
+      "cards": 8,
+      "steps": 720,
+      "save_steps": 180,
+      "minutes": 720,
+      "port": 47031,
+      "global_batch": 32,
+      "method": "BF16 MiniCPM LoRA SFT, AdamW/cosine, rank 16 alpha32. Freeze vision backbone and aligner.",
+      "acceptance": "Identical SFT schedule and full frozen heldout questions. Compare six per-task scores, macro average, failures and paired image bootstrap.",
+      "limits": "Absence labels are defined by the COCO instance annotations. Avoid claims of exhaustive real-world absence.",
+      "blind_gold_sha256": "79ab62eb4e3f3a38b62297a9321661084199127998744c677c6768ebc7137a05",
+      "training_task_counts": {
+        "compare_count": 1236,
+        "count": 1464,
+        "frame_position": 718,
+        "presence": 3335,
+        "relation": 655,
+        "size": 362
+      }
+    },
+    "minicpm_balanced": {
+      "trainer": "minicpm",
+      "goal": "Compare sampling mixtures for naturally imbalanced COCO six-task reasoning",
+      "run": "results/minicpm-coco-task-balance-pair-v1/balanced",
+      "output": "results/minicpm-coco-task-balance-pair-v1/balanced/train",
+      "dataset_sha256": "439437c530ff155830b236ce6d3c17afceabea0ce3c71da63282719101727c2e",
+      "rows": {
+        "dev": 2758,
+        "test": 2729,
+        "train": 7770
+      },
+      "groups": {
+        "dev": 254,
+        "test": 252,
+        "train": 2061
+      },
+      "source": "incoming/minicpm-textvqa-domain-batch-5a247f66a58e2aea/tools",
+      "source_files": {
+        "cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+        "collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+        "gen_long_training/dataset.py": "5f9c9847c54573639f5d39097b849e60ef67219f991ec8900762e0ba175e16af",
+        "gen_long_training/minicpm.py": "24a91d946aacfeac67094779ccfbade23218062d660f28b6f3d0a364caa18b1e",
+        "gen_long_training/minicpm_progress.py": "e19978e3b34c08ad69d9bec262bf1a219aa2f51a85fd2c90f027c43df10a123f",
+        "m01_training.py": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6",
+        "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+        "tuning_queue.py": "2b5f636ef5ac9e3f5bf5730f91849f4f3606227d65e2f154cd3b61b76fe6c354"
+      },
+      "template_recipe": "results/minicpm-textvqa-numeric-160-dcu64-v1/recipe.json",
+      "template_recipe_sha256": "9fa0a0666eaee58e85362e80d256133a42d7a524db10dd6458e7751b51056c30",
+      "parent": "1103606",
+      "nodes": [
+        "f13r4n07"
+      ],
+      "cards": 8,
+      "steps": 720,
+      "save_steps": 180,
+      "minutes": 720,
+      "port": 47032,
+      "global_batch": 32,
+      "method": "BF16 MiniCPM LoRA SFT, AdamW/cosine, rank 16 alpha32. Freeze vision backbone and aligner.",
+      "acceptance": "Identical SFT schedule and full frozen heldout questions. Compare six per-task scores, macro average, failures and paired image bootstrap.",
+      "limits": "Absence labels are defined by the COCO instance annotations. Avoid claims of exhaustive real-world absence.",
+      "blind_gold_sha256": "79ab62eb4e3f3a38b62297a9321661084199127998744c677c6768ebc7137a05",
+      "training_task_counts": {
+        "compare_count": 1295,
+        "count": 1295,
+        "frame_position": 1295,
+        "presence": 1295,
+        "relation": 1295,
+        "size": 1295
+      }
+    },
+    "sdxl_512": {
+      "trainer": "sdxl",
+      "goal": "Isolate 512 versus 256 training resolution at 80 identical optimizer steps and 4,000 same training images",
+      "steps": 80,
+      "save_steps": 20,
+      "parent": "1194900",
+      "nodes": [
+        "f14r3n02",
+        "f14r3n03"
+      ],
+      "cards": 16,
+      "minutes": 480,
+      "port": 47033,
+      "learning_rate": 0.0001,
+      "global_batch": 128,
+      "run": "datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1",
+      "manifest": "datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1/manifest.jsonl",
+      "dataset_sha256": "098ce415505a1d3b4ea52f12e33bebc993f43d59d3bbe9ad3e5e904bdf49748c",
+      "output": "results/sdxl-gen02-coco4000-ddp16-res512-pilot80-v1",
+      "source": "incoming/sdxl-configurable-resolution-945f17eaff4b8eb2/tools",
+      "source_files": {
+        "cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+        "cluster_workbench_training.py": "b4b3b7ecc7f36d0e4d16cb9f921d2e5e7bf38acb0bb543f3296c873301f5fe0b",
+        "collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+        "m01_training.py": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6",
+        "prepare_m01_textvqa.py": "131aa376f6f162c961e61fde3f397c30850186665ff89ef8961718b5d4826892",
+        "read_training_slurm_membership.py": "9b3b0ca57c7ade5c28874faf46aa6925178ec0536f666842a085a76825d06de7",
+        "run_training_flow.py": "22b3e7e942f346ae69973f16cc34784ba065f5c2301b98cc756b0a9b310ae75b",
+        "sample_training80_busy.py": "6e4a964b9fe4af69974a73dc1f5d3338d1c7cacc7d68426d0890c58cd158e324",
+        "sdxl_long_training/checkpoint.py": "a16c9235449535256c91e6a756cf9ddc47e2291629f0c5a92b079aa81f126481",
+        "sdxl_long_training/worker.py": "bf8c19dc7e9ad36bc5ea7fddb1ef4ba79c36a37171ce579a849d6b0307305b02",
+        "training_dispatch_allocation.py": "bc68718ab63ee923e3a193f62d9e16a599f116c810c39b6f634bee62a5d17e33",
+        "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+        "tuning_queue.py": "2b5f636ef5ac9e3f5bf5730f91849f4f3606227d65e2f154cd3b61b76fe6c354",
+        "sdxl_long_training/launch.py": "945f17eaff4b8eb2a068639f4f58bf3c441915df2efe94f6e4c76ba3ec5ef0e0",
+        "sdxl_long_training/data.py": "54fdfbc8246fbdeab29d80b3381c6e0ddb3c8cafc866d0ba38dd6b3d65004e05"
+      },
+      "reference_slurm": "1194900.4211",
+      "acceptance": "Compare both adapter arms at the same evaluation resolution and matched prompts/seeds. Record step time and device memory separately.",
+      "resolution": 512
+    }
+  }
+}
