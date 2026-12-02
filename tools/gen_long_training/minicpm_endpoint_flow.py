@@ -14,13 +14,8 @@ from time import monotonic, sleep
 
 import dataset
 import minicpm_eval as evaluator
-from minicpm import validate, wait_for_successful_step
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from cluster_node_heartbeat import write_snapshot
-from cluster_workbench_training import register
-from dispatch_domain_training_batch import admit, slurm_steps
-from publish_training_queue import export, publish
 
 
 POLICY = "short-answer-v1"
@@ -32,6 +27,8 @@ def read(path):
 
 def set_queue(project, cfg, state, reason, native=None):
     import fcntl
+    from cluster_node_heartbeat import write_snapshot
+    from publish_training_queue import export, publish
     stamp = datetime.now(timezone.utc).isoformat()
     path = project / "control/training-submission-queue/latest.json"
     row = dict(id=cfg["id"], title=cfg["title"], priority=4, requested_cards=cfg["cards"], state=state, reason=reason)
@@ -71,6 +68,8 @@ def worker(project, cfg, training):
 
 
 def baseline(project, cfg, rows, assets):
+    from minicpm import wait_for_successful_step
+
     home = project / cfg["baseline_predictions"]
     doc = read(dataset.pinned(home, "predictions.json", cfg["baseline_receipt_sha256"]))
     member = doc["arms"]["base"]
@@ -113,12 +112,16 @@ def final_checkpoint(project, cfg):
                     raise ValueError("Final checkpoint receipt differs from original training")
                 for name in ("adapter_config.json", "adapter_model.safetensors"):
                     dataset.pinned(cp, name, doc["checkpoint_sha256"][name])
+                if "final_result_sha256" in cfg and dataset.file_hash(result) != cfg["final_result_sha256"]:
+                    raise ValueError("Recovered evaluation differs from the verified terminal source")
                 return result
         sleep(20)
     raise TimeoutError("Original checkpoint has not reached its verified terminal within the bounded window")
 
 
 def merge(project, cfg, rows, base_doc, base_path, assets, training):
+    from minicpm import wait_for_successful_step
+
     output = project / cfg["output"]
     world = cfg["cards"]
     parts, combined, steps = {}, {}, set()
@@ -159,6 +162,10 @@ def merge(project, cfg, rows, base_doc, base_path, assets, training):
 
 
 def run(project, claim, cfg):
+    from cluster_workbench_training import register
+    from dispatch_domain_training_batch import admit, slurm_steps
+    from minicpm import validate
+
     run = project / cfg["run"]
     output = project / cfg["output"]
     parent = cfg["eval_parent"]
