@@ -1,9 +1,9 @@
-"""Turn official COCO instances into four image-disjoint visual question tasks."""
+"""Turn official COCO instances into image-disjoint visual question tasks."""
 
 from argparse import ArgumentParser
 from collections import Counter, defaultdict
 from hashlib import sha256
-from itertools import combinations
+from itertools import combinations, islice
 import json
 from pathlib import Path
 from zipfile import ZipFile
@@ -16,6 +16,11 @@ PROMPTS = {
     "count": "COCO visible object counting",
     "presence": "COCO object presence verification",
     "size": "COCO visible object size comparison",
+}
+
+EXTENDED_PROMPTS = {
+    "compare_count": "COCO comparative object counting",
+    "frame_position": "COCO absolute horizontal object localization",
 }
 
 
@@ -60,7 +65,44 @@ def questions(boxes, categories, width, height, ident):
             yield "size", f'Which object occupies the larger bounding box in the image, "{options[0]}" or "{options[1]}"?', a if aa > ab else b
 
 
-def build(source, annotation_zip, annotation_sha, release_sha, out):
+def extended_questions(boxes, categories, width, height, ident):
+    visible = defaultdict(list)
+    crowd = {b["category_id"] for b in boxes if b["iscrowd"]}
+    for box in boxes:
+        if box["category_id"] not in crowd:
+            visible[box["category_id"]].append(box["bbox"])
+
+    stable = sorted(visible, key=lambda c: deterministic(f"compare:{ident}:{c}"))
+    countable = [c for c in stable if len(visible[c]) <= 5 and all(
+        w * h >= .004 * width * height for _, _, w, h in visible[c])]
+    for first, second in islice(combinations(countable, 2), 2):
+        for a, b in ((first, second), (second, first)):
+            na, nb = len(visible[a]), len(visible[b])
+            answer = "more" if na > nb else "fewer" if na < nb else "equal"
+            yield "compare_count", (
+                f'Are there more or fewer "{categories[a]}" objects than "{categories[b]}" objects in the image? '
+                'Reply more, fewer, or equal.'), answer
+
+    for cat in stable[:4]:
+        if len(visible[cat]) != 1:
+            continue
+        x, _, w, h = visible[cat][0]
+        center = (x + w / 2) / width
+        if w * h < .004 * width * height or not 0 <= center <= 1:
+            continue
+        if min(abs(center - 1 / 3), abs(center - 2 / 3)) < .05:
+            continue
+        answer = "left" if center < 1 / 3 else "right" if center > 2 / 3 else "center"
+        yield "frame_position", (
+            f'Which horizontal third contains the center of the "{categories[cat]}"? '
+            'Reply left, center, or right.'), answer
+
+
+def build(source, annotation_zip, annotation_sha, release_sha, out, tasks=None):
+    labels = PROMPTS | EXTENDED_PROMPTS
+    tasks = tuple(PROMPTS) if tasks is None else tuple(tasks)
+    if not tasks or len(set(tasks)) != len(tasks) or any(task not in labels for task in tasks):
+        raise ValueError("Expected unique supported question tasks")
     if dataset.file_hash(annotation_zip) != annotation_sha or dataset.file_hash(source / "receipt.json") != release_sha:
         raise ValueError("Official asset or frozen photo release changed")
     raw = json.loads((source / "receipt.json").read_bytes())
@@ -69,7 +111,7 @@ def build(source, annotation_zip, annotation_sha, release_sha, out):
     ids = {r["official_image_id"] for r in photos}
     if len(ids) != len(photos) or len({r["sha256"] for r in photos}) != len(photos):
         raise ValueError("Expected one independent entry per COCO image")
-    assembled = {k: defaultdict(list) for k in PROMPTS}
+    assembled = {k: defaultdict(list) for k in tasks}
     with ZipFile(annotation_zip) as archive:
         boxes, images, categories = defaultdict(list), {}, {}
         for split in ("train", "val"):
@@ -88,9 +130,15 @@ def build(source, annotation_zip, annotation_sha, release_sha, out):
         if split not in dataset.SPLITS or photo["license"] != "CC-BY-2.0" or not photo["attribution"]["photo_page"]:
             raise ValueError("Incomplete photo provenance")
         path = dataset.pinned(source, photo["file"], photo["sha256"])
-        data = questions(boxes[ident], categories, *images[ident], ident)
-        for i, (kind, q, answer) in enumerate(data):
-            assembled[kind][split].append((ident, i, path, q, answer))
+        generators = [questions]
+        if any(task in EXTENDED_PROMPTS for task in tasks):
+            generators.append(extended_questions)
+        index = 0
+        for generator in generators:
+            for kind, q, answer in generator(boxes[ident], categories, *images[ident], ident):
+                if kind in assembled:
+                    assembled[kind][split].append((ident, index, path, q, answer))
+                index += 1
     results = {}
     for kind, items in assembled.items():
         rows = {s: len(items[s]) for s in dataset.SPLITS}
@@ -117,11 +165,13 @@ def build(source, annotation_zip, annotation_sha, release_sha, out):
             dataset.write_rows(path, records)
         gold = dst / "blind-labels.jsonl"
         dataset.write_rows(gold, blind)
-        receipt = dict(schema=1, model="minicpm", dataset_name=PROMPTS[kind], rows=rows, groups=groups,
+        receipt = dict(schema=1, model="minicpm", dataset_name=labels[kind], rows=rows, groups=groups,
                        manifest_sha256=dataset.file_hash(manifest), source_release_receipt_sha256=release_sha,
                        annotation_sha256=annotation_sha, blind_gold_sha256=dataset.file_hash(gold),
                        outputs={s: p.relative_to(run).as_posix() for s,p in paths.items()},
                        output_sha256={s: dataset.file_hash(p) for s,p in paths.items()})
+        if kind in EXTENDED_PROMPTS:
+            receipt["answer_counts"] = {s: dict(Counter(item[4] for item in items[s])) for s in dataset.SPLITS}
         dataset.write(dst / "receipt.json", receipt)
         results[kind] = dict(state="INPUT_READY", run=str(run), receipt_sha256=dataset.file_hash(dst / "receipt.json"),
                              receipt=receipt)
@@ -135,9 +185,10 @@ def main():
     p.add_argument("output", type=Path)
     p.add_argument("--annotations-sha256", required=True)
     p.add_argument("--release-sha256", required=True)
+    p.add_argument("--tasks", nargs="+", choices=tuple(PROMPTS | EXTENDED_PROMPTS))
     a = p.parse_args()
     print(json.dumps(build(a.source.resolve(strict=True), a.annotations.resolve(strict=True), a.annotations_sha256,
-                           a.release_sha256, a.output.resolve()), ensure_ascii=False))
+                           a.release_sha256, a.output.resolve(), a.tasks), ensure_ascii=False))
 
 
 if __name__ == "__main__":

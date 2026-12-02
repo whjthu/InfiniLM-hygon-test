@@ -39,8 +39,8 @@ def under(project, name):
     return path
 
 
-def command(*args):
-    return subprocess.check_output(args, text=True, timeout=22)
+def command(*args, timeout=22):
+    return subprocess.check_output(args, text=True, timeout=timeout)
 
 
 def slurm_fields(line):
@@ -94,11 +94,17 @@ def inspect_step(project, entry):
     return result
 
 
+def output_started(output, trainer):
+    if trainer == "gemma":
+        return any((output / name).exists() for name in ("launch-attempt.json", "submission.json", "model-output"))
+    return output.exists()
+
+
 def stage(project, home, cases):
     entries = {}
     for key, case in cases.items():
         output = under(project, case["output"])
-        if output.exists():
+        if output_started(output, case["trainer"]):
             raise ValueError("Output already exists")
         source = under(project, case["source"])
         for name, expected in case["source_files"].items():
@@ -130,6 +136,23 @@ def stage(project, home, cases):
             if checked["nodes"] != case["nodes"] or checked["data_sha256"] != case["dataset_sha256"]:
                 raise ValueError("Saved MiniCPM preflight differs from the claim")
             argv = [*base, "launch", *shared_args, str(output / "result.json"), *shared_flags]
+        elif case["trainer"] == "gemma":
+            run = under(project, case["run"])
+            if run != output or len(case["nodes"]) != 1:
+                raise ValueError("Prepared Gemma scope requires its own staged run and one GPU node")
+            data_receipt = run / "data/data.json"
+            if digest(data_receipt) != case["dataset_sha256"] or read(data_receipt)["rows"] != case["rows"]:
+                raise ValueError("Prepared Gemma dataset differs from the published identity")
+            runtime = run / "runtime.json"
+            if digest(runtime) != case["runtime_sha256"]:
+                raise ValueError("Gemma runtime differs from the published identity")
+            launch = source / "tools/vlm_long_training/launch.py"
+            shared_args = ["gemma", str(run), str(project), str(runtime)]
+            common = [sys.executable, "-B", str(launch)]
+            command(*common, "preflight", *shared_args, "1", str(case["steps"]), case["learning_rate"], timeout=90)
+            pre = run / "preflight.json"
+            argv = [*common, "train", *shared_args, case["parent"], case["nodes"][0], str(case["steps"]),
+                    str(case["minutes"]), str(case["port"]), case["learning_rate"], str(case["save_steps"])]
         elif case["trainer"] == "sdxl":
             base = [sys.executable, "-B", str(source / "sdxl_long_training/launch.py")]
             manifest = under(project, case["manifest"])
@@ -156,7 +179,7 @@ def dispatch(project, home, entries, commit):
     for key, entry in entries.items():
         case = entry["case"]
         try:
-            if (home / f"{key}-intent.json").exists() or under(project, case["output"]).exists():
+            if (home / f"{key}-intent.json").exists() or output_started(under(project, case["output"]), case["trainer"]):
                 results[key] = {"state": "ORIGINAL_SCOPE_EXISTS", **inspect_step(project, entry)}
                 continue
             if digest(under(project, entry["preflight"])) != entry["preflight_sha256"]:
@@ -164,6 +187,11 @@ def dispatch(project, home, entries, commit):
             source = under(project, case["source"])
             if any(digest(under(source, p)) != h for p, h in case["source_files"].items()):
                 raise ValueError("Reviewed trainer source changed after preflight")
+            if case["trainer"] == "gemma":
+                run = under(project, case["run"])
+                if (digest(run / "data/data.json") != case["dataset_sha256"]
+                        or digest(run / "runtime.json") != case["runtime_sha256"]):
+                    raise ValueError("Gemma staged data or runtime changed after preflight")
             admit(home, case)
             write_once(home / f"{key}-intent.json", {"commit": commit, **entry})
             with (home / f"{key}.log").open("xb") as log:

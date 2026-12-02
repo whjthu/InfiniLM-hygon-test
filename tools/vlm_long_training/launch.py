@@ -411,8 +411,14 @@ def main():
         if mode == "smoke":
             parent, node, port, lr = args
             return smoke(*common, parent, node, int(port), lr)
-        parent, nodes, steps, minutes, port, lr = args
-        return train(*common, parent, nodes.split(","), int(steps), int(minutes), int(port), lr)
+        parent, nodes, steps, minutes, port, lr, *interval = args
+        need(len(interval) <= 1, "Expected at most one checkpoint interval")
+        save_steps = int(interval[0]) if interval else None
+        if save_steps is not None:
+            need(0 < save_steps <= int(steps) and int(steps) % save_steps == 0,
+                 "Checkpoint interval must divide the planned updates")
+        return train(*common, parent, nodes.split(","), int(steps), int(minutes), int(port), lr,
+                     checkpoint_interval=save_steps)
     if len(sys.argv) > 1 and sys.argv[1] in {"resume-inventory", "development", "record"}:
         mode, run, *args = sys.argv[1:]
         if mode == "resume-inventory":

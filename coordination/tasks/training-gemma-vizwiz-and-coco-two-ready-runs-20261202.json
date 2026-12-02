@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "dispatcher_sha256": "48a2a9af64cb927df118eded4153902de3beb948374a52efbdd5934e9894cb58",
+  "node_hold_sha256": {
+    "user-slurm-node-holds.json": "96b757b338e00c80c092ccc67550355bc6f15986ada79d0d0420a3c9e79155c5",
+    "infiniops-slurm-node-hold.json": "417a81b80b826677a00e636d75879bb51ae03a9c97b4dfff31cfd371bd5dd779"
+  },
+  "converter_sha256": "a1ad2b7f7cf143e038515e2013841d84f49f0d9a011680f94b6049ca7098c8bc",
+  "dataset_readiness_sha256": "da00f5a8e7547b8e0423aba1b733f35b214abe3fa50e13c0e784305ee094a927",
+  "gemma_data_readiness_sha256": "ccf5d163da8303179d46508341a0b2607989adbe3fcb40aaf14efe55bc3e1280",
+  "last_scheduler_observed_at": "2026-12-02T15:54:58.422347+00:00",
+  "jobs": {
+    "gemma_vizwiz_answerability": {
+      "trainer": "gemma",
+      "goal": "Answer assistive photo questions when supported and refuse when visual evidence is insufficient",
+      "run": "results/training-gemma-vizwiz-answerability96-20261202-v1",
+      "output": "results/training-gemma-vizwiz-answerability96-20261202-v1",
+      "source": "results/training-gemma-vizwiz-answerability96-20261202-v1/source",
+      "source_files": {
+        "tools/vlm_long_training/launch.py": "8ed2e37f812d2650dc1373dd7a0dade12bd7fc148e5ff2b68f21f2acd78f4801"
+      },
+      "runtime_sha256": "26ed824aacb730ffafc06c08981aae2a896587aa4a6dccc4c16c9faede042acc",
+      "dataset_sha256": "5814182bf140e78ba5dc3ced0e065800907301d16fc8167036e38d6dfb40f208",
+      "rows": {
+        "dev": 512,
+        "train": 3072
+      },
+      "groups": {
+        "dev": 256,
+        "train": 1536
+      },
+      "parent": "1103606",
+      "nodes": [
+        "f13r1n17"
+      ],
+      "cards": 8,
+      "steps": 96,
+      "save_steps": 24,
+      "minutes": 150,
+      "port": 46601,
+      "global_batch": 32,
+      "learning_rate": "1e-4",
+      "method": "Gemma-3-4B-IT native joint answerability and answer SFT, BF16, frozen vision, LoRA rank16/alpha32, SDPA.",
+      "acceptance": "Run official VQA score, refusal precision and recall, and unanswerability AP on withheld images different from train and dev. Compare the original base and the 16-update adapter."
+    },
+    "compare_count": {
+      "trainer": "minicpm",
+      "goal": "Compare instance counts for two visible categories",
+      "run": "results/coco-object-questions-extended-v1/compare_count",
+      "output": "results/coco-object-questions-extended-v1/compare_count/train",
+      "dataset_sha256": "b4cceca20967f32e7551a3655264063be3ce8304ed1165c007e58e1b8c7a9303",
+      "rows": {
+        "dev": 462,
+        "test": 452,
+        "train": 4218
+      },
+      "groups": {
+        "dev": 157,
+        "test": 152,
+        "train": 1417
+      },
+      "source": "incoming/minicpm-textvqa-domain-batch-5a247f66a58e2aea/tools",
+      "source_files": {
+        "cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+        "collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+        "gen_long_training/dataset.py": "5f9c9847c54573639f5d39097b849e60ef67219f991ec8900762e0ba175e16af",
+        "gen_long_training/minicpm.py": "24a91d946aacfeac67094779ccfbade23218062d660f28b6f3d0a364caa18b1e",
+        "gen_long_training/minicpm_progress.py": "e19978e3b34c08ad69d9bec262bf1a219aa2f51a85fd2c90f027c43df10a123f",
+        "m01_training.py": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6",
+        "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+        "tuning_queue.py": "2b5f636ef5ac9e3f5bf5730f91849f4f3606227d65e2f154cd3b61b76fe6c354"
+      },
+      "template_recipe": "results/minicpm-textvqa-numeric-160-dcu64-v1/recipe.json",
+      "template_recipe_sha256": "9fa0a0666eaee58e85362e80d256133a42d7a524db10dd6458e7751b51056c30",
+      "parent": "1103606",
+      "nodes": [
+        "f13r4n06"
+      ],
+      "cards": 8,
+      "steps": 320,
+      "save_steps": 80,
+      "minutes": 300,
+      "port": 46602,
+      "global_batch": 32,
+      "method": "BF16 MiniCPM LoRA SFT, AdamW/cosine, rank 16 alpha32. Freeze vision backbone and aligner.",
+      "acceptance": "Macro exact accuracy, reverse-question consistency, per-class recall and always-equal reference.",
+      "limits": "COCO image-disjoint annotated boxes; report all failures; majority labels are expected in this release.",
+      "blind_gold_sha256": "0d44f40eb6a26d165c8c6c4b2ebbeb0fa16471af6d6cc61a068c13cd360e1b70"
+    },
+    "frame_position": {
+      "trainer": "minicpm",
+      "goal": "Locate a unique object on an absolute left/center/right image grid",
+      "run": "results/coco-object-questions-extended-v1/frame_position",
+      "output": "results/coco-object-questions-extended-v1/frame_position/train",
+      "dataset_sha256": "b3e5d3232e06c858d11e8eef1795a5996ae80c29626ccdaea3538f2a85088133",
+      "rows": {
+        "dev": 257,
+        "test": 259,
+        "train": 2495
+      },
+      "groups": {
+        "dev": 164,
+        "test": 169,
+        "train": 1636
+      },
+      "source": "incoming/minicpm-textvqa-domain-batch-5a247f66a58e2aea/tools",
+      "source_files": {
+        "cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+        "collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+        "gen_long_training/dataset.py": "5f9c9847c54573639f5d39097b849e60ef67219f991ec8900762e0ba175e16af",
+        "gen_long_training/minicpm.py": "24a91d946aacfeac67094779ccfbade23218062d660f28b6f3d0a364caa18b1e",
+        "gen_long_training/minicpm_progress.py": "e19978e3b34c08ad69d9bec262bf1a219aa2f51a85fd2c90f027c43df10a123f",
+        "m01_training.py": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6",
+        "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+        "tuning_queue.py": "2b5f636ef5ac9e3f5bf5730f91849f4f3606227d65e2f154cd3b61b76fe6c354"
+      },
+      "template_recipe": "results/minicpm-textvqa-numeric-160-dcu64-v1/recipe.json",
+      "template_recipe_sha256": "9fa0a0666eaee58e85362e80d256133a42d7a524db10dd6458e7751b51056c30",
+      "parent": "1103606",
+      "nodes": [
+        "f13r4n09"
+      ],
+      "cards": 8,
+      "steps": 224,
+      "save_steps": 56,
+      "minutes": 300,
+      "port": 46603,
+      "global_batch": 32,
+      "method": "BF16 MiniCPM LoRA SFT, AdamW/cosine, rank 16 alpha32. Freeze vision backbone and aligner.",
+      "acceptance": "Macro exact accuracy, per-class recall and always-center reference.",
+      "limits": "COCO image-disjoint annotated boxes; report all failures; majority labels are expected in this release.",
+      "blind_gold_sha256": "76a23d939d3122aadf5b974fe83d0dc07aa8f963e2a0c8e13dbe74f3b219113b"
+    }
+  }
+}
