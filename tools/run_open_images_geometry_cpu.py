@@ -55,7 +55,8 @@ def execute(project, claim_path):
         raise ValueError("YFCC acquisition receipt differs")
     receipt = json.loads(receipt_path.read_bytes())
     archive = (base / receipt["path"]).resolve(strict=True)
-    if (receipt["state"] != "complete" or not archive.is_relative_to(base)
+    if (receipt["state"] != "complete" or receipt["sha256"] != claim["archive_content_sha256"]
+            or not archive.is_relative_to(base)
             or archive.stat().st_size != claim["archive_bytes"]):
         raise ValueError("YFCC source is missing or incomplete")
     with archive.open("rb") as stream:
