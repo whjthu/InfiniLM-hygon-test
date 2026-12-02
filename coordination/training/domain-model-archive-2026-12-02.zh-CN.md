@@ -14,3 +14,5 @@
 评测完成后保留原模型卡与权重，另附评分版本、逐例回执位置、全部失败和与原底座相同解码口径的对照结果。训练结束、权重归档、盲测通过分别登记。
 
 [四份机器可读模型卡](../../results/bw1000/2026-12-02/domain-model-archive-first-four-adapters.json) · [原盲测复核](../../results/bw1000/2026-12-02/training-minicpm-original-holdout-diagnostic-and-128dcu-terminal.json) · [归档程序](../../tools/archive_completed_adapters.py) · [训练目标和验收](submitted-domain-model-targets-2026-12-02.zh-CN.md)
+
+书刊与唱片封面读录模型 `1103606.7197` 于本轮归档，已核 120 次更新，用于读取可见标题、作者、刊名和专辑名。独立盲测有 105 条，正式效果待核。 [第五份模型卡](../../results/bw1000/2026-12-02/domain-model-archive-publication-reading-120.json)
