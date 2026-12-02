@@ -77,7 +77,7 @@ def check_data(run):
         with path.open(encoding="utf-8") as stream:
             first = json.loads(stream.readline())
         image, = first["images"]
-        if not Path(image).resolve().is_relative_to(run / "data/images") or not Path(image).is_file():
+        if not Path(image).resolve().is_relative_to((run / "data/images").resolve(strict=True)) or not Path(image).is_file():
             raise ValueError(f"{split} 未解析到共享目录下的实际图片")
     return ready
 
@@ -151,7 +151,7 @@ def train(run, project, parent, nodes, total_steps, minutes, port, *, data_run=N
         "metrics": {"path": "loss.jsonl", "format": "jsonl"}, "script": Path(__file__).resolve().relative_to(project).as_posix(),
         "repo_script": "tools/m01_training.py"})
     subprocess.run(["srun", f"--jobid={parent}", f"--job-name={label}", f"--nodes={len(nodes)}", f"--ntasks={len(nodes)}",
-                    "--ntasks-per-node=1", "--gres=dcu:8", "--cpus-per-task=64", "--mem=224000M", "--exclusive",
+                    "--ntasks-per-node=1", "--gres=dcu:8", "--mem=224000M", "--exclusive",
                     "--kill-on-bad-exit=1", "--immediate=60", f"--time={minutes}", f"--nodelist={','.join(nodes)}",
                     PYTHON, "-B", str(Path(__file__).resolve()), "worker", str(run), str(project), str(len(nodes)),
                     nodes[0], str(total_steps), str(port), str(recovered[1] or ""), str(data_run)], check=True)

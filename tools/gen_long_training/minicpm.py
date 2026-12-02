@@ -262,7 +262,7 @@ def launch(config, config_path, run, directory, project, output):
                   repo_script="tools/gen_long_training/minicpm.py"))
     n = len(config["nodes"])
     subprocess.run(["srun", f"--jobid={config['parent']}", f"--job-name={label}", f"--nodes={n}", f"--ntasks={n}",
-                    "--ntasks-per-node=1", "--gres=dcu:8", "--cpus-per-task=64", "--mem=224000M", "--exclusive",
+                    "--ntasks-per-node=1", "--gres=dcu:8", "--mem=224000M", "--exclusive",
                     "--kill-on-bad-exit=1", "--immediate=60", f"--time={config['minutes']}",
                     "--nodelist=" + ",".join(config["nodes"]), sys.executable, "-B", str(Path(__file__).resolve()),
                     "worker", str(config_path), str(run), str(directory), str(project), str(output),
