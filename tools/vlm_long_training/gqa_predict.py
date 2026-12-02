@@ -27,6 +27,18 @@ CAP = 64
 CHECKPOINT_FILES = ("adapter_config.json", "adapter_model.safetensors")
 NATIVE = {"internvl": ("internvl", "internvl_hf", 4096, 504, 43_646_976, 64),
           "gemma": ("gemma3_vision", "gemma3_vision", 512, 476, 29_802_496, 64)}
+PACKAGE_VERSIONS = {"ms-swift": "4.4.2", "transformers": "5.5.0", "peft": "0.19.1", "accelerate": "1.14.0",
+                    "torch": "2.10.0+das.opt1.dtk2604.2606161421.g91a580", "tokenizers": "0.22.2"}
+
+
+def evaluation_runtime(project, path):
+    config = launch.runtime_at(project, path, optional_fields=("evaluation_package_versions",))
+    versions = config.get("evaluation_package_versions", PACKAGE_VERSIONS)
+    need(isinstance(versions, dict) and versions.keys() == PACKAGE_VERSIONS.keys()
+         and all(isinstance(v, str) and re.fullmatch(r"[0-9A-Za-z.+_-]{1,120}", v)
+                 for v in versions.values()), "Require the complete exact evaluation provider versions")
+    config["evaluation_package_versions"] = versions
+    return config
 
 
 def binding(project, path):
@@ -114,9 +126,10 @@ def native_provider(runtime, local, allocated_per_node, provider="internvl"):
     from swift.model import get_model_processor
     from swift.template import get_template
 
-    expected = {"ms-swift": "4.4.2", "transformers": "5.5.0", "peft": "0.19.1", "accelerate": "1.14.0",
-                "torch": "2.10.0+das.opt1.dtk2604.2606161421.g91a580", "tokenizers": "0.22.2"}
-    need(all(version(name) == value for name, value in expected.items()), "Qualified original Swift environment differs")
+    expected = runtime["evaluation_package_versions"]
+    installed = {name: version(name) for name in expected}
+    changed = {name: (value, installed[name]) for name, value in expected.items() if installed[name] != value}
+    need(not changed, f"Pinned native evaluation package versions differ: {changed}")
     visible = torch.cuda.device_count()
     need(torch.version.hip == "6.3.26113" and not torch.version.cuda and visible in {1, allocated_per_node},
          "Unexpected allocated HIP geometry")
@@ -209,8 +222,7 @@ def native_provider(runtime, local, allocated_per_node, provider="internvl"):
 
 
 def rank_worker(project, config, runtime_path, adapter_path, prompts_name, prompts_sha, run, world, model="internvl"):
-    runtime = launch.read(runtime_path)
-    runtime["model"] = Path(runtime["model"]).resolve(strict=True)
+    runtime = evaluation_runtime(project, runtime_path)
     need(runtime["model"].is_relative_to(project), "Model is outside the bound project")
     plan = read_prompts(project, prompts_name, prompts_sha, model)
     bound = adapter_bindings(project, runtime, adapter_path, False, model)
@@ -253,7 +265,7 @@ def rank_worker(project, config, runtime_path, adapter_path, prompts_name, promp
 
 
 def container_worker(project, runtime_path, adapters, prompts, prompts_sha, run, world, model="internvl"):
-    runtime = launch.runtime_at(project, runtime_path)
+    runtime = evaluation_runtime(project, runtime_path)
     local = int(os.environ["SLURM_PROCID"])
     home = run / "cache" / str(local)
     home.mkdir(parents=True, exist_ok=True)
@@ -324,7 +336,7 @@ def merge(project, run, plan, bound, world, nodes):
 def controller(project, runtime_path, adapters, prompts, prompts_sha, run, parent, nodes, minutes, model="internvl"):
     need(not set(nodes) & user_held_nodes(launch.REPO), "The selected nodes include a live user reservation")
     need(set(nodes) <= set(scheduler("scontrol", "show", "hostnames", _parent_node_list(parent))), "Unowned nodes")
-    runtime = launch.runtime_at(project, runtime_path)
+    runtime = evaluation_runtime(project, runtime_path)
     launch.validate_runtime_bytes(runtime, project)
     plan = read_prompts(project, prompts, prompts_sha, model)
     bound = adapter_bindings(project, runtime, adapters, True, model)

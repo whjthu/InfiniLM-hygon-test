@@ -75,10 +75,11 @@ def swift_argv(model, runtime, run, nodes, steps, lr, resume=None, checkpoint_in
     return ["python3", "-B", str(runtime["swift_entry"]), "sft", *(item for pair in options.items() for item in pair)]
 
 
-def runtime_at(project, path):
+def runtime_at(project, path, *, optional_fields=()):
     config = read(path)
     fields = {"schema", "model", "container", "apptainer", "swift_entry", "pythonpath", "bind_ro", "pins"}
-    need(config.keys() == fields and config["schema"] == 1, "Invalid runtime configuration")
+    need(fields <= config.keys() <= (fields | set(optional_fields)) and config["schema"] == 1,
+         "Invalid runtime configuration")
     for key in ("model", "container", "apptainer", "swift_entry"):
         value = Path(config[key])
         need(value.is_absolute() and value.exists(), f"Missing runtime member {key}")
