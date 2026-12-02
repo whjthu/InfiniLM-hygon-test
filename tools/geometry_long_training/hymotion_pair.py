@@ -2,6 +2,7 @@
 
 import argparse
 from hashlib import sha256
+from importlib import import_module
 import json
 import math
 import os
@@ -68,6 +69,54 @@ def bind_step_rate(optimizer, rate, witness):
     return optimizer.register_step_pre_hook(before), optimizer.register_step_post_hook(after)
 
 
+def canonical_adapter(state, canonical_name):
+    mapped = {}
+    for name, value in state.items():
+        name = canonical_name(name)
+        need(name not in mapped, 'Checkpoint adapter names collide after native wrapper removal')
+        mapped[name] = value
+    need(bool(mapped), 'Checkpoint contains no trainable adapter tensors')
+    return mapped
+
+
+def journal_adapter_sha256(canonical):
+    """Match the native _adapter_sha name/shape/float32-byte framing."""
+    digest = sha256()
+    for name, tensor in sorted(canonical.items()):
+        value = tensor.detach().float().cpu().contiguous()
+        digest.update(name.encode('utf-8'))
+        digest.update(str(tuple(value.shape)).encode('ascii'))
+        digest.update(value.numpy().tobytes())
+    return digest.hexdigest()
+
+
+def publication_binding(backend, pair, source, folder, bindings, record):
+    from safetensors.torch import load_file
+
+    cp1 = source / 'continuous/checkpoint-1/state.pt'
+    cp2 = folder / 'checkpoint-2/state.pt'
+    adapter = folder / 'adapter-final.safetensors'
+    cp1_sha = pair.digest(cp1)
+    cp2_sha = pair.digest(cp2)
+    export_sha = pair.digest(adapter)
+    payload = backend.hy_resume.load_checkpoint(cp2)
+    final = pair.checkpoint(backend, payload, 2)
+    canonical = canonical_adapter(payload['state']['trainable'], backend._adapter_parameter_name)
+    expected = journal_adapter_sha256(canonical)
+    exported = load_file(str(adapter), device='cpu')
+    tree = backend.hy_resume.tree_sha256
+    from_checkpoint, from_export = tree(canonical), tree(exported)
+    need(pair.digest(cp2) == cp2_sha and pair.digest(adapter) == export_sha, 'Final artifacts changed during CPU inspection')
+    report = dict(original_cp1_expected_sha256=bindings['cp1'], original_cp1_read_sha256=cp1_sha,
+        original_cp1_unchanged=cp1_sha == bindings['cp1'], cp2_file_sha256=cp2_sha,
+        cp2_native_resume_tree_sha256=final['adapter_SHA256'], cp2_canonical_journal_sha256=expected,
+        output_journal_sha256=record['adapter_after'], journal_matches_cp2=expected == record['adapter_after'],
+        cp2_canonical_tensor_tree_sha256=from_checkpoint, export_tensor_tree_sha256=from_export,
+        export_matches_cp2=from_checkpoint == from_export, export_file_sha256=export_sha,
+        native_tensor_count=len(canonical), export_tensor_count=len(exported))
+    return final, report
+
+
 def compare(source, a, b):
     need(a['pid'] != b['pid'] and a['step'] == b['step'] and a['step'] != ORIGINAL
          and bool(FRAME.fullmatch(a['step'])), 'Missing separate processes on one new Slurm step')
@@ -80,6 +129,12 @@ def compare(source, a, b):
              and row['adapter_before'] == source['expected']['adapter_before']
              and row['adapter_after'] != row['adapter_before']
              and row['operand_SHA256'] == source['expected']['operand_SHA256'], 'Resumed step does not match original CP1')
+        binding = item['publication_binding']
+        need(all(binding[key] is True for key in ('original_cp1_unchanged', 'journal_matches_cp2', 'export_matches_cp2'))
+             and binding['cp2_native_resume_tree_sha256'] == item['checkpoint']['adapter_SHA256']
+             and binding['cp2_canonical_journal_sha256'] == row['adapter_after']
+             and binding['cp2_file_sha256'] == item['checkpoint_sha256']
+             and binding['export_file_sha256'] == item['adapter_sha256'], 'Publication identity does not match the verified arm')
     need(a['checkpoint'] == source['native'], 'Nominal rate failed to reproduce the original logical CP2')
     keys = ['optimizer_SHA256', 'RNG_SHA256', 'contract_SHA256', 'global_step', 'next_global_step',
             'next_data_cursor', 'next_data_epoch']
@@ -145,18 +200,21 @@ def arm(args, pair, bindings):
     record, = map(json.loads, rows)
     need(record['applied_lr'] == NATIVE, 'Old native journal no longer records the original configured rate')
     record.update(configured_lr=record['applied_lr'], applied_lr=witness[0]['actual_optimizer_lr'])
-    cp2 = folder / 'checkpoint-2/state.pt'
-    final = pair.checkpoint(module, module.hy_resume.load_checkpoint(cp2), 2)
-    need(pair.digest(cp1) == bindings['cp1'] and record['adapter_after'] == final['adapter_SHA256'],
-         'Original CP1 or final adapter publication mismatch')
+    need(metrics['adapter_sha_after'] == record['adapter_after'], 'Live native journal and summary adapter digests differ')
+    final, publication = publication_binding(module, pair, args.original, folder, bindings, record)
+    pair.exclusive(folder / 'publication-binding.json', publication)
+    need(publication['original_cp1_unchanged'], 'Original CP1 file SHA changed across the resumed update')
+    need(publication['journal_matches_cp2'], 'Canonical adapter journal SHA does not match saved CP2')
+    need(publication['export_matches_cp2'], 'Exported adapter tensors do not match canonical CP2 tensors')
     pair.exclusive(folder / 'receipt.json', dict(pid=os.getpid(), step=step, restored=restored[0],
-        cp1_sha256=bindings['cp1'], checkpoint=final, record=record, checkpoint_sha256=pair.digest(cp2),
-        adapter_sha256=pair.digest(folder / 'adapter-final.safetensors'), backend_sha256=sha256(source).hexdigest()))
+        cp1_sha256=bindings['cp1'], checkpoint=final, record=record, checkpoint_sha256=publication['cp2_file_sha256'],
+        adapter_sha256=publication['export_file_sha256'], publication_binding=publication,
+        backend_sha256=sha256(source).hexdigest()))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('bind', 'pair', 'native', 'half', 'verify'))
+    parser.add_argument('action', choices=('bind', 'pair', 'native', 'half', 'verify', 'diagnose-native'))
     for key in ('pair-code', 'original'):
         parser.add_argument('--' + key, type=Path, required=True)
     keys = ('framework', 'source', 'weights', 'qwen', 'clip', 'input-manifest', 'output')
@@ -170,6 +228,22 @@ def main():
         return
     if not args.output:
         parser.error('The selected action requires --output')
+    if args.action == 'diagnose-native':
+        if not args.framework:
+            parser.error('The diagnosis requires --framework for the original native checkpoint loader')
+        original = pair.original_worker()
+        need(original.digest(args.framework / original.BACKEND) == original.BACKEND_SHA, 'Native loader code has changed')
+        sys.path.insert(0, str(args.framework))
+        backend = import_module('gencuda.backends.hy_motion_training')
+        folder = args.output / 'native'
+        record, = map(json.loads, (folder / 'steps.ndjson').read_text(encoding='utf-8').splitlines())
+        need(record['global_step'] == 2 and record['AdamW_optimizer_step_returned'] is True
+             and record['applied_lr'] == NATIVE and record['operand_SHA256'] == source['expected']['operand_SHA256'],
+             'Expected one independently readable original-rate step from frozen CP1')
+        final, publication = publication_binding(backend, pair, args.original, folder, source, record)
+        print(json.dumps(dict(optimizer_updates=1, native_cp2_matches_original=final == source['native'],
+                              publication_binding=publication), sort_keys=True, allow_nan=False))
+        return
     if args.action in ('native','half'):
         arm(args, pair, source)
         return
