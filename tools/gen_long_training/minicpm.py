@@ -2,6 +2,7 @@
 
 from argparse import ArgumentParser
 from datetime import datetime, timezone
+from hashlib import sha256
 import json
 import math
 import os
@@ -15,7 +16,7 @@ import dataset
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
-from cluster_workbench_training import register_current
+from cluster_workbench_training import register
 from collect_cluster_workbench_slurm import fields, read
 from m01_training import _parent_node_list
 from training_pipeline_contracts import need_shared_storage
@@ -105,19 +106,41 @@ def resolve_inputs(run):
     return ready, *paths
 
 
+def training_label(project, directory):
+    relative = directory.relative_to(project)
+    if not re.fullmatch(r"[a-z0-9-]{1,48}", relative.name):
+        raise ValueError("Expected a short lowercase training stage name")
+    scope = sha256(relative.as_posix().encode("utf-8")).hexdigest()[:16]
+    return f"minicpm-{relative.name[:31]}-{scope}"
+
+
+def running_step(parent, label, job, step_id):
+    if job != parent or not re.fullmatch(r"[0-9]+", step_id):
+        raise ValueError("Expected a numbered step in the configured Slurm allocation")
+    handle = f"{job}.{step_id}"
+    rows = [row for line in read("scontrol", "show", "step", "-o", handle)
+            if (row := fields(line)).get("StepId") == handle]
+    if len(rows) != 1:
+        raise ValueError(f"Expected one exact Slurm record for {handle}, got {len(rows)}")
+    record = rows[0]
+    if record.get("Name") != label or record.get("State") != "RUNNING" or not record.get("StartTime"):
+        raise ValueError(f"Unexpected label, state or start time for Slurm step {handle}")
+    return record
+
+
 def worker(config, run, directory, project):
     nodes = read("scontrol", "show", "hostnames", os.environ["SLURM_STEP_NODELIST"])
     if set(nodes) != set(config["nodes"]) or len(nodes) != len(config["nodes"]):
         raise ValueError("SLURM actual nodes differ from recipe")
     rank = int(os.environ["SLURM_NODEID"])
     if rank == 0:
-        step = os.environ["SLURM_JOB_ID"] + "." + os.environ["SLURM_STEP_ID"]
-        raw, = read("scontrol", "show", "step", "-o", step)
-        record = fields(raw)
-        if record["StepId"] != step or not record["Name"].startswith("minicpm-"):
-            raise ValueError("Unexpected live Slurm identity")
-        dataset.write(directory / "submission.json", {"step": step, "started": record["StartTime"]})
-        register_current(project, directory.relative_to(project).as_posix())
+        label = training_label(project, directory)
+        record = running_step(config["parent"], label, os.environ["SLURM_JOB_ID"], os.environ["SLURM_STEP_ID"])
+        step, started = record["StepId"], record["StartTime"]
+        with (directory / "submission.json").open("x", encoding="utf-8", newline="\n") as marker:
+            json.dump({"step": step, "started": started}, marker)
+            marker.write("\n")
+        register(project, directory.relative_to(project).as_posix(), step, label, started)
     _, train, dev = resolve_inputs(run)
     cache = directory / "runtime-cache" / f"node-{rank}"
     for item in ("miopen-db", "miopen-kernels", "xdg"):
@@ -206,6 +229,9 @@ def launch(config, config_path, run, directory, project, output):
         raise ValueError("Model artifacts must remain in the shared run")
     if not Path(__file__).resolve().is_relative_to(project):
         raise ValueError("Copy the exact adapter and tools into the shared project checkout")
+    intent_path = directory / "launch-intent.json"
+    if intent_path.exists():
+        raise ValueError("This training directory already records a launch; use a new attempt directory")
     if len(set(config["nodes"]) & user_held_nodes(project)):
         raise ValueError("Requested nodes include a user or project hold")
     members = set(read("scontrol", "show", "hostnames", _parent_node_list(config["parent"])))
@@ -217,25 +243,23 @@ def launch(config, config_path, run, directory, project, output):
     if len(config["nodes"]) > 1 and (ready["groups"]["train"] < 3000 or ready["rows"]["train"] < 20000
                                     or min(ready["rows"]["dev"], ready["rows"]["test"]) < 256):
         raise ValueError("Insufficient independent train/dev/test data for this production recipe")
-    label = "minicpm-" + directory.name
-    if not re.fullmatch(r"minicpm-[a-z0-9-]{1,48}", label):
-        raise ValueError("Expected a unique short run name")
+    label = training_label(project, directory)
     if any(fields(line).get("Name") == label for line in read("scontrol", "show", "step", "-o", config["parent"])):
         raise ValueError("A matching numbered step already exists; reconcile it before retry")
     model_manifest = asset_identity(config, project)
     resume_source = resume_admission(config, run)
     directory.mkdir(parents=True, exist_ok=True)
+    with intent_path.open("x", encoding="utf-8") as marker:
+        json.dump(dict(label=label, config_sha256=dataset.file_hash(config_path), nodes=config["nodes"],
+                       model_manifest_sha256=model_manifest, steps=config["steps"], save_steps=config["save_steps"],
+                       data_receipt_sha256=dataset.file_hash(run / "dataset/receipt.json"),
+                       resume_source=resume_source), marker)
     dataset_name = ready.get("dataset_name", "包装净含量")
     dataset.write(directory / "workbench.json", dict(schema=1, title="MiniCPM · " + dataset_name, model="MiniCPM-V-4.6",
                   method="原生语言 LoRA SFT 对照", target_steps=config["steps"],
                   dataset=dict(name=dataset_name, **ready["rows"], sha256=ready["manifest_sha256"], manifest="dataset/receipt.json"),
                   metrics=dict(path="loss.jsonl", format="jsonl"), script=Path(__file__).resolve().relative_to(project).as_posix(),
                   repo_script="tools/gen_long_training/minicpm.py"))
-    with (directory / "launch-intent.json").open("x", encoding="utf-8") as marker:
-        json.dump(dict(label=label, config_sha256=dataset.file_hash(config_path), nodes=config["nodes"],
-                       model_manifest_sha256=model_manifest, steps=config["steps"], save_steps=config["save_steps"],
-                       data_receipt_sha256=dataset.file_hash(run / "dataset/receipt.json"),
-                       resume_source=resume_source), marker)
     n = len(config["nodes"])
     subprocess.run(["srun", f"--jobid={config['parent']}", f"--job-name={label}", f"--nodes={n}", f"--ntasks={n}",
                     "--ntasks-per-node=1", "--gres=dcu:8", "--cpus-per-task=64", "--mem=224000M", "--exclusive",
