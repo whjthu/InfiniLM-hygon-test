@@ -1,9 +1,12 @@
 """Evaluate a terminal Qwen adapter on unused public TextVQA image groups."""
 
 import argparse
+from collections import defaultdict
 import json
 import os
 from pathlib import Path
+import random
+import subprocess
 import sys
 from zipfile import ZipFile
 
@@ -87,11 +90,13 @@ def evaluate(output, plan_sha, model_path, checkpoint, adapter_sha, annotation_p
     model, processor = get_model_processor(str(model_path), model_type="qwen3_vl", load_model=True,
                                           download_model=False, device_map={"": 0},
                                           torch_dtype=torch.bfloat16, attn_impl="sdpa")
-    if hasattr(model, "peft_config") or processor.model_meta.template != "qwen3_vl":
-        raise ValueError("Expected original Qwen3-VL base and template")
+    if model.config.model_type != "qwen3_vl" or getattr(model, "peft_config", {}):
+        raise ValueError("Expected the original Qwen3-VL architecture with no attached adapters")
     model.eval().requires_grad_(False)
     template = get_template(processor, template_type="qwen3_vl", max_length=4096, max_pixels=262144,
                             truncation_strategy="raise")
+    if template.template_meta.template_type != "qwen3_vl":
+        raise ValueError("Resolved Swift template differs from the frozen Qwen3-VL template")
     engine = TransformersEngine(model, template=template, max_batch_size=1)
     config = RequestConfig(max_tokens=128, temperature=0, num_beams=1, n=1, stream=False)
     adapter = AdapterRequest(name="textvqa_960_eval", path=str(checkpoint))
@@ -132,6 +137,52 @@ def evaluate(output, plan_sha, model_path, checkpoint, adapter_sha, annotation_p
           "image_groups": len({r["group"] for r in prompts})})
 
 
+def audit(output, plan_sha):
+    prompt_path, result_path = output / "prompts.json", output / "result.json"
+    receipt = json.loads((output / "evaluation-step.json").read_bytes())
+    result = json.loads(result_path.read_bytes())
+    step = receipt["step"]
+    if (file_hash(prompt_path) != plan_sha or receipt["prompts_sha256"] != plan_sha
+            or result["prompts_sha256"] != plan_sha or result["slurm"] != step):
+        raise ValueError("Result and receipt must match the frozen holdout and exact Slurm step")
+    rows = subprocess.check_output(["sacct", "-nP", "-j", step, "-o", "JobIDRaw,State,ExitCode,Elapsed"],
+                                   text=True, timeout=16).splitlines()
+    terminal = [row.split("|") for row in rows if row.startswith(step + "|")]
+    if len(terminal) != 1 or terminal[0][1:3] != ["COMPLETED", "0:0"]:
+        raise ValueError("The evaluation has no successful terminal accounting")
+    prompts = json.loads(prompt_path.read_bytes())["rows"]
+    groups = {str(r["question_id"]): r["group"] for r in prompts}
+    if len(groups) != len(prompts) or len(set(groups.values())) != result["image_groups"]:
+        raise ValueError("Prompt or independent image count changed")
+    credits = {}
+    for arm in ("base", "adapter"):
+        path = output / f"{arm}.jsonl"
+        scores = result["scores"][arm]
+        if file_hash(path) != scores["predictions_sha256"]:
+            raise ValueError("Original predictions changed")
+        saved = json.loads((output / f"{arm}-credits.json").read_bytes())
+        credits[arm] = {r["sample_id"]: r["textvqa_credit_x30"] for r in saved}
+        if (len(saved) != len(groups) or credits[arm].keys() != groups.keys()
+                or scores["planned"] != len(groups)
+                or scores["failed"] != sum(r["status"] == "failed" for r in saved)
+                or scores["accuracy"] != sum(credits[arm].values()) / (30 * len(groups))):
+            raise ValueError("Per-question scores and full denominator differ")
+    pairs = defaultdict(lambda: [0, 0])
+    for question, group in groups.items():
+        pair = pairs[group]
+        pair[0] += credits["adapter"][question] - credits["base"][question]
+        pair[1] += 1
+    rng = random.Random(20261203)
+    bootstrap = []
+    for _ in range(5000):
+        picks = rng.choices(list(pairs.values()), k=len(pairs))
+        bootstrap.append(sum(total for total, _ in picks) / (30 * sum(count for _, count in picks)))
+    bootstrap.sort()
+    return dict(result, terminal=terminal[0], result_sha256=file_hash(result_path),
+                paired_delta=result["scores"]["adapter"]["accuracy"] - result["scores"]["base"]["accuracy"],
+                paired_by_image_bootstrap_95=[bootstrap[125], bootstrap[4874]])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
@@ -142,9 +193,15 @@ def main():
     worker = actions.add_parser("evaluate")
     for k in ("output", "plan_sha", "model_path", "checkpoint", "adapter_sha", "annotation_path", "framework", "parent"):
         worker.add_argument(k, type=Path if k in {"output", "model_path", "checkpoint", "annotation_path", "framework"} else str)
+    reader = actions.add_parser("audit")
+    reader.add_argument("output", type=Path)
+    reader.add_argument("plan_sha")
     args = vars(parser.parse_args())
-    if args.pop("action") == "plan":
+    action = args.pop("action")
+    if action == "plan":
         print(json.dumps(plan(**args), allow_nan=False))
+    elif action == "audit":
+        print(json.dumps(audit(**args), allow_nan=False))
     else:
         evaluate(**args)
 
