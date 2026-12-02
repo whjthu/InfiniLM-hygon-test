@@ -53,7 +53,7 @@ def holdout(run):
     return ready, rows
 
 
-def generate(run, training_result, model_path, output, policy):
+def generate(run, training_result, model_path, output, policy, read_holdout=holdout):
     if not os.environ.get("SLURM_STEP_ID", "").isdecimal():
         raise ValueError("Generate only inside an owned live numbered step")
     import torch
@@ -72,7 +72,7 @@ def generate(run, training_result, model_path, output, policy):
     for name in ("adapter_config.json", "adapter_model.safetensors"):
         expected[name] = result["checkpoint_sha256"][name]
         dataset.pinned(checkpoint, name, expected[name])
-    _, rows = holdout(run)
+    ready, rows = read_holdout(run)
     active = {}
     for row in rows:
         path = Path(row["image"]).resolve(strict=True)
@@ -140,7 +140,6 @@ def generate(run, training_result, model_path, output, policy):
         counts[arm] = dict(completed=len(rows) - failed, failed=failed)
     for name, digest in expected.items():
         dataset.pinned(checkpoint, name, digest)
-    ready, _ = holdout(run)
     dataset.write(output / "predictions.json", dict(planned=len(rows), arms=files, counters=counts,
                   model=str(model_path), checkpoint=str(checkpoint), adapter_sha256=expected, policy=policy,
                   heldout_sha256=ready["output_sha256"]["test"],
@@ -262,10 +261,23 @@ def launch(run, project, training_config, training_result, annotations_path, out
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
     dataset.write(output / "intent.json", {"label": label, "node": node, "parent": parent, "items": len(heldout),
                                              "checkpoint": accepted["checkpoint"], "policy": policy})
+    assets = config["assets"]
+    command = ["python3", "-B", str(Path(__file__).resolve()), "generate", str(run), str(training_result),
+               assets["model"], str(output / "predictions"), "--policy", policy]
+    subprocess.run(["srun", f"--jobid={parent}", "--nodes=1", "--ntasks=1", "--gres=dcu:1", "--exclusive",
+                    "--mem=64000M", "--kill-on-bad-exit=1", "--immediate=60",
+                    f"--time={minutes}", f"--nodelist={node}", f"--job-name={label}",
+                    *evaluation_container(project, output, assets, command)], check=True)
+    pred = output / "predictions"
+    step = json.loads((pred / "predictions.json").read_bytes())["slurm"]
+    wait_for_successful_step(step, label)
+    return score(run, pred, annotations_path, Path(assets["framework"]), output / "result.json", policy)
+
+
+def evaluation_container(project, output, assets, command):
     cache = output / "runtime-cache"
     for directory in ("miopen-db", "miopen-kernels", "xdg"):
         (cache / directory).mkdir(parents=True, exist_ok=True)
-    assets = config["assets"]
     binds = [f"{project}:{project}", "/opt/hyhal:/opt/hyhal:ro", f"{assets['model']}:{assets['model']}:ro",
              f"{assets['swift']}:/swift-runtime:ro", f"{assets['vision']}:/vision:ro",
              f"{assets['processor']}:/processor:ro", f"{assets['framework']}:{assets['framework']}:ro"]
@@ -273,18 +285,9 @@ def launch(run, project, training_config, training_result, annotations_path, out
                      MIOPEN_CUSTOM_CACHE_DIR=str(cache / "miopen-kernels"), XDG_CACHE_HOME=str(cache / "xdg"),
                      HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", OMP_NUM_THREADS="2", PYTHONNOUSERSITE="1",
                      PYTHONPATH=f"/vision:/processor:/swift-runtime/site:{assets['framework']}")
-    command = ["python3", "-B", str(Path(__file__).resolve()), "generate", str(run), str(training_result),
-               assets["model"], str(output / "predictions"), "--policy", policy]
     body = "set -e; source /opt/dtk/env.sh; exec " + shlex.join(["env", *(f"{k}={v}" for k, v in overrides.items()), *command])
-    subprocess.run(["srun", f"--jobid={parent}", "--nodes=1", "--ntasks=1", "--gres=dcu:1", "--exclusive",
-                    "--mem=64000M", "--kill-on-bad-exit=1", "--immediate=60",
-                    f"--time={minutes}", f"--nodelist={node}", f"--job-name={label}",
-                    assets["apptainer"], "exec", "--rocm", "--no-home", "--bind", ",".join(binds),
-                    assets["container"], "/bin/bash", "-c", body], check=True)
-    pred = output / "predictions"
-    step = json.loads((pred / "predictions.json").read_bytes())["slurm"]
-    wait_for_successful_step(step, label)
-    return score(run, pred, annotations_path, Path(assets["framework"]), output / "result.json", policy)
+    return [assets["apptainer"], "exec", "--rocm", "--no-home", "--bind", ",".join(binds),
+            assets["container"], "/bin/bash", "-c", body]
 
 
 def main():
