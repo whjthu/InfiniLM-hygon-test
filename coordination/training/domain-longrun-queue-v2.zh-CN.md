@@ -1,8 +1,8 @@
 # 领域模型长训队列
 
-共 **54 个目标、12 个底座**。本轮有 **5 项可立即提交**、2 项已提交或运行、46 项缺生产数据。立即提交目标为 20 项，尚差 15 项。
+共 **54 个目标、12 个底座**。12 月 2 日 21:12 核对，原先可立即提交的 5 项已启动，连同此前两项共 7 项正在训练，另有 1 项待盲测复核、46 项缺正式训练数据。 [本轮作业回执](../../results/bw1000/2026-12-02/training-domain-five-longrun-admission-and-data-status.json)
 
-可立即提交项有目标机预检回执、训练和盲测数据清单、实际启动参数及核对时的节点。现有运行、仅试训和仅评测分别记录。
+下方命令保留本轮已经执行的配方。作业号和采集时间见上方的作业回执。
 
 | 编号 | 模型和目标 | 当前状态 | 首段长训预算 | 交付物 |
 | ---- | ---- | ---- | ---- | ---- |
@@ -10,7 +10,7 @@
 | VLM02 | Qwen3-VL-8B-Instruct · 印尼零售收据总额与币种 | 缺生产数据 | 64 卡 · 192 步 · 全局 batch 128 | 收据总额与币种 JSON LoRA |
 | VLM03 | Qwen3-VL-8B-Instruct · 指针表盘读数与量程判断 | 缺生产数据 | 64 卡 · 320 步 · 全局 batch 128 | 读数和区间误差 LoRA |
 | VLM04 | Qwen3-VL-8B-Instruct · 同图中英文混排文字抄读 | 缺生产数据 | 64 卡 · 512 步 · 全局 batch 128 | 混排文本转写 LoRA |
-| VLM05 | Qwen3-VL-8B-Instruct · 密集小字区域定位与转写 | 可立即提交 | 64 卡 · 960 步 · 全局 batch 128 | 输出文字框和转写的 LoRA |
+| VLM05 | Qwen3-VL-8B-Instruct · 密集小字区域定位与转写 | 已启动 `1103606.7201` | 64 卡 · 960 步 · 全局 batch 128 | 输出文字框和转写的 LoRA |
 | VLM06 | Gemma-3-4B-IT · 地震信息卡数值与单位联合识别 | 缺生产数据 | 64 卡 · 512 步 · 全局 batch 128 | 事件卡数字和单位 LoRA |
 | VLM07 | Gemma-3-4B-IT · 弱画质照片回答或拒答 | 缺生产数据 · 1103606.7194 | 64 卡 · 384 步 · 全局 batch 128 | VizWiz 回答及拒答 LoRA |
 | VLM08 | Gemma-3-4B-IT · 读屏助手的一句话回答 | 缺生产数据 | 64 卡 · 240 步 · 全局 batch 128 | 简明读屏回答 LoRA |
@@ -56,12 +56,12 @@
 | GEO10 | VGGT-1B · 商品环拍大视差位姿 | 缺生产数据 | 64 卡 · 192 步 · 全局 batch 128 | 原 camera head 权重、相机约定及推理配置，冻结 aggregator，可原生重载 |
 | GEO11 | VGGT-1B · 暗光与运动模糊位姿 | 缺生产数据 | 64 卡 · 320 步 · 全局 batch 128 | 原 camera head 权重、相机约定及推理配置，冻结 aggregator，可原生重载 |
 | GEO12 | VGGT-1B · 低纹理位姿置信度与拒绝 | 缺生产数据 | 64 卡 · 320 步 · 全局 batch 128 | 原 camera head 权重、相机约定及推理配置，冻结 aggregator，可原生重载 |
-| NEW01 | MiniCPM-V-4.6 · 商品品牌读录 | 可立即提交 | 64 卡 · 192 步 · 全局 batch 128 | Reloadable BF16 MiniCPM LoRA with training, holdout and runtime manifest |
-| NEW02 | MiniCPM-V-4.6 · 书刊与唱片封面读录 | 可立即提交 | 8 卡 · 120 步 · 全局 batch 32 | Reloadable BF16 MiniCPM LoRA with training, holdout and runtime manifest |
-| NEW03 | MiniCPM-V-4.6 · 图中文字精确转录 | 可立即提交 | 8 卡 · 160 步 · 全局 batch 32 | Reloadable BF16 MiniCPM LoRA with training, holdout and runtime manifest |
-| NEW04 | MiniCPM-V-4.6 · 按方向读取文字 | 可立即提交 | 8 卡 · 96 步 · 全局 batch 32 | Reloadable BF16 MiniCPM LoRA with training, holdout and runtime manifest |
+| NEW01 | MiniCPM-V-4.6 · 商品品牌读录 | 已启动 `1103606.7198` | 64 卡 · 192 步 · 全局 batch 128 | Reloadable BF16 MiniCPM LoRA with training, holdout and runtime manifest |
+| NEW02 | MiniCPM-V-4.6 · 书刊与唱片封面读录 | 已启动 `1103606.7197` | 8 卡 · 120 步 · 全局 batch 32 | Reloadable BF16 MiniCPM LoRA with training, holdout and runtime manifest |
+| NEW03 | MiniCPM-V-4.6 · 图中文字精确转录 | 已启动 `1103606.7199` | 8 卡 · 160 步 · 全局 batch 32 | Reloadable BF16 MiniCPM LoRA with training, holdout and runtime manifest |
+| NEW04 | MiniCPM-V-4.6 · 按方向读取文字 | 已启动 `1103606.7200` | 8 卡 · 96 步 · 全局 batch 32 | Reloadable BF16 MiniCPM LoRA with training, holdout and runtime manifest |
 
-## 可立即提交
+## 本轮已执行的启动命令
 
 ### VLM05 密集小字区域定位与转写
 
