@@ -1,0 +1,459 @@
+{
+  "acceptance": "Exact numbered GPU accounting, eight unique physical ranks, three nonzero optimizer updates, all training losses, checkpoint with optimizer/scheduler and eight RNG witnesses, six independent development inputs. No formal quality or A100 parity credit.",
+  "case": "T06.domain-cc0-silhouette-DDP8-native-MSE-baseline",
+  "command": [
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-cc0-silhouette-caption-mse-ddp-f13r2n07-v1/tools/sdxl_long_training/launch.py",
+    "execute",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-cc0-silhouette-caption-mse-ddp-f13r2n07-v1",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-cc0-silhouette-caption-mse-ddp-f13r2n07-v1/data",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-cc0-silhouette-caption-mse-ddp-f13r2n07-v1/data/manifest.jsonl",
+    "--manifest-sha",
+    "9abb88e1fda745724ea7d08a92058a666cfe9fb6d29c02595750c3f531227b89",
+    "--parent",
+    "1103606",
+    "--nodes",
+    "f13r2n07",
+    "--scope",
+    "smoke",
+    "--port",
+    "41123",
+    "--steps",
+    "3",
+    "--save-steps",
+    "1",
+    "--minutes",
+    "20"
+  ],
+  "dataset": {
+    "dev": 6,
+    "dev_families": 2,
+    "global_batch": 8,
+    "mask_role": "Preserved for the later paired loss study; the smoke deliberately trains the native unweighted baseline only.",
+    "planned_exposures": 24,
+    "planned_updates": 3,
+    "source": "Poly Haven CC0 rendered studio packshots",
+    "test": 0,
+    "train": 24,
+    "train_families": 8
+  },
+  "final_model_goal": {
+    "artifact": "SDXL 1.0 UNet Attention LoRA rank4/alpha4 for neutral studio packshots with object identity and stable silhouette",
+    "effect": "Prespecify +5 percentage points in boundary F1 at a fixed tolerance or in foreground IoU, preserving CLIP Score within 5 percent of baseline and FID no more than 5 percent above it; score both groups separately and retain incomplete/invalid outputs.",
+    "heldout": ">=128 independently selected images from disjoint product families, and a separately labeled real-image cohort where the original masks and image rights are verified.",
+    "method": "Freeze official VAE and both text encoders; compare native MSE and per-pixel foreground-weighted MSE with identical assets, captions, tokenization, latents, noise, timesteps, steps and compute.",
+    "production": "After smoke, expand to >=300 source groups, >=6000 train images, >=128 dev and >=128 blind. Compare 8 and 16 nodes at global batch128. Exact original recipe A100 benchmark remains a separate scope."
+  },
+  "label": "sdxl-long-sdxl-cc0-silhouette-caption-mse-ddp-f13r2n07-v1",
+  "node": "f13r2n07",
+  "output": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-cc0-silhouette-caption-mse-ddp-f13r2n07-v1",
+  "owner": "bw1000",
+  "parent": "1103606",
+  "replay_allowed": false,
+  "resources": {
+    "CPU": "Slurm default",
+    "DCU": 8,
+    "distributed_world_size": 8,
+    "memory_MiB": 224000,
+    "minutes": 20
+  },
+  "runtime": {
+    "artifact": "results/sdxl-official-pipeline18-verify-77973a00e2004b8cb79c38cce05b6eb9",
+    "manifest_sha256": "b0a2515ad9a6422d83991788f6af7749bc50812ad0b4e028e52b86350c519175",
+    "provider": "results/training-t06-sdxl-runtime-v1",
+    "readiness_request": "408fb590f83d47628c62e3999cdc5150"
+  },
+  "schema": 1,
+  "scope_id": "5ce8d8a16bdc4be5b810684eff68e61b",
+  "source": {
+    "data/dev/images/dustpan-view-00.png": {
+      "bytes": 12287,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/dev/images/dustpan-view-00.png",
+      "sha256": "47343c2957f413c3711057a3bdd0b35bd2de80f0f8aee4fb2908cecb949d6bbf"
+    },
+    "data/dev/images/dustpan-view-01.png": {
+      "bytes": 11461,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/dev/images/dustpan-view-01.png",
+      "sha256": "10d33018a10728b837edbf0d04593372d624fb2acf77761b5a0b18bdb56ac4bf"
+    },
+    "data/dev/images/dustpan-view-02.png": {
+      "bytes": 6879,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/dev/images/dustpan-view-02.png",
+      "sha256": "712967b7a3c12355c91f31f1037c074023c6395ac4fd1893ab61ad52edf00c80"
+    },
+    "data/dev/images/seeding_tray_01-view-00.png": {
+      "bytes": 10793,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/dev/images/seeding_tray_01-view-00.png",
+      "sha256": "e356ce473ea78cd6965c98efb585409a98439d604489bea1f0f48e8b2151c9f2"
+    },
+    "data/dev/images/seeding_tray_01-view-01.png": {
+      "bytes": 10730,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/dev/images/seeding_tray_01-view-01.png",
+      "sha256": "4369f20df5e8b972ce358cff2a977685acaae8981dfb5c665564c45e149a2da4"
+    },
+    "data/dev/images/seeding_tray_01-view-02.png": {
+      "bytes": 10735,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/dev/images/seeding_tray_01-view-02.png",
+      "sha256": "e2eed6a06afd813f1a7fbcfe7b0a2c0a718f103bb0c48c9d4e61d72fdff9b915"
+    },
+    "data/dev/masks/dustpan-view-00.png": {
+      "bytes": 514,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/dev/masks/dustpan-view-00.png",
+      "sha256": "10f90e78f90050b1a7a9258e1b6d21557eb983ad93f3e4ff6fad84a0f7b4953a"
+    },
+    "data/dev/masks/dustpan-view-01.png": {
+      "bytes": 492,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/dev/masks/dustpan-view-01.png",
+      "sha256": "e90141766ba1a4fcebdba59e9600805918414984c70ee265ef2ea12f0ccafded"
+    },
+    "data/dev/masks/dustpan-view-02.png": {
+      "bytes": 349,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/dev/masks/dustpan-view-02.png",
+      "sha256": "b6a748aca85adc55ad11fa2e062c271eb094791e7034c3ddc3c50f440016c545"
+    },
+    "data/dev/masks/seeding_tray_01-view-00.png": {
+      "bytes": 554,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/dev/masks/seeding_tray_01-view-00.png",
+      "sha256": "ab554590802c23674624b4ed69cf06bb4a6c7794654e59ce0e0606f18836c7d3"
+    },
+    "data/dev/masks/seeding_tray_01-view-01.png": {
+      "bytes": 555,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/dev/masks/seeding_tray_01-view-01.png",
+      "sha256": "0507571967cbcfc6a75c9e6ac3a19382325d7d1c8dc25e63528b164e2c263507"
+    },
+    "data/dev/masks/seeding_tray_01-view-02.png": {
+      "bytes": 567,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/dev/masks/seeding_tray_01-view-02.png",
+      "sha256": "c80110c4970e4e00fb6e5de07a81718ad75836d3c679b70d00fe56d0cb155b24"
+    },
+    "data/manifest.jsonl": {
+      "bytes": 15042,
+      "repository": "local-only/sdxl-cc0-silhouette-caption-mse-ddp-f13r2n07-v1-manifest.jsonl",
+      "sha256": "9abb88e1fda745724ea7d08a92058a666cfe9fb6d29c02595750c3f531227b89"
+    },
+    "data/result.json": {
+      "bytes": 28429,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/result.json",
+      "sha256": "6019fe9ccc2f3d2755ddc286b260a688384995fad7f318975fab78a992b5b85c"
+    },
+    "data/train/images/Drill_01-view-00.png": {
+      "bytes": 13958,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/Drill_01-view-00.png",
+      "sha256": "8f6a962e992c83498379e5d9c2b925d0163e79e17c7163d617ff7195c3ead922"
+    },
+    "data/train/images/Drill_01-view-01.png": {
+      "bytes": 11359,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/Drill_01-view-01.png",
+      "sha256": "c102c17b18aff03fd74208656ee1a48d419dd087110321aeea84975c8fde9fd8"
+    },
+    "data/train/images/Drill_01-view-02.png": {
+      "bytes": 14160,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/Drill_01-view-02.png",
+      "sha256": "bbd6c47d5b065d65fd07cd819c1f724ff29a00f8608007a098e4227ed7e075b6"
+    },
+    "data/train/images/bolt_cutters_01-view-00.png": {
+      "bytes": 5989,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/bolt_cutters_01-view-00.png",
+      "sha256": "3533ee373cfe5f1191769d5c6a312718b75fd9644a147a635fbc1bb79b76e023"
+    },
+    "data/train/images/bolt_cutters_01-view-01.png": {
+      "bytes": 4560,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/bolt_cutters_01-view-01.png",
+      "sha256": "024ee5dcd8f0f1a1e95b4d2a8e4a7e072c1bb7a656a1e56dae33b96082fdfc41"
+    },
+    "data/train/images/bolt_cutters_01-view-02.png": {
+      "bytes": 5939,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/bolt_cutters_01-view-02.png",
+      "sha256": "32f5962016697c4ea601bcfdff0b1bbecb49dfab0abcd0cde30ae4361c95712d"
+    },
+    "data/train/images/combination_wrench-view-00.png": {
+      "bytes": 2885,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/combination_wrench-view-00.png",
+      "sha256": "69074f51e0fd9087bb4d28b2e97dddf06097a80589519f6792947d4c466b1973"
+    },
+    "data/train/images/combination_wrench-view-01.png": {
+      "bytes": 3386,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/combination_wrench-view-01.png",
+      "sha256": "95f76a6c8ce304a12674d87a65579a3145da1fea66b631b118beeaddb98e6138"
+    },
+    "data/train/images/combination_wrench-view-02.png": {
+      "bytes": 3193,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/combination_wrench-view-02.png",
+      "sha256": "7b425caa1652d45a30a60bac28826e31c948de128a92da39667cc4c62edded69"
+    },
+    "data/train/images/cross_pein_hammer-view-00.png": {
+      "bytes": 5857,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/cross_pein_hammer-view-00.png",
+      "sha256": "1d5f34a160c2c331c992dbc91c04145483029379e9acfb09395b18d81b01ece3"
+    },
+    "data/train/images/cross_pein_hammer-view-01.png": {
+      "bytes": 4972,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/cross_pein_hammer-view-01.png",
+      "sha256": "e0635b67922024d2ea07a010b428fef666ab6909120564f6c868af7be0ab5a92"
+    },
+    "data/train/images/cross_pein_hammer-view-02.png": {
+      "bytes": 5945,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/cross_pein_hammer-view-02.png",
+      "sha256": "5b16eb32ea0664ce4b25a8e0dca2c20639d007d44cea6fb58602d111bf03ac3d"
+    },
+    "data/train/images/crowbar_01-view-00.png": {
+      "bytes": 3369,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/crowbar_01-view-00.png",
+      "sha256": "947194d97322f167c5783c8cc5191c454f119b07a7c388fdcbbfc385426b2edd"
+    },
+    "data/train/images/crowbar_01-view-01.png": {
+      "bytes": 3725,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/crowbar_01-view-01.png",
+      "sha256": "6e223444e990c58603e85b47bec4685736330399817f3ae5292ba5a4f0d22946"
+    },
+    "data/train/images/crowbar_01-view-02.png": {
+      "bytes": 3501,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/crowbar_01-view-02.png",
+      "sha256": "d032089612b36b31703b61fa3c3a26d6405fe283a4cb6f3582ce5cd1e3c038ee"
+    },
+    "data/train/images/hand_plane_no4-view-00.png": {
+      "bytes": 14915,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/hand_plane_no4-view-00.png",
+      "sha256": "05516a6a0415f322b51515b4f3cb0dc257b6e88fe358357a73e294b862a6aa6e"
+    },
+    "data/train/images/hand_plane_no4-view-01.png": {
+      "bytes": 12967,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/hand_plane_no4-view-01.png",
+      "sha256": "b262536658896524cbf47a32bc020e4d61271628bbc144d23ff024d884f3bd4b"
+    },
+    "data/train/images/hand_plane_no4-view-02.png": {
+      "bytes": 14989,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/hand_plane_no4-view-02.png",
+      "sha256": "6c1836921c17806305caecea74ace80c9f255b8a8022ca80b4fe8f4689d9f613"
+    },
+    "data/train/images/measuring_tape_01-view-00.png": {
+      "bytes": 5174,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/measuring_tape_01-view-00.png",
+      "sha256": "62cc19d928f58900e70b6481ad2d11b62da26c62b253be18b3dff557bb1fd7ef"
+    },
+    "data/train/images/measuring_tape_01-view-01.png": {
+      "bytes": 7297,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/measuring_tape_01-view-01.png",
+      "sha256": "661cdca2eff10321c9bd99b692342f037f64de38d84eb95adad626f4f6192c0a"
+    },
+    "data/train/images/measuring_tape_01-view-02.png": {
+      "bytes": 4492,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/measuring_tape_01-view-02.png",
+      "sha256": "172843f728bb6450bb484f4ffc164e45c60732fdf2b971b8b20a1b27802e1833"
+    },
+    "data/train/images/screwdriver-view-00.png": {
+      "bytes": 4241,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/screwdriver-view-00.png",
+      "sha256": "95b352b1161fda919643b854273c4b7e94aefb022e2a6c413c6eda2055b64162"
+    },
+    "data/train/images/screwdriver-view-01.png": {
+      "bytes": 4193,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/screwdriver-view-01.png",
+      "sha256": "6ba591c06615248a4a3a86219ebabd7589ad39ecf4497288d78e625b3a271e18"
+    },
+    "data/train/images/screwdriver-view-02.png": {
+      "bytes": 4232,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/images/screwdriver-view-02.png",
+      "sha256": "70ed06ad18a849468823dd2295d8f25b6c49338ff1b0128a51124fa4f8baad3b"
+    },
+    "data/train/masks/Drill_01-view-00.png": {
+      "bytes": 742,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/Drill_01-view-00.png",
+      "sha256": "4d5dd54590c77fa63e4be415d11c7dfa5038736f0cb77f81154fab4380661600"
+    },
+    "data/train/masks/Drill_01-view-01.png": {
+      "bytes": 689,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/Drill_01-view-01.png",
+      "sha256": "3df6a96828f2753041c2f9ac82caab392b52ec7919313a442be54ec9d83c7e6d"
+    },
+    "data/train/masks/Drill_01-view-02.png": {
+      "bytes": 759,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/Drill_01-view-02.png",
+      "sha256": "c488655c4226a1a7ef5c933c16ed2a35d5e3074ee77348305ea6d9257485bce4"
+    },
+    "data/train/masks/bolt_cutters_01-view-00.png": {
+      "bytes": 542,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/bolt_cutters_01-view-00.png",
+      "sha256": "e95278a9c9ae90e18f84090fa8aa8cc841ab391947d83bc3edc86cb2c5daf649"
+    },
+    "data/train/masks/bolt_cutters_01-view-01.png": {
+      "bytes": 475,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/bolt_cutters_01-view-01.png",
+      "sha256": "7d1416aa6fc5f20afb966a3f2e763c014886d523bde6f5b1c215f09cf3e2d365"
+    },
+    "data/train/masks/bolt_cutters_01-view-02.png": {
+      "bytes": 548,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/bolt_cutters_01-view-02.png",
+      "sha256": "853dc011ecc0d42d82c57ace4dd51e8a563bb570ced00f55c28bcf88c838e046"
+    },
+    "data/train/masks/combination_wrench-view-00.png": {
+      "bytes": 308,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/combination_wrench-view-00.png",
+      "sha256": "955f7d9660a7a42f54b2d09d026746c00cca60e114a7a4ded076f3cbc2f1d9e0"
+    },
+    "data/train/masks/combination_wrench-view-01.png": {
+      "bytes": 272,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/combination_wrench-view-01.png",
+      "sha256": "d1f476bcdcc4d0624d519e4ee9252ba9b24b610e45ab1bd7cbecbf084994992c"
+    },
+    "data/train/masks/combination_wrench-view-02.png": {
+      "bytes": 338,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/combination_wrench-view-02.png",
+      "sha256": "ccb80d25add2a28a3679de42c7950c1ea31c38499cb0a3deac56c3e880785ff4"
+    },
+    "data/train/masks/cross_pein_hammer-view-00.png": {
+      "bytes": 460,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/cross_pein_hammer-view-00.png",
+      "sha256": "08536cbc40c72d52a1916f8c1baa00a77ce4454dd9a3920257f3b5bd7fd937bc"
+    },
+    "data/train/masks/cross_pein_hammer-view-01.png": {
+      "bytes": 455,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/cross_pein_hammer-view-01.png",
+      "sha256": "1e42808ad84a9068b20bc6445a08e4920ba5a417f7b853397699caac81c096d7"
+    },
+    "data/train/masks/cross_pein_hammer-view-02.png": {
+      "bytes": 454,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/cross_pein_hammer-view-02.png",
+      "sha256": "ec2c56a408186537e6a94f577cd84d33364853fcc02cefc0038e18816474479e"
+    },
+    "data/train/masks/crowbar_01-view-00.png": {
+      "bytes": 422,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/crowbar_01-view-00.png",
+      "sha256": "3f379fc61370bede990a5af9d686fedf50d38d5728f684049036f42b0f34b535"
+    },
+    "data/train/masks/crowbar_01-view-01.png": {
+      "bytes": 434,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/crowbar_01-view-01.png",
+      "sha256": "b922b6816fd5fdf87ae1a12f7d9bb223b5c52f53a711139a9c2fbbdc588dae74"
+    },
+    "data/train/masks/crowbar_01-view-02.png": {
+      "bytes": 477,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/crowbar_01-view-02.png",
+      "sha256": "1e3e3d142984a6825785fc930bcdc75ea30ac8915c83ba40b9e2fdc2e52cbcd9"
+    },
+    "data/train/masks/hand_plane_no4-view-00.png": {
+      "bytes": 758,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/hand_plane_no4-view-00.png",
+      "sha256": "2b1a07f3f982543a391aa8d100e7510270fade36d7f3b5f6be75e80de932427c"
+    },
+    "data/train/masks/hand_plane_no4-view-01.png": {
+      "bytes": 577,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/hand_plane_no4-view-01.png",
+      "sha256": "862ec6f7d5cf600bdf4200ee2957b50e5ca48ac8de6a31c17b93927e16824f58"
+    },
+    "data/train/masks/hand_plane_no4-view-02.png": {
+      "bytes": 769,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/hand_plane_no4-view-02.png",
+      "sha256": "9f02f11e2ba000671e8c948f95161da0c0b674ae33b2dcc422fbc8a6617fdcaa"
+    },
+    "data/train/masks/measuring_tape_01-view-00.png": {
+      "bytes": 501,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/measuring_tape_01-view-00.png",
+      "sha256": "19c2759536d5a91733335bf5c7eefb652c2f58b6f6f58a75f8276b8a343f25d1"
+    },
+    "data/train/masks/measuring_tape_01-view-01.png": {
+      "bytes": 585,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/measuring_tape_01-view-01.png",
+      "sha256": "3892f1985c3d2e30041a10f07b33f7d7f69f75cb6a1014f455a5cde157e563f2"
+    },
+    "data/train/masks/measuring_tape_01-view-02.png": {
+      "bytes": 482,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/measuring_tape_01-view-02.png",
+      "sha256": "f5aa230f140dc7a118e55e7cf875cde072cb3e91cc53653763fdab8091cf58e5"
+    },
+    "data/train/masks/screwdriver-view-00.png": {
+      "bytes": 455,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/screwdriver-view-00.png",
+      "sha256": "9df5d663ea286a763361056feba2aede04cc1bd5b8a5997272261afd16c5792c"
+    },
+    "data/train/masks/screwdriver-view-01.png": {
+      "bytes": 453,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/screwdriver-view-01.png",
+      "sha256": "a524513064a5443cb156a7db1f0a432e0ab1da9a9e83e765fe733f675f2604d2"
+    },
+    "data/train/masks/screwdriver-view-02.png": {
+      "bytes": 464,
+      "repository": "local-only/sdxl-polyhaven-silhouette-train24-dev6-v1/train/masks/screwdriver-view-02.png",
+      "sha256": "8097c9b597c6b8abe912f1f47c53be4247da8ec9ec6c38771ac2886f0322d635"
+    },
+    "tools/cluster_node_heartbeat.py": {
+      "bytes": 4670,
+      "repository": "tools/cluster_node_heartbeat.py",
+      "sha256": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8"
+    },
+    "tools/cluster_workbench_training.py": {
+      "bytes": 12574,
+      "repository": "tools/cluster_workbench_training.py",
+      "sha256": "b4b3b7ecc7f36d0e4d16cb9f921d2e5e7bf38acb0bb543f3296c873301f5fe0b"
+    },
+    "tools/collect_cluster_workbench_slurm.py": {
+      "bytes": 8053,
+      "repository": "tools/collect_cluster_workbench_slurm.py",
+      "sha256": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f"
+    },
+    "tools/m01_training.py": {
+      "bytes": 15720,
+      "repository": "tools/m01_training.py",
+      "sha256": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6"
+    },
+    "tools/prepare_m01_textvqa.py": {
+      "bytes": 7982,
+      "repository": "tools/prepare_m01_textvqa.py",
+      "sha256": "131aa376f6f162c961e61fde3f397c30850186665ff89ef8961718b5d4826892"
+    },
+    "tools/read_training_slurm_membership.py": {
+      "bytes": 14191,
+      "repository": "tools/read_training_slurm_membership.py",
+      "sha256": "9b3b0ca57c7ade5c28874faf46aa6925178ec0536f666842a085a76825d06de7"
+    },
+    "tools/run_training_flow.py": {
+      "bytes": 4715,
+      "repository": "tools/run_training_flow.py",
+      "sha256": "22b3e7e942f346ae69973f16cc34784ba065f5c2301b98cc756b0a9b310ae75b"
+    },
+    "tools/sample_training80_busy.py": {
+      "bytes": 6225,
+      "repository": "tools/sample_training80_busy.py",
+      "sha256": "6e4a964b9fe4af69974a73dc1f5d3338d1c7cacc7d68426d0890c58cd158e324"
+    },
+    "tools/sdxl_long_training/checkpoint.py": {
+      "bytes": 3275,
+      "repository": "tools/sdxl_long_training/checkpoint.py",
+      "sha256": "a16c9235449535256c91e6a756cf9ddc47e2291629f0c5a92b079aa81f126481"
+    },
+    "tools/sdxl_long_training/data.py": {
+      "bytes": 5659,
+      "repository": "tools/sdxl_long_training/data.py",
+      "sha256": "1b640cd555ccfb49e370e50c66d04d841677526ffaeabcbc1144afdd9287f6f5"
+    },
+    "tools/sdxl_long_training/launch.py": {
+      "bytes": 16381,
+      "repository": "tools/sdxl_long_training/launch.py",
+      "sha256": "6f10d759da74bda87373ffcd3a7945b0f8825f043e7ce0792bb98723b3c0b849"
+    },
+    "tools/sdxl_long_training/worker.py": {
+      "bytes": 15984,
+      "repository": "tools/sdxl_long_training/worker.py",
+      "sha256": "bf8c19dc7e9ad36bc5ea7fddb1ef4ba79c36a37171ce579a849d6b0307305b02"
+    },
+    "tools/training_dispatch_allocation.py": {
+      "bytes": 10524,
+      "repository": "tools/training_dispatch_allocation.py",
+      "sha256": "bc68718ab63ee923e3a193f62d9e16a599f116c810c39b6f634bee62a5d17e33"
+    },
+    "tools/training_pipeline_contracts.py": {
+      "bytes": 12830,
+      "repository": "tools/training_pipeline_contracts.py",
+      "sha256": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058"
+    },
+    "tools/tuning_queue.py": {
+      "bytes": 55532,
+      "repository": "tools/tuning_queue.py",
+      "sha256": "2b5f636ef5ac9e3f5bf5730f91849f4f3606227d65e2f154cd3b61b76fe6c354"
+    }
+  },
+  "stage": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-cc0-silhouette-caption-mse-ddp-f13r2n07-v1",
+  "storage": "Target project NFS, no external download"
+}
