@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "owner": "bw1000",
+  "case": "T05.domain-textvqa-ocr-128dcu",
+  "parent": "1194900",
+  "nodes": [
+    "f12r3n13",
+    "f12r3n14",
+    "f12r3n15",
+    "f12r3n16",
+    "f12r3n17",
+    "f12r3n18",
+    "f12r3n19",
+    "f12r3n20",
+    "f13r2n19",
+    "f13r2n20",
+    "f13r3n01",
+    "f13r3n03",
+    "f13r3n04",
+    "f13r3n09",
+    "f13r3n10",
+    "f13r4n14"
+  ],
+  "output": "results/minicpm-public-textvqa-640-dcu128-v1",
+  "source_install": "incoming/minicpm-textvqa-dcu128-51322cf0f3ff0e82",
+  "source_manifest_sha256": "51322cf0f3ff0e824b5e2f104071f6528b7487e449deee184e8f16b2e9ffad2a",
+  "source_files": {
+    "cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+    "cluster_workbench_training.py": "b4b3b7ecc7f36d0e4d16cb9f921d2e5e7bf38acb0bb543f3296c873301f5fe0b",
+    "collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+    "gen_long_training/dataset.py": "5f9c9847c54573639f5d39097b849e60ef67219f991ec8900762e0ba175e16af",
+    "gen_long_training/minicpm.py": "9c58daa4efc6c13f1d2bbceae7b69c37a8cd4c74af4e7c67f1f4fdedecca0328",
+    "gen_long_training/minicpm_eval.py": "5a956d0552168f62776bed2522770ffc923d88990196c689e162543e3c705ea3",
+    "gen_long_training/minicpm_progress.py": "e19978e3b34c08ad69d9bec262bf1a219aa2f51a85fd2c90f027c43df10a123f",
+    "gen_long_training/minicpm_textvqa.py": "63eece7081a00e98c3665a9129829c585921ddbb0110e29befb10d9be14ffc66",
+    "gen_long_training/resume_check.py": "4c34961407a508f65a457fdf3e2c0aef7328d2c989c5a6621be864830806762f",
+    "gen_long_training/textvqa.py": "a7b7482ac5e4487bd8a7bf2b16bf6f52c88f6df2344986804c4cdc8e209d7067",
+    "m01_training.py": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6",
+    "m01_training_log.py": "3df723c99e3937d88e8128f6cad620802385d323340e298a9c63e9b11b00e080",
+    "prepare_m01_textvqa.py": "131aa376f6f162c961e61fde3f397c30850186665ff89ef8961718b5d4826892",
+    "read_training_slurm_membership.py": "9b3b0ca57c7ade5c28874faf46aa6925178ec0536f666842a085a76825d06de7",
+    "run_training_flow.py": "22b3e7e942f346ae69973f16cc34784ba065f5c2301b98cc756b0a9b310ae75b",
+    "sample_training80_busy.py": "6e4a964b9fe4af69974a73dc1f5d3338d1c7cacc7d68426d0890c58cd158e324",
+    "training_dispatch_allocation.py": "bc68718ab63ee923e3a193f62d9e16a599f116c810c39b6f634bee62a5d17e33",
+    "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+    "tuning_queue.py": "2b5f636ef5ac9e3f5bf5730f91849f4f3606227d65e2f154cd3b61b76fe6c354",
+    "vlm_long_training/progress.py": "b4f34761c8487e283b2f2a21a838c12c7a39ed7466eb7ddf8087e89116fb4929"
+  },
+  "input_manifest": "results/m01-public-textvqa-v051/data/data.json",
+  "input_split_counts": {
+    "train": 32308,
+    "dev": 4649
+  },
+  "dataset_reference": "results/minicpm-public-textvqa-640-dcu64-v2/dataset/receipt.json",
+  "compare_step": "1194900.4194",
+  "required_reference_progress_at_claim": 529,
+  "resources": {
+    "DCU": 128,
+    "DCU_per_node": 8,
+    "CPU": "Slurm default",
+    "memory_MiB_per_node": 224000,
+    "minutes": 720
+  },
+  "training": {
+    "fresh_optimizer": true,
+    "same_base_weights": true,
+    "updates": 640,
+    "save_steps": 80,
+    "microbatch_per_rank": 1,
+    "accumulation": 1,
+    "global_batch": 128,
+    "port": 46469
+  },
+  "model_goal": {
+    "deliverable": "Reloadable MiniCPM-V-4.6 OCR LoRA for in-image text question answering",
+    "comparison": "Unadapted base with identical evaluation configuration and fixed image-disjoint TextVQA holdout",
+    "target": "at least +3 percentage points VQA accuracy with every missing and failed response in the denominator",
+    "scale_measurement": "Record actual startup, update times, checkpoint IO and peak memory. Compare the independent 64-card run only where scopes and timing are aligned."
+  }
+}
