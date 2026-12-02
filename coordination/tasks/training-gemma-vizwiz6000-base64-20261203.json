@@ -1,0 +1,84 @@
+{
+  "acceptance": "Use frozen 512-image development split to select checkpoint, report old 256-image blind score, answerable false refusals, unanswerable recall, failed generations and incremental parent comparison.",
+  "cards": 64,
+  "data_files": {
+    "data/data.json": "3711e980e054284188a0920e4a02a425c9b087279b4718e38899da93d6e0533e",
+    "data/dev.jsonl": "d09e191441cf894e4cbebb7317135ea7ffcee0532e8764d6f0fea0d4f30f4b6f",
+    "data/media.json": "0bd1a05bf434d9d0fa6f04cc09d07b0aa97e47cf7a75fcb6418d15c817c378c3",
+    "data/train.jsonl": "a61449f89fce5828f3607d8057b3e69b091e2943ae44d11a32efcd112d8e8810",
+    "receipt.json": "aa31cac900245f980ac230af6d4e7572e0deebb42217fbc87e4cb8ab8787216d"
+  },
+  "effective_batch": 128,
+  "eval_groups": 256,
+  "eval_prompts_sha256": "046c361eb07ac854a456a424738d1933264bfdd10325285b3183bbc409889f92",
+  "groups": {
+    "dev": 512,
+    "train": 6000
+  },
+  "kind": "domain_sft_start_from_base",
+  "learning_rate": "5e-5",
+  "minutes": 720,
+  "model": "Gemma-3-4B-IT",
+  "nodes": [
+    "f13r1n01",
+    "f13r1n02",
+    "f13r1n03",
+    "f13r1n04",
+    "f13r1n05",
+    "f13r1n07",
+    "f13r1n08",
+    "f13r1n09"
+  ],
+  "parent": "1103606",
+  "port": 46984,
+  "preflight_sha256": "f71cdbbc51d7826d34aeb862e09fa465a624d52e3968f81563485d3067a7a974",
+  "previous_archive": "1103606.7222",
+  "rows": {
+    "dev": 1024,
+    "train": 12000
+  },
+  "run": "results/gemma-vizwiz-joint6000-base-lora-dcu64-v1",
+  "runtime_from_child_sha256": "ff218f4045295884e0decdce0b74cec12c04e0c762bce50780a8e507eae7698c",
+  "save_steps": 96,
+  "schema": 1,
+  "source_additions": {
+    "code/bw1000/training-gemma-A100-first-updates-v2/original-launch.json": "6ff6fecf17d423e672c2c660a9f774d67e03a8a79ca17f388853d34ca42a15fc",
+    "tools/vlm_long_training/progress.py": "b4f34761c8487e283b2f2a21a838c12c7a39ed7466eb7ddf8087e89116fb4929"
+  },
+  "steps": 384,
+  "target": "Improve answer coverage while retaining refusal when the assistive photo has insufficient evidence",
+  "target_package_versions": {
+    "accelerate": "1.14.0",
+    "ms-swift": "4.4.2",
+    "peft": "0.19.1",
+    "tokenizers": "0.22.2",
+    "torch": "2.10.0+das.opt1.dtk2604.2606161421.g91a580",
+    "transformers": "5.12.1"
+  },
+  "training_dataset": "datasets/multimodal-releases/vizwiz-gemma-joint-6000-512-v1",
+  "validated_code_files": {
+    "coordination/training/gemma-target-original-model16-v1.json": "46428e251757e386835e2832a32308a6a07178d9ef776a3ea1b70062c5cf77b3",
+    "coordination/training/infiniops-slurm-node-hold.json": "417a81b80b826677a00e636d75879bb51ae03a9c97b4dfff31cfd371bd5dd779",
+    "coordination/training/user-slurm-node-holds.json": "96b757b338e00c80c092ccc67550355bc6f15986ada79d0d0420a3c9e79155c5",
+    "coordination/training/vlm-swift-runtime-v1.json": "6ce89789228646de977b181db2f91115bb97f334c87cfbc4f4ceba51567ec7f1",
+    "tools/cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+    "tools/cluster_workbench_training.py": "b4b3b7ecc7f36d0e4d16cb9f921d2e5e7bf38acb0bb543f3296c873301f5fe0b",
+    "tools/collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+    "tools/collect_vizwiz_vqa_pilot.py": "ce664f64a22256b6e05e83610f78e1a3a81407acfcc4468b62ebba078f8ac759",
+    "tools/dispatch_domain_training_batch.py": "2f4c469b2381c12b732946ab1e321e218b1821a7c2072ea11b425e2b896ba63c",
+    "tools/m01_training.py": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6",
+    "tools/prepare_m01_textvqa.py": "131aa376f6f162c961e61fde3f397c30850186665ff89ef8961718b5d4826892",
+    "tools/read_training_slurm_membership.py": "9b3b0ca57c7ade5c28874faf46aa6925178ec0536f666842a085a76825d06de7",
+    "tools/run_training_flow.py": "22b3e7e942f346ae69973f16cc34784ba065f5c2301b98cc756b0a9b310ae75b",
+    "tools/sample_training80_busy.py": "6e4a964b9fe4af69974a73dc1f5d3338d1c7cacc7d68426d0890c58cd158e324",
+    "tools/textvqa_effect.py": "89b796e59a542068f6b09b5d4ef8be1747a31a03c3d2bf3df3919c0486eb405b",
+    "tools/training_dispatch_allocation.py": "bc68718ab63ee923e3a193f62d9e16a599f116c810c39b6f634bee62a5d17e33",
+    "tools/training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+    "tools/tuning_queue.py": "2b5f636ef5ac9e3f5bf5730f91849f4f3606227d65e2f154cd3b61b76fe6c354",
+    "tools/vlm_long_training/gqa_predict.py": "a70a1c76dfe48f4ed559c925223f11be15dea395033ee06ca406f0328547bdd8",
+    "tools/vlm_long_training/launch.py": "57d2d04d76ef286abdfb04e8843289274c511fa40da6a6b58c9254f1083c587a",
+    "tools/vlm_long_training/score_gqa.py": "ed0118cb7e6d52db7cba02560471254c4d582e8961db3d09d1983c93d236e4a8",
+    "tools/vlm_long_training/vizwiz.py": "9b74c587bb34643613c95868bc298d3b3a04e6333668cf164e70d85dcec4e7a1"
+  },
+  "validated_code_root": "incoming/gemma-vizwiz256-archive96-52b903288"
+}
