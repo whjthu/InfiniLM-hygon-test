@@ -10,15 +10,24 @@ import re
 import subprocess
 
 import dataset
-from coco_object_questions import PROMPTS
+from coco_object_questions import EXTENDED_PROMPTS, PROMPTS
 import minicpm_eval
 from minicpm import validate, wait_for_successful_step
 from training_pipeline_contracts import need_shared_storage
 
 
+PAIR_TASKS = {
+    PROMPTS["relation"]: (r'Where is the center of the "([^"]+)" relative to the "([^"]+)"\?',
+                          {"left": "right", "right": "left", "above": "below", "below": "above"}),
+    EXTENDED_PROMPTS["compare_count"]: (
+        r'Are there more or fewer "([^"]+)" objects than "([^"]+)" objects in the image\?',
+        {"more": "fewer", "fewer": "more", "equal": "equal"}),
+}
+
+
 def holdout(run, release):
     ready = json.loads((run / "dataset/receipt.json").read_bytes())
-    if ready["dataset_name"] not in (PROMPTS["relation"], PROMPTS["size"]):
+    if ready["dataset_name"] not in {*PAIR_TASKS, PROMPTS["size"]}:
         raise ValueError("Expected a COCO object-question dataset")
     dataset.pinned(release, "receipt.json", ready["source_release_receipt_sha256"])
     manifest = dataset.pinned(release, "manifest.jsonl", ready["manifest_sha256"])
@@ -49,18 +58,17 @@ def normal(value):
     return str(value).strip().casefold().rstrip(".!").strip()
 
 
-def inverse_pairs(rows):
-    pattern = r'Where is the center of the "([^"]+)" relative to the "([^"]+)"\?'
+def inverse_pairs(rows, pattern):
     pairs = []
     by_objects = {}
     for row in rows:
         match = re.match(pattern, row["question"])
         if not match:
-            raise ValueError("Malformed relation prompt")
+            raise ValueError("Malformed paired-object prompt")
         first, second = match.groups()
         group, ident = row["image_id"], row["question_id"]
         if (group, first, second) in by_objects:
-            raise ValueError("Duplicate relation prompt")
+            raise ValueError("Duplicate paired-object prompt")
         other = by_objects.get((group, second, first))
         if other is not None:
             pairs.append((other, ident))
@@ -82,11 +90,12 @@ def score(run, release, output):
     if (receipt["heldout_sha256"] != ready["output_sha256"]["test"] or receipt["planned"] != len(rows)
             or set(receipt["arms"]) != set(minicpm_eval.ARMS) or receipt["policy"] != "short-answer-v1"):
         raise ValueError("Prediction receipt differs from the frozen holdout")
-    relation = ready["dataset_name"] == PROMPTS["relation"]
-    pairs = inverse_pairs(rows) if relation else ()
-    opposite = {"left": "right", "right": "left", "above": "below", "below": "above"}
-    if any(opposite[gold[a]] != gold[b] for a, b in pairs):
+    task = ready["dataset_name"]
+    pattern, opposite = PAIR_TASKS.get(task, (None, {}))
+    pairs = inverse_pairs(rows, pattern) if pattern else ()
+    if pattern and (not set(gold.values()) <= opposite.keys() or any(opposite[gold[a]] != gold[b] for a, b in pairs)):
         raise ValueError("Inverse gold labels disagree")
+    labels = Counter(gold.values())
     by_arm, correctness = {}, {}
     for arm in minicpm_eval.ARMS:
         pin = receipt["arms"][arm]
@@ -97,15 +106,18 @@ def score(run, release, output):
         failed = len(ids) - len(answers)
         if receipt["counters"][arm] != dict(completed=len(answers), failed=failed):
             raise ValueError("Prediction counters disagree")
-        labels = Counter(gold.values())
         correctness[arm] = {q: int(answers.get(q) == gold[q]) for q in ids}
         hits = Counter(gold[q] for q in ids if correctness[arm][q])
         summary = dict(failures=failed, correct=sum(hits.values()), accuracy=sum(hits.values()) / len(ids))
-        if relation:
+        if pattern:
             inverse = sum(answers.get(a) in opposite and opposite[answers[a]] == answers.get(b) for a, b in pairs)
             rates = {label: hits[label] / n for label, n in sorted(labels.items())}
-            summary.update(per_direction=rates, macro_accuracy=sum(rates.values()) / len(rates),
+            label_field = "per_direction" if task == PROMPTS["relation"] else "per_class_recall"
+            summary[label_field] = rates
+            summary.update(macro_accuracy=sum(rates.values()) / len(rates),
                            inverse_pairs=len(pairs), inverse_consistent=inverse, inverse_rate=inverse / len(pairs))
+            if task == EXTENDED_PROMPTS["compare_count"]:
+                summary["out_of_label_answers"] = sum(answer not in opposite for answer in answers.values())
         by_arm[arm] = summary
     group_results = {}
     for row in rows:
@@ -118,10 +130,13 @@ def score(run, release, output):
         diffs, counts = zip(*rng.choices(bins, k=len(bins)))
         estimates.append(sum(diffs) / sum(counts))
     estimates.sort()
-    return dict(slurm=receipt["slurm"], n=len(rows), image_groups=ready["groups"]["test"],
+    result = dict(slurm=receipt["slurm"], n=len(rows), image_groups=ready["groups"]["test"],
                 dataset=ready["dataset_name"], policy=receipt["policy"], arms=by_arm,
                 exact_accuracy_delta=by_arm["adapter"]["accuracy"] - by_arm["base"]["accuracy"],
                 paired_image_bootstrap_95=[estimates[100], estimates[3899]])
+    if task == EXTENDED_PROMPTS["compare_count"]:
+        result.update(gold_label_counts=dict(labels), always_equal_accuracy=labels["equal"] / len(ids))
+    return result
 
 
 def submit(spec):
