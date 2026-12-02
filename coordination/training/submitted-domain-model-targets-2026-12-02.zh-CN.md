@@ -23,3 +23,7 @@ Slurm `1194900.4201` 已获准入，数据和预检已通过，首步待确认�
 [集群工作台](cluster-workbench.html) · [原训练队列](domain-longrun-queue-v2.zh-CN.md) · [128 卡、64 卡扩容回执](../../results/bw1000/2026-12-02/training-three-extended-ocr-runs-slurm-admission.json)
 
 本次快照共 10 个训练步骤分配 552/640 卡。 [SDXL 准入回执](../../results/bw1000/2026-12-02/training-sdxl-gen02-coco2500-ddp16-pilot80-slurm-admission.json)
+
+## 22:46 接续新任务
+
+Slurm `1194900.4202` 已获 8 卡分配。目标是 **MiniCPM 八类生态物种识别**，根据现场照片从冻结的八类候选中输出学名。477 张训练图，独立开发 50 张，盲测 82 张，训练 60 步。固定盲图按种类报告 macro-F1、逐类召回和全部失败，保留原底座对照。 [作业回执](../../results/bw1000/2026-12-02/training-minicpm-gbif-eight-species-slurm-admission.json)
