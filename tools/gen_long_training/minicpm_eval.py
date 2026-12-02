@@ -158,7 +158,7 @@ def score(run, output, annotations_path, framework, result_path, policy):
 
 
 def launch(run, project, training_config, training_result, annotations_path, output, parent, node, minutes, policy):
-    from minicpm import validate
+    from minicpm import validate, wait_for_successful_step
 
     if (not run.is_relative_to(project) or not output.is_relative_to(run) or
             not Path(__file__).resolve().is_relative_to(project)):
@@ -197,15 +197,13 @@ def launch(run, project, training_config, training_result, annotations_path, out
                assets["model"], str(output / "predictions"), "--policy", policy]
     body = "set -e; source /opt/dtk/env.sh; exec " + shlex.join(["env", *(f"{k}={v}" for k, v in overrides.items()), *command])
     subprocess.run(["srun", f"--jobid={parent}", "--nodes=1", "--ntasks=1", "--gres=dcu:1", "--exclusive",
-                    "--cpus-per-task=8", "--mem=64000M", "--kill-on-bad-exit=1", "--immediate=60",
+                    "--mem=64000M", "--kill-on-bad-exit=1", "--immediate=60",
                     f"--time={minutes}", f"--nodelist={node}", f"--job-name={label}",
                     assets["apptainer"], "exec", "--rocm", "--no-home", "--bind", ",".join(binds),
                     assets["container"], "/bin/bash", "-c", body], check=True)
     pred = output / "predictions"
     step = json.loads((pred / "predictions.json").read_bytes())["slurm"]
-    states = [line.split("|")[:4] for line in read("sacct", "-nP", "-j", step, "-o", "JobIDRaw,JobName%110,State,ExitCode")]
-    if [step, label, "COMPLETED", "0:0"] not in states:
-        raise ValueError("Exact scheduled evaluation did not complete")
+    wait_for_successful_step(step, label)
     return score(run, pred, annotations_path, Path(assets["framework"]), output / "result.json", policy)
 
 

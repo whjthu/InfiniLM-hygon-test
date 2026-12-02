@@ -11,6 +11,7 @@ import re
 import shlex
 import subprocess
 import sys
+from time import monotonic, sleep
 
 import dataset
 
@@ -163,12 +164,34 @@ def worker(config, run, directory, project):
                                    assets["container"], "/bin/bash", "-c", body])
 
 
+def wait_for_successful_step(step, label=None, timeout=60):
+    """Allow accounting to catch up after srun returns, within a single deadline."""
+    if not re.fullmatch(r"[0-9]+\.[0-9]+", step):
+        raise ValueError("Expected a numbered Slurm step")
+    deadline = monotonic() + timeout
+    during_accounting = {"PENDING", "CONFIGURING", "RUNNING", "COMPLETING", "RESIZING", "SUSPENDED"}
+    while True:
+        actual = [row.split("|")[:4] for row in read("sacct", "-nP", "-j", step,
+                                                      "-o", "JobIDRaw,State%40,ExitCode,JobName%110")]
+        original = [row for row in actual if len(row) == 4 and row[0] == step]
+        if original:
+            if len(original) != 1 or (label is not None and original[0][3] != label):
+                raise ValueError(f"Unexpected Slurm accounting identity for {step}")
+            _, state, exit_code, _ = original[0]
+            if state == "COMPLETED" and exit_code == "0:0":
+                return
+            if state not in during_accounting:
+                raise ValueError(f"Slurm step {step} ended with {state} {exit_code}")
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            raise TimeoutError(f"Final Slurm accounting is still unavailable for {step}")
+        sleep(min(2, remaining))
+
+
 def finish(config, directory):
     submission = json.loads((directory / "submission.json").read_bytes())
     step = submission["step"]
-    actual = [row.split("|")[:3] for row in read("sacct", "-nP", "-j", step, "-o", "JobIDRaw,State,ExitCode")]
-    if [step, "COMPLETED", "0:0"] not in actual:
-        raise ValueError("Original numbered Slurm step terminal result is missing or unsuccessful")
+    wait_for_successful_step(step)
     checkpoint = directory / "model" / f"checkpoint-{config['steps']}"
     required = ("optimizer.pt", "scheduler.pt", "trainer_state.json", "adapter_model.safetensors", "adapter_config.json")
     pins = {name: dataset.file_hash(checkpoint / name) for name in required}

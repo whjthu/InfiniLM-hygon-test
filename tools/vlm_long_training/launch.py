@@ -8,6 +8,7 @@ import re
 import shlex
 import subprocess
 import sys
+from time import monotonic, sleep
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -131,14 +132,32 @@ def validate_dataset(model, run, project, nodes, steps):
     return ready, file_hash(digest_path)
 
 
-def prior_accounting(step):
+def accounting_record(step):
     need(STEP.fullmatch(step), "Existing Slurm handle is not a numbered step")
     rows = [line.strip().split("|") for line in scheduler("sacct", "-nP", "--duplicates", "-j", step, "-o", DATE_FORMAT)]
     match = [row for row in rows if len(row) == 3 and row[0] == step]
-    need(len(match) == 1, "Original Slurm outcome is ambiguous")
+    need(len(match) <= 1, "Original Slurm outcome is ambiguous")
+    if not match:
+        return None
     status = match[0][1].split()[0].rstrip("+")
-    need(status in TERMINAL, "Original Slurm step has not reached a known terminal outcome")
     return status, match[0][2]
+
+
+def prior_accounting(step):
+    result = accounting_record(step)
+    need(result is not None and result[0] in TERMINAL, "Original Slurm step has not reached a known terminal outcome")
+    return result
+
+
+def wait_for_terminal(step, *, seconds=40, clock=monotonic, wait=sleep):
+    deadline = clock() + seconds
+    while True:
+        result = accounting_record(step)
+        if result is not None and result[0] in TERMINAL:
+            return result
+        remaining = deadline - clock()
+        need(remaining > 0, "Original Slurm step did not reach a known terminal outcome within the accounting window")
+        wait(min(2, remaining))
 
 
 def verified_checkpoints(run, participants):
@@ -237,7 +256,7 @@ def train(model, run, project, runtime_path, parent, nodes, steps, minutes, port
         invocation.append(str(checkpoint_interval))
     subprocess.run(invocation, check=True)
     saved = read(run / "submission.json")
-    need(saved["attempt"] == attempt and prior_accounting(saved["step"]) == ("COMPLETED", "0:0"),
+    need(saved["attempt"] == attempt and wait_for_terminal(saved["step"]) == ("COMPLETED", "0:0"),
          "Missing exact scheduler success")
     complete = dict(verified_checkpoints(run, len(nodes) * 8))
     need(terminal_result(run, steps, complete), "Completed Slurm step misses the target optimizer and RNG state")
@@ -337,6 +356,9 @@ def commands(args):
             data.extend(["--" + name.replace("_", "-"), str(value)])
     if getattr(args, "fetch", False):
         data.append("--fetch")
+    if prepared_sha := getattr(args, "prepared_data_sha", None):
+        data = [*own, "check-data", args.model, str(args.run), str(args.project),
+                str(len(args.nodes)), str(args.steps), prepared_sha]
     call = [*own, "train", args.model, str(args.run), str(args.project), str(args.runtime), args.parent,
             ",".join(args.nodes), str(args.steps), str(args.minutes), str(args.port), args.lr]
     fixed = [args.model, str(args.run), str(args.project), str(args.runtime)]
@@ -371,6 +393,11 @@ def commands(args):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "check-data":
+        _, model, run, project, nodes, steps, expected = sys.argv[1:]
+        _, actual = validate_dataset(model, Path(run), Path(project), int(nodes), int(steps))
+        need(actual == expected, "Prepared dataset receipt differs from its frozen SHA-256")
+        return
     if len(sys.argv) > 1 and sys.argv[1] in {"worker", "train", "preflight", "smoke"}:
         mode, model, run, project, runtime, *args = sys.argv[1:]
         common = (model, Path(run), Path(project), Path(runtime))
@@ -406,8 +433,14 @@ def main():
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--lr", choices=("1e-4", "5e-5", "2.5e-5"), default="1e-4")
     parser.add_argument("--fetch", action="store_true")
+    parser.add_argument("--prepared-data-sha", help="SHA-256 of a prepared --run/data/data.json")
     parser.add_argument("--execute", action="store_true")
     args = parser.parse_args()
+    source_args = ("train_source", "dev_source", "train_images", "dev_images", "rights", "asset_root", "archive_manifest")
+    if args.prepared_data_sha:
+        need(re.fullmatch(r"[0-9a-f]{64}", args.prepared_data_sha)
+             and not args.fetch and not any(getattr(args, name) for name in source_args),
+             "Use a frozen prepared dataset SHA-256 or builder inputs")
     if args.steps is None:
         args.steps = 25 if len(args.nodes) == 1 else MODELS[args.model][2]
     need(re.fullmatch(r"[0-9]+", args.parent) and len(args.nodes) in {1, 8, 16}
@@ -432,6 +465,9 @@ def main():
     shared(args.run)
     with (args.run / ".flow.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if args.prepared_data_sha:
+            need(file_hash(args.run / "data/data.json") == args.prepared_data_sha,
+                 "Prepared dataset receipt differs from its frozen SHA-256")
         return 0 if run_flow(args.run, plan) else 1
 
 
