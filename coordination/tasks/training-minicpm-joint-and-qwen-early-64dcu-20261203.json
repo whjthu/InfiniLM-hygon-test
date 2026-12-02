@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "dispatcher_sha256": "54ec3624af9e8cbadb94dec687299fbc603fd0389784d7237f0e9dc54b081cae",
+  "node_hold_sha256": {
+    "user-slurm-node-holds.json": "96b757b338e00c80c092ccc67550355bc6f15986ada79d0d0420a3c9e79155c5",
+    "infiniops-slurm-node-hold.json": "417a81b80b826677a00e636d75879bb51ae03a9c97b4dfff31cfd371bd5dd779"
+  },
+  "dataset_readiness_sha256": "4436bd1d4d89c1a1f8d3ae81e8b2fe2f09960c197c1c5520ce5b40e9f07194df",
+  "converter_sha256": "947f4524f8be025d2820b4efaccb2a11ea256423e92de20fcdabbccdf5d5b8eb",
+  "last_scheduler_observed_at": "2026-12-02T17:37:10.251535+00:00",
+  "jobs": {
+    "coco_joint": {
+      "trainer": "minicpm",
+      "goal": "One adapter answers six distinct scene-object question types; compare against separate single-skill adapters individually",
+      "run": "results/minicpm-coco-six-task-joint-v1",
+      "output": "results/minicpm-coco-six-task-joint-v1/train",
+      "dataset_sha256": "691a15e4771c125ec6c3a99cbb39b7a16113151110c140c9a9f2b120f74037eb",
+      "rows": {
+        "dev": 2758,
+        "test": 2729,
+        "train": 26686
+      },
+      "groups": {
+        "dev": 254,
+        "test": 252,
+        "train": 2476
+      },
+      "source": "incoming/minicpm-textvqa-domain-batch-5a247f66a58e2aea/tools",
+      "source_files": {
+        "cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+        "collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+        "gen_long_training/dataset.py": "5f9c9847c54573639f5d39097b849e60ef67219f991ec8900762e0ba175e16af",
+        "gen_long_training/minicpm.py": "24a91d946aacfeac67094779ccfbade23218062d660f28b6f3d0a364caa18b1e",
+        "gen_long_training/minicpm_progress.py": "e19978e3b34c08ad69d9bec262bf1a219aa2f51a85fd2c90f027c43df10a123f",
+        "m01_training.py": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6",
+        "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+        "tuning_queue.py": "2b5f636ef5ac9e3f5bf5730f91849f4f3606227d65e2f154cd3b61b76fe6c354"
+      },
+      "template_recipe": "results/minicpm-textvqa-numeric-160-dcu64-v1/recipe.json",
+      "template_recipe_sha256": "9fa0a0666eaee58e85362e80d256133a42d7a524db10dd6458e7751b51056c30",
+      "parent": "1103606",
+      "nodes": [
+        "f13r1n14",
+        "f13r1n17",
+        "f13r1n19",
+        "f13r1n20",
+        "f13r2n09",
+        "f13r2n10",
+        "f13r2n11",
+        "f13r3n13"
+      ],
+      "cards": 64,
+      "steps": 400,
+      "save_steps": 80,
+      "minutes": 540,
+      "port": 46941,
+      "global_batch": 128,
+      "method": "BF16 MiniCPM LoRA SFT, AdamW/cosine, rank 16 alpha32. Freeze vision backbone and aligner.",
+      "acceptance": "Use all 2,729 image-disjoint holdout prompts. Report six macro scores and failures vs naked base and matching single-task adapter.",
+      "limits": "Absence labels are defined by the COCO instance annotations. Avoid claims of exhaustive real-world absence.",
+      "blind_gold_sha256": "79ab62eb4e3f3a38b62297a9321661084199127998744c677c6768ebc7137a05"
+    },
+    "qwen_early_exposure": {
+      "trainer": "qwen",
+      "goal": "Test a lower training exposure than the completed 960-update OCR run whose dev loss increased after step 200",
+      "run": "results/m01-public-textvqa-v051-dcu64-v2",
+      "output": "results/qwen-textvqa-dcu64-early-exposure240-v1",
+      "source": "incoming/qwen-fulltextvqa-dcu64-fixed-media-v1",
+      "source_files": {
+        "tools/m01_bootstrap_trace.py": "061414edc0605454cf1981f83d6564a34c2cd7d9f99c82bf56897a46d135c91f"
+      },
+      "worker_source": "incoming/qwen-textvqa-dcu64-5b45a7e16656447a/tools",
+      "worker_source_files": {
+        "m01_training.py": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6",
+        "m01_training_log.py": "3df723c99e3937d88e8128f6cad620802385d323340e298a9c63e9b11b00e080"
+      },
+      "dataset_sha256": "a1126c3d5f14e2a7efd6295d8804ffa44888050dd5c9028cd6a9c471fade2a17",
+      "rows": {
+        "dev": 4649,
+        "train": 32308
+      },
+      "parent": "1103606",
+      "nodes": [
+        "f13r1n01",
+        "f13r1n02",
+        "f13r1n03",
+        "f13r1n04",
+        "f13r1n05",
+        "f13r1n07",
+        "f13r1n08",
+        "f13r1n09"
+      ],
+      "cards": 64,
+      "steps": 240,
+      "save_steps": 100,
+      "global_batch": 128,
+      "minutes": 240,
+      "port": 46942,
+      "reference_slurm": "1103606.7193",
+      "method": "Qwen3-VL 8B BF16 LoRA (rank16, alpha32), same training inputs and initial LR; training horizon and related cosine budget are shorter.",
+      "acceptance": "Reuse the exact 101-question holdout from the 960-step model. Compare the earlier adapter, terminal 960-step adapter, and the original bare model."
+    }
+  }
+}

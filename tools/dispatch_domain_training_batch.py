@@ -156,6 +156,21 @@ def stage(project, home, cases):
             pre = run / "preflight.json"
             argv = [*common, "train", *shared_args, case["parent"], case["nodes"][0], str(case["steps"]),
                     str(case["minutes"]), str(case["port"]), case["learning_rate"], str(case["save_steps"])]
+        elif case["trainer"] == "qwen":
+            run = under(project, case["run"])
+            worker = under(project, case["worker_source"])
+            if any(digest(under(worker, p)) != h for p, h in case["worker_source_files"].items()):
+                raise ValueError("Qwen worker source differs from the claim")
+            argv = [sys.executable, "-B", str(source / "tools/m01_bootstrap_trace.py"), "--project", str(project),
+                    "--data", str(run), "--run", str(output), "--source", str(worker), "--parent", case["parent"],
+                    "--nodes", *case["nodes"], "--steps", str(case["steps"]), "--minutes", str(case["minutes"]),
+                    "--port", str(case["port"])]
+            checked = json.loads(command(*argv, "--preflight-only", timeout=75))
+            if (checked["data_manifest_sha256"] != case["dataset_sha256"] or checked["rows"] != case["rows"]
+                    or checked["nodes"] != case["nodes"]):
+                raise ValueError("Qwen data or placement differs from the claim")
+            pre = home / f"{key}-preflight.json"
+            freeze(pre, checked)
         elif case["trainer"] == "sdxl":
             base = [sys.executable, "-B", str(source / "sdxl_long_training/launch.py")]
             manifest = under(project, case["manifest"])
@@ -195,6 +210,12 @@ def dispatch(project, home, entries, commit):
                 if (digest(run / "data/data.json") != case["dataset_sha256"]
                         or digest(run / "runtime.json") != case["runtime_sha256"]):
                     raise ValueError("Gemma staged data or runtime changed after preflight")
+            if case["trainer"] == "qwen":
+                worker = under(project, case["worker_source"])
+                run = under(project, case["run"])
+                if (any(digest(under(worker, p)) != h for p, h in case["worker_source_files"].items())
+                        or digest(run / "data/data.json") != case["dataset_sha256"]):
+                    raise ValueError("Qwen worker or data changed after preflight")
             admit(home, case)
             write_once(home / f"{key}-intent.json", {"commit": commit, **entry})
             with (home / f"{key}.log").open("xb") as log:
