@@ -123,17 +123,20 @@ def stage(project, home, cases):
             recipe.pop("resume_from", None)
             recipe["data_contract"] = {"receipt_sha256": case["dataset_sha256"], "minimum_rows": case["rows"],
                                        "minimum_training_groups": case["groups"]["train"]}
-            cfg, pre = home / f"{key}-recipe.json", home / f"{key}-preflight.json"
+            cfg = home / f"{key}-recipe.json"
             freeze(cfg, recipe)
+            recipe_sha = digest(cfg)
+            pre = run / f"successor-preflight-{recipe_sha}.json"
             base = [sys.executable, "-B", str(source / "gen_long_training/minicpm.py")]
-            shared_flags = ["--config-sha256", digest(cfg), "--code-sha256", case["source_files"]["gen_long_training/minicpm.py"],
+            shared_flags = ["--config-sha256", recipe_sha, "--code-sha256", case["source_files"]["gen_long_training/minicpm.py"],
                             "--progress-sha256", case["source_files"]["gen_long_training/minicpm_progress.py"],
                             "--dataset-code-sha256", case["source_files"]["gen_long_training/dataset.py"]]
             shared_args = [str(cfg), str(run), str(output), str(project)]
             if not pre.is_file():
                 command(*base, "preflight", *shared_args, str(pre), *shared_flags)
             checked = read(pre)
-            if checked["nodes"] != case["nodes"] or checked["data_sha256"] != case["dataset_sha256"]:
+            if (checked["nodes"] != case["nodes"] or checked["parent"] != case["parent"]
+                    or checked["data_sha256"] != case["dataset_sha256"]):
                 raise ValueError("Saved MiniCPM preflight differs from the claim")
             argv = [*base, "launch", *shared_args, str(output / "result.json"), *shared_flags]
         elif case["trainer"] == "gemma":
