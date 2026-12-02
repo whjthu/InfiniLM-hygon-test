@@ -31,13 +31,17 @@ PACKAGE_VERSIONS = {"ms-swift": "4.4.2", "transformers": "5.5.0", "peft": "0.19.
                     "torch": "2.10.0+das.opt1.dtk2604.2606161421.g91a580", "tokenizers": "0.22.2"}
 
 
-def evaluation_runtime(project, path):
-    config = launch.runtime_at(project, path, optional_fields=("evaluation_package_versions",))
+def evaluation_package_versions(config):
     versions = config.get("evaluation_package_versions", PACKAGE_VERSIONS)
     need(isinstance(versions, dict) and versions.keys() == PACKAGE_VERSIONS.keys()
          and all(isinstance(v, str) and re.fullmatch(r"[0-9A-Za-z.+_-]{1,120}", v)
                  for v in versions.values()), "Require the complete exact evaluation provider versions")
-    config["evaluation_package_versions"] = versions
+    return versions
+
+
+def evaluation_runtime(project, path):
+    config = launch.runtime_at(project, path, optional_fields=("evaluation_package_versions",))
+    evaluation_package_versions(config)
     return config
 
 
@@ -126,7 +130,7 @@ def native_provider(runtime, local, allocated_per_node, provider="internvl"):
     from swift.model import get_model_processor
     from swift.template import get_template
 
-    expected = runtime["evaluation_package_versions"]
+    expected = evaluation_package_versions(runtime)
     installed = {name: version(name) for name in expected}
     changed = {name: (value, installed[name]) for name, value in expected.items() if installed[name] != value}
     need(not changed, f"Pinned native evaluation package versions differ: {changed}")
@@ -221,9 +225,16 @@ def native_provider(runtime, local, allocated_per_node, provider="internvl"):
     return pci, predict
 
 
-def rank_worker(project, config, runtime_path, adapter_path, prompts_name, prompts_sha, run, world, model="internvl"):
-    runtime = evaluation_runtime(project, runtime_path)
+def device_runtime(project, path):
+    runtime = launch.read(path)
+    evaluation_package_versions(runtime)
+    runtime["model"] = Path(runtime["model"]).resolve(strict=True)
     need(runtime["model"].is_relative_to(project), "Model is outside the bound project")
+    return runtime
+
+
+def rank_worker(project, config, runtime_path, adapter_path, prompts_name, prompts_sha, run, world, model="internvl"):
+    runtime = device_runtime(project, runtime_path)
     plan = read_prompts(project, prompts_name, prompts_sha, model)
     bound = adapter_bindings(project, runtime, adapter_path, False, model)
     rank = int(os.environ["SLURM_PROCID"])
