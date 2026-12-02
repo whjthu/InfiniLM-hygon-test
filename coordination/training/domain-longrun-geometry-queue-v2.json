@@ -1,0 +1,714 @@
+{
+  "schema": "domain-longrun-geometry-queue/v2",
+  "date": "2026-12-02",
+  "basis": "目标量与指标为预登记规划，当前缓存大小、历史试验和模型证据分别列出。",
+  "observation": {
+    "observed_at": "2026-12-02T17:25:32.891431+08:00",
+    "request": "16926c1c16f94520af3c55d665ba4dad",
+    "root": "datasets/domain-public-v1",
+    "state": "partial_only_no_training_manifest",
+    "partial_bytes": {
+      "tum-fr3-nostructure-texture-near-withloop": 168820736,
+      "tum-fr3-structure-texture-far": 176160768,
+      "tum-fr3-cabinet": 119537664,
+      "tum-fr3-large-cabinet": 459276288
+    }
+  },
+  "jobs": [
+    {
+      "id": "GEO01",
+      "original_method": "M43",
+      "model": "TRELLIS.2",
+      "title": "单图工具硬表面重建",
+      "artifact": "LoRA rank 2/alpha 4，冻结其余组件，可用原 Shape Flow 1.3B 入口重载并导出 GLB",
+      "method": "按硬表面工具族训练原 Shape Flow，引入已验证的占据辅助损失作独立臂。",
+      "data": {
+        "available_evidence": "Khronos 四物件已有冻结条件预处理，实际前向 0 次。历史同输入更新相对 L2 为 0.258232，原门限 0.05。",
+        "planned_train_rows": 8192,
+        "planned_min_train_groups": 800,
+        "source": "有署名许可的 ABO 工具网格、Poly Haven 已登记工具资产。",
+        "split": "以原 mesh、近重复拓扑和商品族合组，全部相机视角同组。",
+        "gap": "缺生产工具网格、原生训练缓存和配对更新通过回执。"
+      },
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "max_cards": 128,
+        "layout": "单节点复验后扩展。较大卡位可拆配对组，单臂扩到 128 卡需同负载扩展性达标",
+        "initial_wall_hours": 12,
+        "global_batch": 128,
+        "planned_first_epochs": 2,
+        "max_epochs": 4,
+        "planned_first_updates": 128,
+        "planned_max_updates": 256,
+        "planned_first_exposures": 16384,
+        "planned_max_exposures": 32768,
+        "continuation": "只从最近一个完整 checkpoint 在原拓扑续跑。首段包含完整遍数，开发主指标有改善且守门通过才续至预算上限。连续三次固定开发评估无最小收益或安全回归即停止，保留最佳开发检查点。"
+      },
+      "quality_gate": {
+        "primary": "未见工具族 Chamfer-L1 降 ≥5%，F-score@1% 至少不下降。",
+        "comparisons": "冻结底座和同数据同预算 native flow，序列与生成种子相同。",
+        "broad_regression": "非目标硬表面家族 F-score@1% 最多降 1 个百分点，GLB 导出失败最多增 1 个百分点。",
+        "protocol": "冻结独立组盲测，目标至少30组100有效评分槽，以实际独立组和失败分母报告。按组配对置信区间，如不足以判断则保留不确定。与可核验的同预算的对照在相同输入及种子上评分。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-11-24/training-trellis-heldout4-native-preparation-and-target-inventory.json",
+          "results/bw1000/2026-11-22/training-t10-trellis-original1398-update-repair-floor.json"
+        ],
+        "entry": "tools/geometry_long_training/run.py",
+        "command": [],
+        "entry_qualification": "现有 run.py 调 native flow。先补真实 latent 和原数值门，再核实际 LoRA 更新与 GLB 重载。 占据分支仍需接入可微读取。",
+        "confirmed_ready": false
+      },
+      "data_request": {
+        "priority": "P0",
+        "sources": "有署名许可的 ABO 工具网格、Poly Haven 已登记工具资产。",
+        "minimum_train_groups": 800,
+        "target_train_rows": 8192,
+        "split_and_dedup": "以原 mesh、近重复拓扑和商品族合组，全部相机视角同组。",
+        "output": "每组原始 mesh SHA、相机 K/W2C、对齐 RGBA 与深度、单位及尺度、原生 O-Voxel coords [N,4]、shape latent [N,32]、条件 [L,1024]，记录 token 截断与资产许可/署名，另交冻结内外占据查询点及标签。",
+        "delivery": "写独立版本清单及清单 SHA，保留来源条款/署名、独立组、实际行数、缺失与剔除理由。拟议来源以逐资产核验结果为准。"
+      }
+    },
+    {
+      "id": "GEO02",
+      "original_method": "M44",
+      "model": "TRELLIS.2",
+      "title": "家具细腿与把手重建",
+      "artifact": "LoRA rank 2/alpha 4，冻结其余组件，可用原 Shape Flow 1.3B 入口重载并导出 GLB",
+      "method": "细结构样本重采样，并候选高曲率表面一致性与基础损失对照。",
+      "data": {
+        "available_evidence": "Khronos 四物件已有冻结条件预处理，实际前向 0 次。历史同输入更新相对 L2 为 0.258232，原门限 0.05。",
+        "planned_train_rows": 12288,
+        "planned_min_train_groups": 1000,
+        "source": "许可可核的 ABO 与 Poly Haven 家具，有细腿、靠背、把手真值。",
+        "split": "按家具 SKU 族、网格纹理复用合并，预留新结构族评估。",
+        "gap": "缺真细结构标签与采样，普通 heldout 四件无法覆盖细部。"
+      },
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "max_cards": 128,
+        "layout": "单节点复验后扩展。较大卡位可拆配对组，单臂扩到 128 卡需同负载扩展性达标",
+        "initial_wall_hours": 12,
+        "global_batch": 128,
+        "planned_first_epochs": 2,
+        "max_epochs": 4,
+        "planned_first_updates": 192,
+        "planned_max_updates": 384,
+        "planned_first_exposures": 24576,
+        "planned_max_exposures": 49152,
+        "continuation": "只从最近一个完整 checkpoint 在原拓扑续跑。首段包含完整遍数，开发主指标有改善且守门通过才续至预算上限。连续三次固定开发评估无最小收益或安全回归即停止，保留最佳开发检查点。"
+      },
+      "quality_gate": {
+        "primary": "留出细结构表面召回提高 ≥5 个百分点，全物体 Chamfer 不升。",
+        "comparisons": "冻结底座和同数据同预算 native flow，序列与生成种子相同。",
+        "broad_regression": "非目标硬表面家族 F-score@1% 最多降 1 个百分点，GLB 导出失败最多增 1 个百分点。",
+        "protocol": "冻结独立组盲测，目标至少30组100有效评分槽，以实际独立组和失败分母报告。按组配对置信区间，如不足以判断则保留不确定。与可核验的同预算的对照在相同输入及种子上评分。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-11-24/training-trellis-heldout4-native-preparation-and-target-inventory.json",
+          "results/bw1000/2026-11-22/training-t10-trellis-original1398-update-repair-floor.json"
+        ],
+        "entry": "tools/geometry_long_training/run.py",
+        "command": [],
+        "entry_qualification": "现有 run.py 调 native flow。先补真实 latent 和原数值门，再核实际 LoRA 更新与 GLB 重载。 细结构辅助项尚需验证。",
+        "confirmed_ready": false
+      },
+      "data_request": {
+        "priority": "P1",
+        "sources": "许可可核的 ABO 与 Poly Haven 家具，有细腿、靠背、把手真值。",
+        "minimum_train_groups": 1000,
+        "target_train_rows": 12288,
+        "split_and_dedup": "按家具 SKU 族、网格纹理复用合并，预留新结构族评估。",
+        "output": "每组原始 mesh SHA、相机 K/W2C、对齐 RGBA 与深度、单位及尺度、原生 O-Voxel coords [N,4]、shape latent [N,32]、条件 [L,1024]，记录 token 截断与资产许可/署名，另交细腿/把手/靠背网格标签、曲率桶和评分采样密度。",
+        "delivery": "写独立版本清单及清单 SHA，保留来源条款/署名、独立组、实际行数、缺失与剔除理由。拟议来源以逐资产核验结果为准。"
+      }
+    },
+    {
+      "id": "GEO03",
+      "original_method": "M45",
+      "model": "TRELLIS.2",
+      "title": "部分遮挡物体几何补全",
+      "artifact": "LoRA rank 2/alpha 4，冻结其余组件，可用原 Shape Flow 1.3B 入口重载并导出 GLB",
+      "method": "成对遮挡与同物体无遮挡条件，训练目标始终是完整网格，分别验证遮挡率分桶。",
+      "data": {
+        "available_evidence": "Khronos 四物件已有冻结条件预处理，实际前向 0 次。历史同输入更新相对 L2 为 0.258232，原门限 0.05。",
+        "planned_train_rows": 12288,
+        "planned_min_train_groups": 1000,
+        "source": "许可核验 ABO / Poly Haven，人工生成同相机受控遮挡图。",
+        "split": "资产/拓扑族与遮挡模板分别留出，原视图及其所有派生图不得跨分区。",
+        "gap": "缺显式可见/遮挡掩码、遮挡率分桶和完整匹配 shape latent。"
+      },
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "max_cards": 128,
+        "layout": "单节点复验后扩展。较大卡位可拆配对组，单臂扩到 128 卡需同负载扩展性达标",
+        "initial_wall_hours": 12,
+        "global_batch": 128,
+        "planned_first_epochs": 2,
+        "max_epochs": 4,
+        "planned_first_updates": 192,
+        "planned_max_updates": 384,
+        "planned_first_exposures": 24576,
+        "planned_max_exposures": 49152,
+        "continuation": "只从最近一个完整 checkpoint 在原拓扑续跑。首段包含完整遍数，开发主指标有改善且守门通过才续至预算上限。连续三次固定开发评估无最小收益或安全回归即停止，保留最佳开发检查点。"
+      },
+      "quality_gate": {
+        "primary": "未见资产与遮挡模式的被遮部分召回提高 ≥5 个百分点，整体 F-score@1% 不降。",
+        "comparisons": "冻结底座和同数据同预算 native flow，序列与生成种子相同。",
+        "broad_regression": "非目标硬表面家族 F-score@1% 最多降 1 个百分点，GLB 导出失败最多增 1 个百分点。",
+        "protocol": "冻结独立组盲测，目标至少30组100有效评分槽，以实际独立组和失败分母报告。按组配对置信区间，如不足以判断则保留不确定。与可核验的同预算的对照在相同输入及种子上评分。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-11-24/training-trellis-heldout4-native-preparation-and-target-inventory.json",
+          "results/bw1000/2026-11-22/training-t10-trellis-original1398-update-repair-floor.json"
+        ],
+        "entry": "tools/geometry_long_training/run.py",
+        "command": [],
+        "entry_qualification": "现有 run.py 调 native flow。先补真实 latent 和原数值门，再核实际 LoRA 更新与 GLB 重载。 遮挡训练样本构建和指标未实证。",
+        "confirmed_ready": false
+      },
+      "data_request": {
+        "priority": "P1",
+        "sources": "许可核验 ABO / Poly Haven，人工生成同相机受控遮挡图。",
+        "minimum_train_groups": 1000,
+        "target_train_rows": 12288,
+        "split_and_dedup": "资产/拓扑族与遮挡模板分别留出，原视图及其所有派生图不得跨分区。",
+        "output": "每组原始 mesh SHA、相机 K/W2C、对齐 RGBA 与深度、单位及尺度、原生 O-Voxel coords [N,4]、shape latent [N,32]、条件 [L,1024]，记录 token 截断与资产许可/署名，交遮挡前后 paired_id、可见性、遮挡掩码/比例和真实完整 mesh。",
+        "delivery": "写独立版本清单及清单 SHA，保留来源条款/署名、独立组、实际行数、缺失与剔除理由。拟议来源以逐资产核验结果为准。"
+      }
+    },
+    {
+      "id": "GEO04",
+      "original_method": "M46",
+      "model": "TRELLIS.2",
+      "title": "单图背面几何蒸馏",
+      "artifact": "LoRA rank 2/alpha 4，冻结其余组件，可用原 Shape Flow 1.3B 入口重载并导出 GLB",
+      "method": "冻结获许可的多视图教师，只用低分歧背面区域共享形状监督，与相同单图原目标对照。",
+      "data": {
+        "available_evidence": "Khronos 四物件已有冻结条件预处理，实际前向 0 次。历史同输入更新相对 L2 为 0.258232，原门限 0.05。",
+        "planned_train_rows": 8192,
+        "planned_min_train_groups": 800,
+        "source": "ABO 与 Poly Haven 许可多视图，自渲染锁相机；教师需验证模型及输出许可。",
+        "split": "父物体、网格近重复组和视角派生全部同组，背面留出视图不能进入训练。",
+        "gap": "缺教师逐视角 velocity、共同 latent 键与分歧 mask。"
+      },
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "max_cards": 128,
+        "layout": "单节点复验后扩展。较大卡位可拆配对组，单臂扩到 128 卡需同负载扩展性达标",
+        "initial_wall_hours": 12,
+        "global_batch": 128,
+        "planned_first_epochs": 2,
+        "max_epochs": 4,
+        "planned_first_updates": 128,
+        "planned_max_updates": 256,
+        "planned_first_exposures": 16384,
+        "planned_max_exposures": 32768,
+        "continuation": "只从最近一个完整 checkpoint 在原拓扑续跑。首段包含完整遍数，开发主指标有改善且守门通过才续至预算上限。连续三次固定开发评估无最小收益或安全回归即停止，保留最佳开发检查点。"
+      },
+      "quality_gate": {
+        "primary": "盲测背面 Chamfer-L1 和额外孔洞率均相对降低 ≥5%，保留无可靠教师的分母。",
+        "comparisons": "冻结底座和同数据同预算 native flow，序列与生成种子相同。",
+        "broad_regression": "非目标硬表面家族 F-score@1% 最多降 1 个百分点，GLB 导出失败最多增 1 个百分点。",
+        "protocol": "冻结独立组盲测，目标至少30组100有效评分槽，以实际独立组和失败分母报告。按组配对置信区间，如不足以判断则保留不确定。与可核验的同预算的对照在相同输入及种子上评分。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-11-24/training-trellis-heldout4-native-preparation-and-target-inventory.json",
+          "results/bw1000/2026-11-22/training-t10-trellis-original1398-update-repair-floor.json"
+        ],
+        "entry": "tools/geometry_long_training/run.py",
+        "command": [],
+        "entry_qualification": "现有 run.py 调 native flow。先补真实 latent 和原数值门，再核实际 LoRA 更新与 GLB 重载。 蒸馏分支和教师进程均未接通。",
+        "confirmed_ready": false
+      },
+      "data_request": {
+        "priority": "P1",
+        "sources": "ABO 与 Poly Haven 许可多视图，自渲染锁相机；教师需验证模型及输出许可。",
+        "minimum_train_groups": 800,
+        "target_train_rows": 8192,
+        "split_and_dedup": "父物体、网格近重复组和视角派生全部同组，背面留出视图不能进入训练。",
+        "output": "每组原始 mesh SHA、相机 K/W2C、对齐 RGBA 与深度、单位及尺度、原生 O-Voxel coords [N,4]、shape latent [N,32]、条件 [L,1024]，记录 token 截断与资产许可/署名，另交教师模型SHA、time/latent 键、共享噪声/速度、分歧与合格掩码。",
+        "delivery": "写独立版本清单及清单 SHA，保留来源条款/署名、独立组、实际行数、缺失与剔除理由。拟议来源以逐资产核验结果为准。"
+      }
+    },
+    {
+      "id": "GEO05",
+      "original_method": "M47",
+      "model": "Stable Fast 3D",
+      "title": "商品线性 PBR 材质恢复",
+      "artifact": "原 36 张量材质头权重及线性材质预测入口，可用原冻结底座重载",
+      "method": "同可见域比较原平方损失和 Huber δ=0.05，只更新原材质头。",
+      "data": {
+        "available_evidence": "已读 PH 8/2/3 个独立物体族的 39 对曝光、78 张 RGBA，M47 取其中 24 张同标签训练图。现有配对原生特征及优化器更新均为 0。另一路旧 atlas 只成功 1 个训练对象，开发对象失败。",
+        "planned_train_rows": 6144,
+        "planned_min_train_groups": 300,
+        "source": "可验证的 Poly Haven 物体与 ABO 有源材质的商品。",
+        "split": "原模型网格、纹理共享、同 SKU 材质族合组，按资产族独立留出。",
+        "gap": "缺生产资产与逐视图材质覆盖，目标原生底座和特征仍待当前核验。"
+      },
+      "budget": {
+        "initial_nodes": 2,
+        "initial_cards": 16,
+        "max_cards": 32,
+        "layout": "两组独立种子和有区分力的对照，每组先使用单节点；实测瓶颈后增加独立分组",
+        "initial_wall_hours": 12,
+        "global_batch": 64,
+        "planned_first_epochs": 3,
+        "max_epochs": 6,
+        "planned_first_updates": 288,
+        "planned_max_updates": 576,
+        "planned_first_exposures": 18432,
+        "planned_max_exposures": 36864,
+        "continuation": "只从最近一个完整 checkpoint 在原拓扑续跑。首段包含完整遍数，开发主指标有改善且守门通过才续至预算上限。连续三次固定开发评估无最小收益或安全回归即停止，保留最佳开发检查点。"
+      },
+      "quality_gate": {
+        "primary": "未见材质/物体的固定视角 LPIPS 降 ≥5%，可见三通道平均 MAE 降 ≥5%。",
+        "comparisons": "冻结底座材质头与同预算原平方损失，固定相机、采样光和渲染器。",
+        "broad_regression": "常规物体材质三项 MAE 分开报告，任一项相对变差不超过 2%，UV 或材质生成失败增幅 ≤1 个百分点。",
+        "protocol": "冻结独立组盲测，目标至少30组100有效评分槽，以实际独立组和失败分母报告。按组配对置信区间，如不足以判断则保留不确定。与可核验的同预算的对照在相同输入及种子上评分。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/domain-execution-geometry-20261201.zh-CN.md",
+          "coordination/tasks/training-sf3d-public-pbr-atlas2-v1.json"
+        ],
+        "entry": "tools/geometry_long_training/run.py",
+        "command": [],
+        "entry_qualification": "现有 run.py 只有 native 与 Huber，需实核目标底座、原生冻结特征及第一次真实优化器更新。 初始 16 卡预算为两组独立对照，正式两节点头训练需要校验相应 recipe 与拓扑。",
+        "confirmed_ready": false
+      },
+      "data_request": {
+        "priority": "P0",
+        "sources": "可验证的 Poly Haven 物体与 ABO 有源材质的商品。",
+        "minimum_train_groups": 300,
+        "target_train_rows": 6144,
+        "split_and_dedup": "原模型网格、纹理共享、同 SKU 材质族合组，按资产族独立留出。",
+        "output": "同相机 RGB/RGBA、UV/可见域、深度与纹理 SHA、线性 albedo、glTF G 通道 roughness 和 B 通道 metallic、因子/权重及许可证据，可见 texel 数及区域加权规则。",
+        "delivery": "写独立版本清单及清单 SHA，保留来源条款/署名、独立组、实际行数、缺失与剔除理由。拟议来源以逐资产核验结果为准。"
+      }
+    },
+    {
+      "id": "GEO06",
+      "original_method": "M48",
+      "model": "Stable Fast 3D",
+      "title": "跨 HDRI 的固有材质恢复",
+      "artifact": "原 36 张量材质头权重及线性材质预测入口，可用原冻结底座重载",
+      "method": "同资产同相机两种真实 HDRI 的线性反射配对，候选加同 UV 一致性与真值监督。",
+      "data": {
+        "available_evidence": "已读 PH 8/2/3 个独立物体族的 39 对曝光、78 张 RGBA，M47 取其中 24 张同标签训练图。现有配对原生特征及优化器更新均为 0。另一路旧 atlas 只成功 1 个训练对象，开发对象失败。",
+        "planned_train_rows": 8192,
+        "planned_min_train_groups": 400,
+        "source": "许可核验的 Poly Haven HDRI、PBR 资产及自有灯光校准图。",
+        "split": "资产族、HDRI 族双侧留出。仅缩放曝光的样本单独标记，不算跨 HDRI。",
+        "gap": "缺真正不同灯光、相机相同的渲染对以及未见灯盲测。"
+      },
+      "budget": {
+        "initial_nodes": 2,
+        "initial_cards": 16,
+        "max_cards": 32,
+        "layout": "两组独立种子和有区分力的对照，每组先使用单节点；实测瓶颈后增加独立分组",
+        "initial_wall_hours": 12,
+        "global_batch": 64,
+        "planned_first_epochs": 3,
+        "max_epochs": 6,
+        "planned_first_updates": 384,
+        "planned_max_updates": 768,
+        "planned_first_exposures": 24576,
+        "planned_max_exposures": 49152,
+        "continuation": "只从最近一个完整 checkpoint 在原拓扑续跑。首段包含完整遍数，开发主指标有改善且守门通过才续至预算上限。连续三次固定开发评估无最小收益或安全回归即停止，保留最佳开发检查点。"
+      },
+      "quality_gate": {
+        "primary": "未见资产/光源上跨光差异和材质 MAE 各降 ≥5%。",
+        "comparisons": "冻结底座材质头与同预算原平方损失，固定相机、采样光和渲染器。",
+        "broad_regression": "常规物体材质三项 MAE 分开报告，任一项相对变差不超过 2%，UV 或材质生成失败增幅 ≤1 个百分点。",
+        "protocol": "冻结独立组盲测，目标至少30组100有效评分槽，以实际独立组和失败分母报告。按组配对置信区间，如不足以判断则保留不确定。与可核验的同预算的对照在相同输入及种子上评分。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/domain-execution-geometry-20261201.zh-CN.md",
+          "coordination/tasks/training-sf3d-public-pbr-atlas2-v1.json"
+        ],
+        "entry": "tools/geometry_long_training/run.py",
+        "command": [],
+        "entry_qualification": "现有 run.py 只有 native 与 Huber，需实核目标底座、原生冻结特征及第一次真实优化器更新。 跨光照一致性项未实证。 初始 16 卡预算为两组独立对照，正式两节点头训练需要校验相应 recipe 与拓扑。",
+        "confirmed_ready": false
+      },
+      "data_request": {
+        "priority": "P1",
+        "sources": "许可核验的 Poly Haven HDRI、PBR 资产及自有灯光校准图。",
+        "minimum_train_groups": 400,
+        "target_train_rows": 8192,
+        "split_and_dedup": "资产族、HDRI 族双侧留出。仅缩放曝光的样本单独标记，不算跨 HDRI。",
+        "output": "同相机 RGB/RGBA、UV/可见域、深度与纹理 SHA、线性 albedo、glTF G 通道 roughness 和 B 通道 metallic、因子/权重及许可证据，另交同相机配对索引、光源/HDRI 家族与逐灯元数据。",
+        "delivery": "写独立版本清单及清单 SHA，保留来源条款/署名、独立组、实际行数、缺失与剔除理由。拟议来源以逐资产核验结果为准。"
+      }
+    },
+    {
+      "id": "GEO07",
+      "original_method": "M49",
+      "model": "Stable Fast 3D",
+      "title": "商品金属与非金属边界分区",
+      "artifact": "原 36 张量材质头权重及线性材质预测入口，可用原冻结底座重载",
+      "method": "在保持真实三通道监督的前提下，金属输出比较软 Dice 与焦点损失候选。",
+      "data": {
+        "available_evidence": "已读 PH 8/2/3 个独立物体族的 39 对曝光、78 张 RGBA，M47 取其中 24 张同标签训练图。现有配对原生特征及优化器更新均为 0。另一路旧 atlas 只成功 1 个训练对象，开发对象失败。",
+        "planned_train_rows": 8192,
+        "planned_min_train_groups": 400,
+        "source": "授权 ABO / Poly Haven 混合材质商品，和有明确区域真值的自建样本。",
+        "split": "以资产族及材质组合、分区布局隔离，设没有金属区域的独立盲测。",
+        "gap": "缺准确真实分区边界、对齐的 RGB/UV 及小面积金属正例。"
+      },
+      "budget": {
+        "initial_nodes": 2,
+        "initial_cards": 16,
+        "max_cards": 32,
+        "layout": "两组独立种子和有区分力的对照，每组先使用单节点；实测瓶颈后增加独立分组",
+        "initial_wall_hours": 12,
+        "global_batch": 64,
+        "planned_first_epochs": 3,
+        "max_epochs": 6,
+        "planned_first_updates": 384,
+        "planned_max_updates": 768,
+        "planned_first_exposures": 24576,
+        "planned_max_exposures": 49152,
+        "continuation": "只从最近一个完整 checkpoint 在原拓扑续跑。首段包含完整遍数，开发主指标有改善且守门通过才续至预算上限。连续三次固定开发评估无最小收益或安全回归即停止，保留最佳开发检查点。"
+      },
+      "quality_gate": {
+        "primary": "盲测金属边界 F1 +3 个百分点，分区 MAE 降 ≥5%，小金属区域召回降幅 ≤2 个百分点。",
+        "comparisons": "冻结底座材质头与同预算原平方损失，固定相机、采样光和渲染器。",
+        "broad_regression": "常规物体材质三项 MAE 分开报告，任一项相对变差不超过 2%，UV 或材质生成失败增幅 ≤1 个百分点。",
+        "protocol": "冻结独立组盲测，目标至少30组100有效评分槽，以实际独立组和失败分母报告。按组配对置信区间，如不足以判断则保留不确定。与可核验的同预算的对照在相同输入及种子上评分。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/domain-execution-geometry-20261201.zh-CN.md",
+          "coordination/tasks/training-sf3d-public-pbr-atlas2-v1.json"
+        ],
+        "entry": "tools/geometry_long_training/run.py",
+        "command": [],
+        "entry_qualification": "现有 run.py 只有 native 与 Huber，需实核目标底座、原生冻结特征及第一次真实优化器更新。 金属边界 loss 需实现并验证。 初始 16 卡预算为两组独立对照，正式两节点头训练需要校验相应 recipe 与拓扑。",
+        "confirmed_ready": false
+      },
+      "data_request": {
+        "priority": "P1",
+        "sources": "授权 ABO / Poly Haven 混合材质商品，和有明确区域真值的自建样本。",
+        "minimum_train_groups": 400,
+        "target_train_rows": 8192,
+        "split_and_dedup": "以资产族及材质组合、分区布局隔离，设没有金属区域的独立盲测。",
+        "output": "同相机 RGB/RGBA、UV/可见域、深度与纹理 SHA、线性 albedo、glTF G 通道 roughness 和 B 通道 metallic、因子/权重及许可证据，另交逐区域 mask、边界带、空标签及小区域分桶。",
+        "delivery": "写独立版本清单及清单 SHA，保留来源条款/署名、独立组、实际行数、缺失与剔除理由。拟议来源以逐资产核验结果为准。"
+      }
+    },
+    {
+      "id": "GEO08",
+      "original_method": "M50",
+      "model": "Stable Fast 3D",
+      "title": "不可见背面的多视图材质恢复",
+      "artifact": "原 36 张量材质头权重及线性材质预测入口，可用原冻结底座重载",
+      "method": "只用其他有真值视图上可确认的 UV 为背面蒸馏，原可见监督始终保留。",
+      "data": {
+        "available_evidence": "已读 PH 8/2/3 个独立物体族的 39 对曝光、78 张 RGBA，M47 取其中 24 张同标签训练图。现有配对原生特征及优化器更新均为 0。另一路旧 atlas 只成功 1 个训练对象，开发对象失败。",
+        "planned_train_rows": 8192,
+        "planned_min_train_groups": 400,
+        "source": "获许可的多视角商品渲染与原始线性 PBR 纹理，教师用途须单独核验。",
+        "split": "按网格/纹理和 SKU 族隔离，锁定翻面与非当前视角各组。",
+        "gap": "缺完整 UV 覆盖、相机遮挡和非当前视角的教师置信缓存。"
+      },
+      "budget": {
+        "initial_nodes": 2,
+        "initial_cards": 16,
+        "max_cards": 32,
+        "layout": "两组独立种子和有区分力的对照，每组先使用单节点；实测瓶颈后增加独立分组",
+        "initial_wall_hours": 12,
+        "global_batch": 64,
+        "planned_first_epochs": 3,
+        "max_epochs": 6,
+        "planned_first_updates": 384,
+        "planned_max_updates": 768,
+        "planned_first_exposures": 24576,
+        "planned_max_exposures": 49152,
+        "continuation": "只从最近一个完整 checkpoint 在原拓扑续跑。首段包含完整遍数，开发主指标有改善且守门通过才续至预算上限。连续三次固定开发评估无最小收益或安全回归即停止，保留最佳开发检查点。"
+      },
+      "quality_gate": {
+        "primary": "未见物体背面固定视角 LPIPS 与不可见区 MAE 各降 ≥5%，正常可见区域守门。",
+        "comparisons": "冻结底座材质头与同预算原平方损失，固定相机、采样光和渲染器。",
+        "broad_regression": "常规物体材质三项 MAE 分开报告，任一项相对变差不超过 2%，UV 或材质生成失败增幅 ≤1 个百分点。",
+        "protocol": "冻结独立组盲测，目标至少30组100有效评分槽，以实际独立组和失败分母报告。按组配对置信区间，如不足以判断则保留不确定。与可核验的同预算的对照在相同输入及种子上评分。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "coordination/training/domain-execution-geometry-20261201.zh-CN.md",
+          "coordination/tasks/training-sf3d-public-pbr-atlas2-v1.json"
+        ],
+        "entry": "tools/geometry_long_training/run.py",
+        "command": [],
+        "entry_qualification": "现有 run.py 只有 native 与 Huber，需实核目标底座、原生冻结特征及第一次真实优化器更新。 缓存和多视图蒸馏未实证。 初始 16 卡预算为两组独立对照，正式两节点头训练需要校验相应 recipe 与拓扑。",
+        "confirmed_ready": false
+      },
+      "data_request": {
+        "priority": "P1",
+        "sources": "获许可的多视角商品渲染与原始线性 PBR 纹理，教师用途须单独核验。",
+        "minimum_train_groups": 400,
+        "target_train_rows": 8192,
+        "split_and_dedup": "按网格/纹理和 SKU 族隔离，锁定翻面与非当前视角各组。",
+        "output": "同相机 RGB/RGBA、UV/可见域、深度与纹理 SHA、线性 albedo、glTF G 通道 roughness 和 B 通道 metallic、因子/权重及许可证据，另交背面 z-buffer、跨视角 UV 关系及教师 SHA/置信域。",
+        "delivery": "写独立版本清单及清单 SHA，保留来源条款/署名、独立组、实际行数、缺失与剔除理由。拟议来源以逐资产核验结果为准。"
+      }
+    },
+    {
+      "id": "GEO09",
+      "original_method": "M51",
+      "model": "VGGT-1B",
+      "title": "室内 RGB 短基线位姿",
+      "artifact": "原 camera head 权重、相机约定及推理配置，冻结 aggregator，可原生重载",
+      "method": "覆盖真实位移和旋转桶，比较原相机 loss 与 SO(3) geodesic、有效基线方向 Huber 配方。",
+      "data": {
+        "available_evidence": "旧海光有原 TUM 8 帧对的 CP20→25 恢复；开发 24 窗口的独立结果为原底座 AUC@30 0.39788、旧 native11 0.33000、half11 0.32689。独立 household 的 79 个文件和 20 窗口留作评估。 现场快照的四个 TUM 录制均为部分下载。",
+        "planned_train_rows": 20480,
+        "planned_min_train_groups": 100,
+        "source": "官方 TUM Freiburg3 已登记录制和其他合规室内采集，优先复用现有缓存。",
+        "split": "按地点/物理录制分组；一个序列的前后帧、对调和重叠窗同组，household 保持冻结评估。",
+        "gap": "需完成公开录制下载和同步配对，冻结新训练角色；生产数量有赖补独立录制。"
+      },
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "max_cards": 128,
+        "layout": "单节点复验后扩展。较大卡位可拆配对组，单臂扩到 128 卡需同负载扩展性达标",
+        "initial_wall_hours": 12,
+        "global_batch": 128,
+        "planned_first_epochs": 2,
+        "max_epochs": 4,
+        "planned_first_updates": 320,
+        "planned_max_updates": 640,
+        "planned_first_exposures": 40960,
+        "planned_max_exposures": 81920,
+        "continuation": "只从最近一个完整 checkpoint 在原拓扑续跑。首段包含完整遍数，开发主指标有改善且守门通过才续至预算上限。连续三次固定开发评估无最小收益或安全回归即停止，保留最佳开发检查点。"
+      },
+      "quality_gate": {
+        "primary": "留出 AUC@30 +3 个百分点，并守住 AUC@5/15 与失败率。",
+        "comparisons": "冻结官方底座与同预算原位姿监督头，固定尺度约定、pose 求解、相机预处理和输入图。",
+        "broad_regression": "常规清晰场景 AUC@30 最多下降 2 个百分点，AUC@5/15 与全部 pose 失败另报，新增失败 ≤1 个百分点。",
+        "protocol": "冻结独立组盲测，目标至少30组100有效评分槽，以实际独立组和失败分母报告。按组配对置信区间，如不足以判断则保留不确定。与可核验的同预算的对照在相同输入及种子上评分。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-12-02/training-vggt-cp11-dev24-6964-all66-independent-negative.json",
+          "results/bw1000/2026-11-26/training-vggt-household-79-official-assets-target-transfer-and-rehash.json",
+          "results/bw1000/2026-11-22/training-vggt-eight-pairs-original1318-native25-resume20-terminal.json"
+        ],
+        "entry": "tools/geometry_long_training/run.py",
+        "command": [],
+        "entry_qualification": "已有单设备证据和规划入口。生产数据、GPU 冻结特征前向和多 rank 全部需用新配置验；不沿用 dev24 的旧负结果。 SO(3) 候选要通过坐标数值和设备相机头复验。",
+        "confirmed_ready": false
+      },
+      "data_request": {
+        "priority": "P0",
+        "sources": "官方 TUM Freiburg3 已登记录制和其他合规室内采集，优先复用现有缓存。",
+        "minimum_train_groups": 100,
+        "target_train_rows": 20480,
+        "split_and_dedup": "按地点/物理录制分组；一个序列的前后帧、对调和重叠窗同组，household 保持冻结评估。",
+        "output": "序列 ID、RGB/深度 SHA、时间戳及同步容差、原/裁剪 K、世界到相机真值 W2C、基线、相机系约定与许可、失败原因，带 baseline/旋转分桶、原录制归属及标定版本；先接续四个已有部分归档。",
+        "delivery": "写独立版本清单及清单 SHA，保留来源条款/署名、独立组、实际行数、缺失与剔除理由。拟议来源以逐资产核验结果为准。"
+      }
+    },
+    {
+      "id": "GEO10",
+      "original_method": "M52",
+      "model": "VGGT-1B",
+      "title": "商品环拍大视差位姿",
+      "artifact": "原 camera head 权重、相机约定及推理配置，冻结 aggregator，可原生重载",
+      "method": "用标定三帧的真值 pair 与循环约束训练相机头，限制不适定光滑/对称样本。",
+      "data": {
+        "available_evidence": "旧海光有原 TUM 8 帧对的 CP20→25 恢复；开发 24 窗口的独立结果为原底座 AUC@30 0.39788、旧 native11 0.33000、half11 0.32689。独立 household 的 79 个文件和 20 窗口留作评估。",
+        "planned_train_rows": 12288,
+        "planned_min_train_groups": 350,
+        "source": "许可 ABO/Poly Haven 网格的已知相机环拍，配少量可验证标定实拍。",
+        "split": "按 SKU/拓扑族与相机轨迹划分；同一次环拍的所有时间窗同组，真实盲测单列。",
+        "gap": "缺真三帧轨道、可见性和标定独立实拍；不能用未校准商品图作为真值。"
+      },
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "max_cards": 128,
+        "layout": "单节点复验后扩展。较大卡位可拆配对组，单臂扩到 128 卡需同负载扩展性达标",
+        "initial_wall_hours": 12,
+        "global_batch": 128,
+        "planned_first_epochs": 2,
+        "max_epochs": 4,
+        "planned_first_updates": 192,
+        "planned_max_updates": 384,
+        "planned_first_exposures": 24576,
+        "planned_max_exposures": 49152,
+        "continuation": "只从最近一个完整 checkpoint 在原拓扑续跑。首段包含完整遍数，开发主指标有改善且守门通过才续至预算上限。连续三次固定开发评估无最小收益或安全回归即停止，保留最佳开发检查点。"
+      },
+      "quality_gate": {
+        "primary": "新家族大视差 AUC@30 +3 个百分点、闭环误差相对降 ≥5%；绝对真值误差不得变差。",
+        "comparisons": "冻结官方底座与同预算原位姿监督头，固定尺度约定、pose 求解、相机预处理和输入图。",
+        "broad_regression": "常规清晰场景 AUC@30 最多下降 2 个百分点，AUC@5/15 与全部 pose 失败另报，新增失败 ≤1 个百分点。",
+        "protocol": "冻结独立组盲测，目标至少30组100有效评分槽，以实际独立组和失败分母报告。按组配对置信区间，如不足以判断则保留不确定。与可核验的同预算的对照在相同输入及种子上评分。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-12-02/training-vggt-cp11-dev24-6964-all66-independent-negative.json",
+          "results/bw1000/2026-11-26/training-vggt-household-79-official-assets-target-transfer-and-rehash.json",
+          "results/bw1000/2026-11-22/training-vggt-eight-pairs-original1318-native25-resume20-terminal.json"
+        ],
+        "entry": "tools/geometry_long_training/run.py",
+        "command": [],
+        "entry_qualification": "已有单设备证据和规划入口。生产数据、GPU 冻结特征前向和多 rank 全部需用新配置验；不沿用 dev24 的旧负结果。 三帧循环训练入口待实现。",
+        "confirmed_ready": false
+      },
+      "data_request": {
+        "priority": "P1",
+        "sources": "许可 ABO/Poly Haven 网格的已知相机环拍，配少量可验证标定实拍。",
+        "minimum_train_groups": 350,
+        "target_train_rows": 12288,
+        "split_and_dedup": "按 SKU/拓扑族与相机轨迹划分；同一次环拍的所有时间窗同组，真实盲测单列。",
+        "output": "序列 ID、RGB/深度 SHA、时间戳及同步容差、原/裁剪 K、世界到相机真值 W2C、基线、相机系约定与许可、失败原因，另交每组顺序轨道、三个 pair 真值及遮挡/对称标签。",
+        "delivery": "写独立版本清单及清单 SHA，保留来源条款/署名、独立组、实际行数、缺失与剔除理由。拟议来源以逐资产核验结果为准。"
+      }
+    },
+    {
+      "id": "GEO11",
+      "original_method": "M53",
+      "model": "VGGT-1B",
+      "title": "暗光与运动模糊位姿",
+      "artifact": "原 camera head 权重、相机约定及推理配置，冻结 aggregator，可原生重载",
+      "method": "实录 GT 监督加同清晰帧蒸馏，只对教师对 GT 残差合格的样本启用蒸馏。",
+      "data": {
+        "available_evidence": "旧海光有原 TUM 8 帧对的 CP20→25 恢复；开发 24 窗口的独立结果为原底座 AUC@30 0.39788、旧 native11 0.33000、half11 0.32689。独立 household 的 79 个文件和 20 窗口留作评估。",
+        "planned_train_rows": 20480,
+        "planned_min_train_groups": 100,
+        "source": "合规 TUM / TartanAir 派生训练与新增带真值的低光或运动模糊室内实拍。",
+        "split": "物理录制/房间与退化规则单独留出，同帧的全部退化副本同组；真实暗光为主盲测。",
+        "gap": "缺真实低光盲测及同帧真实/合成退化、教师残差缓存，现有 TUM 文件不足。"
+      },
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "max_cards": 128,
+        "layout": "单节点复验后扩展。较大卡位可拆配对组，单臂扩到 128 卡需同负载扩展性达标",
+        "initial_wall_hours": 12,
+        "global_batch": 128,
+        "planned_first_epochs": 2,
+        "max_epochs": 4,
+        "planned_first_updates": 320,
+        "planned_max_updates": 640,
+        "planned_first_exposures": 40960,
+        "planned_max_exposures": 81920,
+        "continuation": "只从最近一个完整 checkpoint 在原拓扑续跑。首段包含完整遍数，开发主指标有改善且守门通过才续至预算上限。连续三次固定开发评估无最小收益或安全回归即停止，保留最佳开发检查点。"
+      },
+      "quality_gate": {
+        "primary": "实拍低光或模糊盲测 AUC@30 +3 个百分点，动态失败纳入分母。",
+        "comparisons": "冻结官方底座与同预算原位姿监督头，固定尺度约定、pose 求解、相机预处理和输入图。",
+        "broad_regression": "常规清晰场景 AUC@30 最多下降 2 个百分点，AUC@5/15 与全部 pose 失败另报，新增失败 ≤1 个百分点。",
+        "protocol": "冻结独立组盲测，目标至少30组100有效评分槽，以实际独立组和失败分母报告。按组配对置信区间，如不足以判断则保留不确定。与可核验的同预算的对照在相同输入及种子上评分。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-12-02/training-vggt-cp11-dev24-6964-all66-independent-negative.json",
+          "results/bw1000/2026-11-26/training-vggt-household-79-official-assets-target-transfer-and-rehash.json",
+          "results/bw1000/2026-11-22/training-vggt-eight-pairs-original1318-native25-resume20-terminal.json"
+        ],
+        "entry": "tools/geometry_long_training/run.py",
+        "command": [],
+        "entry_qualification": "已有单设备证据和规划入口。生产数据、GPU 冻结特征前向和多 rank 全部需用新配置验；不沿用 dev24 的旧负结果。 蒸馏和真实暗光盲测入口待实现。",
+        "confirmed_ready": false
+      },
+      "data_request": {
+        "priority": "P1",
+        "sources": "合规 TUM / TartanAir 派生训练与新增带真值的低光或运动模糊室内实拍。",
+        "minimum_train_groups": 100,
+        "target_train_rows": 20480,
+        "split_and_dedup": "物理录制/房间与退化规则单独留出，同帧的全部退化副本同组；真实暗光为主盲测。",
+        "output": "序列 ID、RGB/深度 SHA、时间戳及同步容差、原/裁剪 K、世界到相机真值 W2C、基线、相机系约定与许可、失败原因，另交清晰退化配对、曝光/模糊条件、实拍来源和教师残差。",
+        "delivery": "写独立版本清单及清单 SHA，保留来源条款/署名、独立组、实际行数、缺失与剔除理由。拟议来源以逐资产核验结果为准。"
+      }
+    },
+    {
+      "id": "GEO12",
+      "original_method": "M54",
+      "model": "VGGT-1B",
+      "title": "低纹理位姿置信度与拒绝",
+      "artifact": "原 camera head 权重、相机约定及推理配置，冻结 aggregator，可原生重载",
+      "method": "相机头附小标量不确定性头，用带边界的异方差 NLL 训练，保留真实位姿任务。",
+      "data": {
+        "available_evidence": "旧海光有原 TUM 8 帧对的 CP20→25 恢复；开发 24 窗口的独立结果为原底座 AUC@30 0.39788、旧 native11 0.33000、half11 0.32689。独立 household 的 79 个文件和 20 窗口留作评估。",
+        "planned_train_rows": 20480,
+        "planned_min_train_groups": 100,
+        "source": "按许可合规的 TUM 或室内真值视频，加 Poly Haven 许可房间的受控低纹理/重复纹理渲染。",
+        "split": "按场地和纹理族留出，预冻结低纹理、高重复纹理和正常场景桶。",
+        "gap": "缺成规模低纹理真值分桶、GT 残差及独立校准集。"
+      },
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "max_cards": 128,
+        "layout": "单节点复验后扩展。较大卡位可拆配对组，单臂扩到 128 卡需同负载扩展性达标",
+        "initial_wall_hours": 12,
+        "global_batch": 128,
+        "planned_first_epochs": 2,
+        "max_epochs": 4,
+        "planned_first_updates": 320,
+        "planned_max_updates": 640,
+        "planned_first_exposures": 40960,
+        "planned_max_exposures": 81920,
+        "continuation": "只从最近一个完整 checkpoint 在原拓扑续跑。首段包含完整遍数，开发主指标有改善且守门通过才续至预算上限。连续三次固定开发评估无最小收益或安全回归即停止，保留最佳开发检查点。"
+      },
+      "quality_gate": {
+        "primary": "盲测风险—覆盖曲线面积降 ≥5%，拒绝 20% 后保留样本的真实 pose 风险降 ≥5%。",
+        "comparisons": "冻结官方底座与同预算原位姿监督头，固定尺度约定、pose 求解、相机预处理和输入图。",
+        "broad_regression": "常规清晰场景 AUC@30 最多下降 2 个百分点，AUC@5/15 与全部 pose 失败另报，新增失败 ≤1 个百分点。",
+        "protocol": "冻结独立组盲测，目标至少30组100有效评分槽，以实际独立组和失败分母报告。按组配对置信区间，如不足以判断则保留不确定。与可核验的同预算的对照在相同输入及种子上评分。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-12-02/training-vggt-cp11-dev24-6964-all66-independent-negative.json",
+          "results/bw1000/2026-11-26/training-vggt-household-79-official-assets-target-transfer-and-rehash.json",
+          "results/bw1000/2026-11-22/training-vggt-eight-pairs-original1318-native25-resume20-terminal.json"
+        ],
+        "entry": "tools/geometry_long_training/run.py",
+        "command": [],
+        "entry_qualification": "已有单设备证据和规划入口。生产数据、GPU 冻结特征前向和多 rank 全部需用新配置验；不沿用 dev24 的旧负结果。 异方差头、置信校准和原生重载待实现。",
+        "confirmed_ready": false
+      },
+      "data_request": {
+        "priority": "P1",
+        "sources": "按许可合规的 TUM 或室内真值视频，加 Poly Haven 许可房间的受控低纹理/重复纹理渲染。",
+        "minimum_train_groups": 100,
+        "target_train_rows": 20480,
+        "split_and_dedup": "按场地和纹理族留出，预冻结低纹理、高重复纹理和正常场景桶。",
+        "output": "序列 ID、RGB/深度 SHA、时间戳及同步容差、原/裁剪 K、世界到相机真值 W2C、基线、相机系约定与许可、失败原因，另交纹理桶、匹配质量、重复结构标注及配对校准切分。",
+        "delivery": "写独立版本清单及清单 SHA，保留来源条款/署名、独立组、实际行数、缺失与剔除理由。拟议来源以逐资产核验结果为准。"
+      }
+    }
+  ],
+  "counts": {
+    "total": 12,
+    "ready": 0,
+    "state": {
+      "DATA_NEEDED": 12
+    }
+  }
+}

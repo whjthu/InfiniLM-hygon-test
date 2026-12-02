@@ -1,4 +1,4 @@
-"""Materialize numeric-reading TextVQA subsets from a frozen image-disjoint split."""
+"""Materialize specialized TextVQA subsets from a frozen image-disjoint split."""
 
 from argparse import ArgumentParser
 from pathlib import Path
@@ -16,6 +16,18 @@ NUMERIC_QUESTION = re.compile(
     r"rating|score|temperature|clock)\b", re.IGNORECASE,
 )
 MINIMUM_ROWS = {"train": 800, "dev": 60, "test": 100}
+PROFILES = {
+    "numeric": (NAME, NUMERIC_QUESTION),
+    "brand": ("TextVQA 0.5.1 brand reading", re.compile(r"\b(?:brand|company|manufacturer|logo|make of the)\b", re.I)),
+    "publication": ("TextVQA 0.5.1 publication reading", re.compile(
+        r"\b(?:title|author|publisher|book name|album|magazine|newspaper)\b", re.I)),
+    "lettering": ("TextVQA 0.5.1 lettering transcription", re.compile(
+        r"\b(?:(?:what|which) (?:word|words|letters?|phrase|text|message|writing)|what does (?:the|this) .{0,35}\bsay)\b", re.I)),
+    "orientation": ("TextVQA 0.5.1 spatial text reading", re.compile(
+        r"\b(?:top|bottom|above|below|left|right)\b.*\b(?:says?|word|letters?|text|writing)\b|"
+        r"\b(?:says?|word|letters?|text|writing)\b.*\b(?:top|bottom|above|below|left|right)\b", re.I)),
+}
+DATASET_NAMES = {name for name, _ in PROFILES.values()}
 
 
 def question(row, split):
@@ -27,7 +39,9 @@ def question(row, split):
     return user["content"].removeprefix("<image>\n")
 
 
-def build(original, output, expected_sha256):
+def build(original, output, expected_sha256, *, profile="numeric", minimum_rows=None):
+    name, selector = PROFILES[profile]
+    requirements = MINIMUM_ROWS if minimum_rows is None else minimum_rows
     original = original.resolve(strict=True)
     output = output.resolve()
     receipt_path = dataset.pinned(original, "dataset/receipt.json", expected_sha256)
@@ -40,9 +54,9 @@ def build(original, output, expected_sha256):
         rows = dataset.read_manifest(source)
         if len(rows) != receipt["rows"][split]:
             raise ValueError(f"Incomplete original {split} split")
-        selected[split] = [row for row in rows if NUMERIC_QUESTION.search(question(row, split))]
-        if len(selected[split]) < MINIMUM_ROWS[split]:
-            raise ValueError(f"Numeric {split} needs {MINIMUM_ROWS[split]} rows, has {len(selected[split])}")
+        selected[split] = [row for row in rows if selector.search(question(row, split))]
+        if len(selected[split]) < requirements[split]:
+            raise ValueError(f"{profile} {split} needs {requirements[split]} rows, has {len(selected[split])}")
         if split == "test" and any(set(row) != {"question_id", "image", "image_id", "question", "image_sha256"}
                                    for row in selected[split]):
             raise ValueError("Holdout must contain input fields only")
@@ -58,13 +72,13 @@ def build(original, output, expected_sha256):
         filename = "heldout-answerless.jsonl" if split == "test" else split + ".jsonl"
         dataset.write_rows(target / filename, rows)
         outputs[split] = "dataset/" + filename
-    result = dict(schema=1, model="minicpm", dataset_name=NAME, manifest_sha256=expected_sha256,
+    result = dict(schema=1, model="minicpm", dataset_name=name, manifest_sha256=expected_sha256,
                   rows={split: len(rows) for split, rows in selected.items()},
                   groups={split: len(paths) for split, paths in media.items()}, outputs=outputs,
                   output_sha256={split: dataset.file_hash(output / name) for split, name in outputs.items()},
                   annotation_sha256=receipt["annotation_sha256"],
-                  holdout_scope="Numeric-reading question pattern applied to the original answerless image-disjoint holdout",
-                  official_test_split=False, selector=NUMERIC_QUESTION.pattern)
+                  holdout_scope=f"{profile} question pattern applied to the original answerless image-disjoint holdout",
+                  official_test_split=False, selector=selector.pattern)
     dataset.write(target / "receipt.json", result)
     return result
 
@@ -74,8 +88,9 @@ def main():
     parser.add_argument("original", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--original-sha256", required=True)
+    parser.add_argument("--profile", choices=PROFILES, default="numeric")
     args = parser.parse_args()
-    print(json.dumps(build(args.original, args.output, args.original_sha256), sort_keys=True))
+    print(json.dumps(build(args.original, args.output, args.original_sha256, profile=args.profile), sort_keys=True))
 
 
 if __name__ == "__main__":

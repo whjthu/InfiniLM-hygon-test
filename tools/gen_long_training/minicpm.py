@@ -69,8 +69,8 @@ def validate(config):
     if (len(nodes) not in {1, 8, 16} or len(set(nodes)) != len(nodes) or
             any(not re.fullmatch(r"[\w-]+", node, re.ASCII) for node in nodes)):
         raise ValueError("Need unique 1, 8 or 16 Slurm nodes")
-    if len(nodes) == 1 and config["steps"] != 25:
-        raise ValueError("One node is reserved for the 25-step smoke")
+    if len(nodes) == 1 and config["steps"] != 25 and config.get("data_contract") is None:
+        raise ValueError("Specify frozen data coverage for a one-node run beyond the 25-step smoke")
     if not re.fullmatch(r"[0-9]+", config["parent"]):
         raise ValueError("Invalid parent allocation")
     for name, minimum, maximum in (("steps", 25, 100000), ("minutes", 1, 1440),

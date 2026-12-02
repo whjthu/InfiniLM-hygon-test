@@ -1,0 +1,1038 @@
+{
+  "schema": 2,
+  "scope": "generation_and_motion_long_runs",
+  "date": "2026-12-02",
+  "ready_for_new_long_submission": 0,
+  "status_notes": [
+    "历史作业编号只在观察说明里保留。现有证据没有为这 16 项登记新的在途作业。",
+    "可执行入口保留仓库相对路径。command 只有在真实 NFS 输入、源、父作业和不冲突节点已绑定后填写。",
+    "首段和续训是拟定最大更新预算。以至少 25 个稳态步的最慢 rank P90 × 预算，加生成奖励和 I/O 实测工时决定请求时限，检查点准备单列。",
+    "future_*_template 中的变量用于冻结后生成命令。只允许使用全部替换并经过实际生产准入的命令更新 status.command。"
+  ],
+  "local_admission_checks": [
+    {
+      "targets": [
+        "GEN01"
+      ],
+      "command": "python -B -X utf8 tools/sdxl_long_training/launch.py execute --help",
+      "exit_code": 0,
+      "scope": "本机确认实际入口与参数解析，本检查没有绑定远端数据或派发训练。"
+    },
+    {
+      "targets": [
+        "GEN02"
+      ],
+      "command": "python -B -X utf8 tools/sdxl_long_training/coco.py --help",
+      "exit_code": 0,
+      "scope": "本机确认实际入口与参数解析，本检查没有绑定远端数据或派发训练。"
+    },
+    {
+      "targets": [
+        "GEN05",
+        "GEN06",
+        "GEN07"
+      ],
+      "command": "python -B -X utf8 tools/sdxl_long_training/zimage_csv.py --help",
+      "exit_code": 0,
+      "scope": "本机确认实际入口与参数解析，本检查没有绑定远端数据或派发训练。"
+    },
+    {
+      "targets": [
+        "GEN09",
+        "GEN10",
+        "GEN11"
+      ],
+      "command": "python -B -X utf8 tools/render_polyhaven_hunyuan_turntables.py --help",
+      "exit_code": 0,
+      "scope": "本机确认实际入口与参数解析，本检查没有绑定远端数据或派发训练。"
+    },
+    {
+      "targets": [
+        "GEN13",
+        "GEN14",
+        "GEN15"
+      ],
+      "command": "python -B -X utf8 tools/geometry_long_training/run.py --help",
+      "exit_code": 0,
+      "scope": "本机确认实际入口与参数解析，本检查没有绑定远端数据或派发训练。"
+    },
+    {
+      "targets": [
+        "GEN13"
+      ],
+      "command": "python -B -X utf8 tools/geometry_long_training/check_hymotion_pair_cpu.py",
+      "exit_code": 0,
+      "scope": "本机原生配对控制测试，核 2 学习率钩子、6 坏证据拒绝和项目源码指纹。"
+    },
+    {
+      "targets": [
+        "GEN01",
+        "GEN02"
+      ],
+      "command": "python -B -X utf8 tools/sdxl_long_training/check_local.py",
+      "exit_code": 0,
+      "scope": "5 项本机测试通过，涉及 8/16 节点等全局批量、PCI 重复拒绝、checkpoint 闭合、24 训练和 6 开发规模的生产拒绝及启动流程构建。没有部署或新跑 DCU。"
+    }
+  ],
+  "items": [
+    {
+      "id": "GEN01",
+      "model": "SDXL 1.0",
+      "title": "从文字生成商品主图的准确轮廓",
+      "artifact": "SDXL 商品轮廓 UNet Attention LoRA，附同图 MSE 对照与直接生成脚本",
+      "method": "沿用 UNet Attention rank4/alpha4，冻结 VAE 和文本编码器。相同输入与噪声分别跑原 MSE、前景权重 2 的归一化 MSE，每个训练样本要求对齐的遮罩。",
+      "data": "既有 COCO64 是冻结参考配方。原 .7188/.7190 共用 24 训练图、6 开发图、8/2 资产族，含前景遮罩，两臂各完成 3 次真实 DDP8 更新并查验 checkpoint。 加权臂短窗口开发 loss 0.0290227，原 MSE 0.0289049。尚无轮廓盲评。",
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "scale_candidate_nodes": 16,
+        "scale_candidate_cards": 128,
+        "effective_batch": 128,
+        "initial_updates": 80,
+        "additional_updates": 80,
+        "initial_exposures": 10240,
+        "additional_exposures": 10240,
+        "scale_gate": "相同全局批量、有效训练目标、先做恢复和数值配对，再按最慢 rank 比较正式吞吐。",
+        "continuation_gate": "第 80 步保存训练状态，并用开发集按资产家族核对前景 IoU、CLIP 与失败率后决定是否再训 80 步。"
+      },
+      "quality_gate": {
+        "unit": "独立商品家族至少 128 张盲图，固定相机、提示、种子和遮罩评分器",
+        "baseline": "同数据同初值的原 MSE LoRA，也报未训练底座",
+        "success": "轮廓 IoU ↑至少 0.05",
+        "regression": "CLIP Score 跌幅≤2%，报告 FID 与生成失败",
+        "policy": "盲集去重后冻结，不用于调参。固定种子和评分器，报告分组 95% CI、逐例成绩和全部失败。只有置信区间下界超过 0 且点估计达到目标才晋级。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-12-02/training-sdxl-7188-cc0-ddp8-three-updates-and-independent-checkpoints.json",
+          "results/bw1000/2026-12-02/training-sdxl-7190-cc0-weighted-objective-paired-checkpoint.json",
+          "coordination/training/target-models-2026-12-02.zh-CN.md",
+          "coordination/tasks/training-sdxl-cc0-silhouette-weighted-ddp-f13r2n07-v1.json"
+        ],
+        "entry": "tools/sdxl_long_training/launch.py",
+        "command": null,
+        "ready_receipt": null,
+        "slurm_step": null,
+        "observed": "原 .7188/.7190 已结束。入口实际运行过 1 节点 DDP8。8/16 节点生产入口存在，未在这两个规模执行。",
+        "blockers": [
+          "≥6000 独立训练图及掩码、≥300 商品家族、开发/盲测各≥128 图未实证",
+          "需要完成掩码和资产族的准入清单、精确 NFS 路径及哈希并通过目标机预检"
+        ],
+        "future_command_template": [
+          "python3",
+          "-B",
+          "tools/sdxl_long_training/launch.py",
+          "execute",
+          "$PROJECT",
+          "$RUN",
+          "$DATA_ROOT",
+          "$MANIFEST",
+          "--manifest-sha",
+          "$MANIFEST_SHA",
+          "--parent",
+          "$PARENT",
+          "--nodes",
+          "$NODE_LIST",
+          "--scope",
+          "long",
+          "--port",
+          "$PORT",
+          "--minutes",
+          "$MINUTES",
+          "--steps",
+          "$UPDATES",
+          "--save-steps",
+          "$SAVE_EVERY",
+          "--objective",
+          "foreground-weighted-mse",
+          "--foreground-weight",
+          "2"
+        ]
+      },
+      "data_request": {
+        "target": "COCO 可核权冻结的分割候选，及 Poly Haven CC0/允许再发布的 ABO 资产分别成组",
+        "cases": "训练≥6000 图且 ≥300 个商品家族；开发/盲测各≥128 图且组间去重",
+        "format": "NFS/AFS 上 RGB、相同视角 PNG 遮罩、提示、相机、rights、group_id 和源 ID；保留照片与合成的独立标识"
+      }
+    },
+    {
+      "id": "GEN02",
+      "model": "SDXL 1.0",
+      "title": "按自然语言生成常见物体和关系",
+      "artifact": "SDXL COCO 场景描述 LoRA 与独立 COCO 盲评清单",
+      "method": "官方 COCO2017 captions，原 MSE、相同 UNet Attention rank4/alpha4。短训资格使用旧 COCO64，生产固化全独立去重图、全部版权字段并分开 dev/test。",
+      "data": "既有 COCO64 是冻结参考配方。原 .7188/.7190 共用 24 训练图、6 开发图、8/2 资产族，含前景遮罩，两臂各完成 3 次真实 DDP8 更新并查验 checkpoint。 官方 train、val、annotations 仍待完整共享盘收据验证；工具已实现权利过滤和冻结划分。",
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "scale_candidate_nodes": 16,
+        "scale_candidate_cards": 128,
+        "effective_batch": 128,
+        "initial_updates": 100,
+        "additional_updates": 100,
+        "initial_exposures": 12800,
+        "additional_exposures": 12800,
+        "scale_gate": "相同全局批量、有效训练目标、先做恢复和数值配对，再按最慢 rank 比较正式吞吐。",
+        "continuation_gate": "第 100 步比较开发集 CLIP、物体关系召回和生成失败，再决定后 100 步；始终保持 COCO 准入与输入格式。"
+      },
+      "quality_gate": {
+        "unit": "独立 COCO val 盲图与提示至少 256 条，含尺寸、关系和多目标分层",
+        "baseline": "未训练 SDXL，正式比较另用相同新配方的 A100",
+        "success": "关系召回 ↑至少 5 个百分点",
+        "regression": "通用提示 CLIP 跌幅≤2%，保留 FID 和失败数",
+        "policy": "盲集去重后冻结，不用于调参。固定种子和评分器，报告分组 95% CI、逐例成绩和全部失败。只有置信区间下界超过 0 且点估计达到目标才晋级。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-12-02/training-sdxl-7188-cc0-ddp8-three-updates-and-independent-checkpoints.json",
+          "tools/sdxl_long_training/coco.py",
+          "coordination/training/datasets/generation-sources.json"
+        ],
+        "entry": "tools/sdxl_long_training/launch.py",
+        "command": null,
+        "ready_receipt": null,
+        "slurm_step": null,
+        "observed": "已确认 COCO 构建器与训练入口；当前缺真实长训 manifest，不能把已完成的 CC0 短作业算为该任务。",
+        "blockers": [
+          "官方 train/val/annotations 完整收据、图片授权索引、合法独立集和实际 64/128 卡资格"
+        ],
+        "future_command_template": [
+          "python3",
+          "-B",
+          "tools/sdxl_long_training/launch.py",
+          "execute",
+          "$PROJECT",
+          "$RUN",
+          "$DATA_ROOT",
+          "$MANIFEST",
+          "--manifest-sha",
+          "$MANIFEST_SHA",
+          "--parent",
+          "$PARENT",
+          "--nodes",
+          "$NODE_LIST",
+          "--scope",
+          "long",
+          "--port",
+          "$PORT",
+          "--minutes",
+          "$MINUTES",
+          "--steps",
+          "$UPDATES",
+          "--save-steps",
+          "$SAVE_EVERY",
+          "--objective",
+          "native-mse"
+        ],
+        "future_data_preparation_template": [
+          "python3",
+          "-B",
+          "tools/sdxl_long_training/coco.py",
+          "$DATA_ROOT",
+          "$TRAIN_CAPTIONS",
+          "$VAL_CAPTIONS",
+          "$RIGHTS",
+          "$MANIFEST",
+          "--train-size",
+          "10000",
+          "--dev-size",
+          "256",
+          "--test-size",
+          "256"
+        ]
+      },
+      "data_request": {
+        "target": "现有 COCO2017 下载句柄的 train/val/annotations，建立可用图片快照",
+        "cases": "10,000 train + 256 dev + 256 test；达不到则留实测覆盖",
+        "format": "原 caption JSON、逐图 rights.json、图像 SHA256 及排除掉的样本与理由"
+      }
+    },
+    {
+      "id": "GEN03",
+      "model": "SDXL 1.0",
+      "title": "稳定生成指定颜色与表面材质的商品图",
+      "artifact": "SDXL 商品材质 LoRA，附固定光照的颜色基准",
+      "method": "同基础 LoRA，用标定的前景遮罩计算颜色监督，原 MSE 保留。先实现前景可微颜色损失并做固定输入梯度对照，再比较只用描述条件的同数据 SFT。",
+      "data": "既有 COCO64 是冻结参考配方。原 .7188/.7190 共用 24 训练图、6 开发图、8/2 资产族，含前景遮罩，两臂各完成 3 次真实 DDP8 更新并查验 checkpoint。 尚无每张图的颜色语义标注和参考光照。已实现的前景加权并不包含颜色损失。",
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "scale_candidate_nodes": 16,
+        "scale_candidate_cards": 128,
+        "effective_batch": 128,
+        "initial_updates": 64,
+        "additional_updates": 64,
+        "initial_exposures": 8192,
+        "additional_exposures": 8192,
+        "scale_gate": "相同全局批量、有效训练目标、先做恢复和数值配对，再按最慢 rank 比较正式吞吐。",
+        "continuation_gate": "颜色目标改善且材质多样性不下降才增加训练曝光；监视全图、前景和颜色三个损失分量。"
+      },
+      "quality_gate": {
+        "unit": "独立资产族×光照×颜色至少 192 例，固定 D65 色卡标定",
+        "baseline": "同数据的原 MSE LoRA",
+        "success": "颜色绑定 ↑至少 5 个百分点且前景 ΔE00 下降至少 10%",
+        "regression": "CLIP 跌幅≤2%，全分母报告材质分类",
+        "policy": "盲集去重后冻结，不用于调参。固定种子和评分器，报告分组 95% CI、逐例成绩和全部失败。只有置信区间下界超过 0 且点估计达到目标才晋级。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-12-02/training-sdxl-7190-cc0-weighted-objective-paired-checkpoint.json",
+          "coordination/training/datasets/generation-sources.json"
+        ],
+        "entry": "tools/sdxl_long_training/launch.py",
+        "command": null,
+        "ready_receipt": null,
+        "slurm_step": null,
+        "observed": "通用 Attention LoRA 可运行，颜色损失需要接线和数值验证。",
+        "blockers": [
+          "缺正式颜色标签与可微颜色损失入口"
+        ]
+      },
+      "data_request": {
+        "target": "Poly Haven CC0、可分发材质集或自行渲染的材质球与原商品族，按授权分源",
+        "cases": "≥300 族累计 ≥6000 合法训练视角，独立 dev/test 各≥192",
+        "format": "线性/显示色域声明、D65 底色、材质标注、遮罩、图像与原资产许可"
+      }
+    },
+    {
+      "id": "GEN04",
+      "model": "SDXL 1.0",
+      "title": "双商品提示的颜色绑定 DDPO",
+      "artifact": "源自同数据 SFT 的颜色绑定策略 LoRA 与采样配置",
+      "method": "沿用原图像颜色奖励，4 条 rollout 每条 4 个去噪步。固定初始噪声、old/new log-prob、clip ratio、advantage 和有效策略更新；按物体掩码区分两种颜色。",
+      "data": "既有 COCO64 是冻结参考配方。原 .7188/.7190 共用 24 训练图、6 开发图、8/2 资产族，含前景遮罩，两臂各完成 3 次真实 DDP8 更新并查验 checkpoint。 原 SFT 产物规模仅够工程验证。领域 SFT 基线和独立双商品奖励数据未实证。",
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "scale_candidate_nodes": 16,
+        "scale_candidate_cards": 128,
+        "groups_per_update": 32,
+        "rollouts_per_group": 4,
+        "sampling_steps_per_rollout": 4,
+        "initial_updates": 64,
+        "additional_updates": 64,
+        "initial_rollouts": 8192,
+        "additional_rollouts": 8192,
+        "continuation_gate": "先做固定 rollout 和恢复，开发集颜色绑定提升、KL/ratio 正常且广域 CLIP 不下滑再续训。"
+      },
+      "quality_gate": {
+        "unit": "独立物体组合×颜色交换至少 256 组，保留同提示独立人工评分",
+        "baseline": "同初始 SFT 策略与固定原颜色奖励",
+        "success": "颜色绑定 ↑至少 5 个百分点",
+        "regression": "CLIP 跌幅≤2%，报告颜色互换错误、FID 与无效 rollout",
+        "policy": "盲集去重后冻结，不用于调参。固定种子和评分器，报告分组 95% CI、逐例成绩和全部失败。只有置信区间下界超过 0 且点估计达到目标才晋级。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-12-02/training-sdxl-7188-cc0-ddp8-three-updates-and-independent-checkpoints.json",
+          "coordination/training/target-models-2026-12-02.zh-CN.md"
+        ],
+        "entry": null,
+        "command": null,
+        "ready_receipt": null,
+        "slurm_step": null,
+        "observed": "当前没有可核实的该长训 Slurm 入口。SFT 产物和 DDPO 归档分别保留。",
+        "blockers": [
+          "领域 SFT 检查点、双商品与颜色真值、可恢复分布式 DDPO 路径"
+        ]
+      },
+      "data_request": {
+        "target": "带分物体掩码和 D65 标定的合法实物图/独立渲染，以及去重的文字提示组",
+        "cases": "≥4000 训练提示组，dev/test 各≥256",
+        "format": "目标实例、颜色真值、掩码、区域、种子及评分器版本"
+      }
+    },
+    {
+      "id": "GEN05",
+      "model": "Z-Image-Turbo",
+      "title": "科学流程图的节点、连边和方向",
+      "artifact": "Z-Image-Turbo 科学结构 DiLoRA 与关系盲评",
+      "method": "融合预置 Turbo adapter 后逐模块核对底座 SHA。原目标层 rank4 DiLoRA，先固定 Flow Matching SFT，把节点标签、箭头及关系序列加入同一提示，并保持原生成采样口径。",
+      "data": "原 Style18 已验证实训 25 步、从 CP25 恢复 15 步。风格盲评已冻结 8 提示×2 种子、双臂计划，计划记录没有生成或评分。 现有数据导出器可生成 DiffSynth CSV；科学节点边对齐数据尚未入正式准备流程。",
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "scale_candidate_nodes": 16,
+        "scale_candidate_cards": 128,
+        "effective_batch": 128,
+        "initial_updates": 80,
+        "additional_updates": 80,
+        "initial_exposures": 10240,
+        "additional_exposures": 10240,
+        "scale_gate": "相同全局批量、有效训练目标、先做恢复和数值配对，再按最慢 rank 比较正式吞吐。",
+        "continuation_gate": "开发集节点/边识别和方向准确率至少有一项提高，通用错图率不增加，再续训。"
+      },
+      "quality_gate": {
+        "unit": "≥256 未见拓扑模板提示，结构解析和人工双判",
+        "baseline": "未训练 Turbo 与同数据无显式结构的 LoRA",
+        "success": "结构满足率 ↑至少 5 个百分点",
+        "regression": "CLIP 跌幅≤2%，报告文字不可读与断边",
+        "policy": "盲集去重后冻结，不用于调参。固定种子和评分器，报告分组 95% CI、逐例成绩和全部失败。只有置信区间下界超过 0 且点估计达到目标才晋级。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-12-01/training-zimage-style18-same-pci-25-and-15-updates-exact-CP25.json",
+          "results/bw1000/2026-12-02/training-zimage-style18-heldout-16-pair-plan-bound.json",
+          "coordination/training/datasets/generation-sources.json"
+        ],
+        "entry": "tools/sdxl_long_training/zimage_csv.py",
+        "command": null,
+        "ready_receipt": null,
+        "slurm_step": null,
+        "observed": "已定位可运行 CSV 数据准备及实际单机训练旧源。64/128 卡启动和恢复未验证。",
+        "blockers": [
+          "科学组合法图片/结构配对、真实生产 DP 绑定与目标数值"
+        ],
+        "future_data_preparation_template": [
+          "python3",
+          "-B",
+          "tools/sdxl_long_training/zimage_csv.py",
+          "$DATA_ROOT",
+          "$MANIFEST",
+          "$CSV_FOLDER",
+          "--manifest-sha",
+          "$MANIFEST_SHA",
+          "--scope",
+          "long"
+        ]
+      },
+      "data_request": {
+        "target": "AI2D 可用授权行、AI2D-RST 关系注释和自编 SVG 图",
+        "cases": "AI2D 4817 为原发布规模、RST 1000 为注释覆盖；独立配对计数前不汇总；自编 SVG ≥200 个独立模板，≥6000 张训练图",
+        "format": "PNG、SVG、node/edge JSON、图文、版式模板族及原授权；官方测试 ID 不入训练"
+      }
+    },
+    {
+      "id": "GEN06",
+      "model": "Z-Image-Turbo",
+      "title": "指向正确位置且能读清的小字号标注",
+      "artifact": "Z-Image 标号可读性 DiLoRA，附 OCR 与对象关联评测",
+      "method": "先复用原 DiLoRA 参数范围。对短词字形和标号盒加入先验版式文本，通过同训练配方的串行启动做配对。只在原 SFT 对齐后接入区域重加权作为单一候选。",
+      "data": "原 Style18 已验证实训 25 步、从 CP25 恢复 15 步。风格盲评已冻结 8 提示×2 种子、双臂计划，计划记录没有生成或评分。 旧风格数据无文本盒和 OCR 标注。",
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "scale_candidate_nodes": 16,
+        "scale_candidate_cards": 128,
+        "effective_batch": 128,
+        "initial_updates": 64,
+        "additional_updates": 64,
+        "initial_exposures": 8192,
+        "additional_exposures": 8192,
+        "scale_gate": "相同全局批量、有效训练目标、先做恢复和数值配对，再按最慢 rank 比较正式吞吐。",
+        "continuation_gate": "开发集 CER 与标号对应关系改善才续训；冻结字体、字号、位置的盲集分割。"
+      },
+      "quality_gate": {
+        "unit": "≥256 个独立模板，盲字体、字号和语言分层",
+        "baseline": "原 Turbo 与同数据无盒提示 DiLoRA",
+        "success": "字符错误率相对降低至少 15%，标号指向正确率 ↑至少 5 个百分点",
+        "regression": "CLIP 跌幅≤2%，报告无字或重叠",
+        "policy": "盲集去重后冻结，不用于调参。固定种子和评分器，报告分组 95% CI、逐例成绩和全部失败。只有置信区间下界超过 0 且点估计达到目标才晋级。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-12-01/training-zimage-style18-same-pci-25-and-15-updates-exact-CP25.json",
+          "tools/sdxl_long_training/zimage_csv.py",
+          "coordination/training/datasets/generation-sources.json"
+        ],
+        "entry": "tools/sdxl_long_training/zimage_csv.py",
+        "command": null,
+        "ready_receipt": null,
+        "slurm_step": null,
+        "observed": "已有固定图文 CSV 入口。区域损失和生产分布式训练未验证。",
+        "blockers": [
+          "缺字体许可跟踪、文字框血缘与专业验证清单；缺可恢复生产训练"
+        ],
+        "future_data_preparation_template": [
+          "python3",
+          "-B",
+          "tools/sdxl_long_training/zimage_csv.py",
+          "$DATA_ROOT",
+          "$MANIFEST",
+          "$CSV_FOLDER",
+          "--manifest-sha",
+          "$MANIFEST_SHA",
+          "--scope",
+          "long"
+        ]
+      },
+      "data_request": {
+        "target": "开放字体和自编 SVG 物理/生物/地理图例，可用授权的 AI2D 样本用于独立测试",
+        "cases": "≥250 个独立模板/6000 张训练图，独立 dev/test 各≥256",
+        "format": "字形许可、规范文本、Unicode、Box polygon、箭头端点及目标 ID"
+      }
+    },
+    {
+      "id": "GEN07",
+      "model": "Z-Image-Turbo",
+      "title": "电商主图为结构化广告版面留空间",
+      "artifact": "Z-Image 商品版面 DiLoRA 与商品占位坐标校验",
+      "method": "用带规范商品位置、留白区和背景语义的课程安排。维持原 Turbo LoRA，对比同数据随机顺序；每次只变顺序，优先节省 16 节点试跑预算。",
+      "data": "原 Style18 已验证实训 25 步、从 CP25 恢复 15 步。风格盲评已冻结 8 提示×2 种子、双臂计划，计划记录没有生成或评分。 当前没有标注版面空间和许可的独立商品组。",
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "scale_candidate_nodes": 16,
+        "scale_candidate_cards": 128,
+        "effective_batch": 128,
+        "initial_updates": 60,
+        "additional_updates": 60,
+        "initial_exposures": 7680,
+        "additional_exposures": 7680,
+        "scale_gate": "相同全局批量、有效训练目标、先做恢复和数值配对，再按最慢 rank 比较正式吞吐。",
+        "continuation_gate": "开发集留空误侵占率下降、商品对象仍完整再续训；保存完整数据游标便于同输入验证。"
+      },
+      "quality_gate": {
+        "unit": "≥256 个未见商品及版式组合，以物体/留白分割复核",
+        "baseline": "同数据随机数据顺序 DiLoRA 与 Turbo",
+        "success": "目标盒 IoU ↑至少 0.05，留白误侵占率下降至少 10%",
+        "regression": "CLIP 跌幅≤2%，单列人造渲染和实物",
+        "policy": "盲集去重后冻结，不用于调参。固定种子和评分器，报告分组 95% CI、逐例成绩和全部失败。只有置信区间下界超过 0 且点估计达到目标才晋级。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-12-01/training-zimage-style18-same-pci-25-and-15-updates-exact-CP25.json",
+          "coordination/training/datasets/generation-sources.json"
+        ],
+        "entry": "tools/sdxl_long_training/zimage_csv.py",
+        "command": null,
+        "ready_receipt": null,
+        "slurm_step": null,
+        "observed": "原生产入口待目标环境验证。课程规则待配置。",
+        "blockers": [
+          "合法商品背景图、版式方案与源许可；64 卡连续恢复未实证"
+        ],
+        "future_data_preparation_template": [
+          "python3",
+          "-B",
+          "tools/sdxl_long_training/zimage_csv.py",
+          "$DATA_ROOT",
+          "$MANIFEST",
+          "$CSV_FOLDER",
+          "--manifest-sha",
+          "$MANIFEST_SHA",
+          "--scope",
+          "long"
+        ]
+      },
+      "data_request": {
+        "target": "可发布 ABO 子集与 Poly Haven 批量渲染、自己设计的不含私有商标版面",
+        "cases": "≥300 商品组/6000 张；dev/test 各≥256",
+        "format": "对象/留白框、相对布局、透明前景、原照片或派生资产权利"
+      }
+    },
+    {
+      "id": "GEN08",
+      "model": "Z-Image-Turbo",
+      "title": "用 Flow GRPO 提高对象计数和颜色组合",
+      "artifact": "Z-Image Turbo 策略 LoRA，附可复现实例计数奖励和种子",
+      "method": "按原 Flow GRPO 每组 4 条 rollout、每条 8 个采样步；逐项保存原颜色奖励与物体数量奖励、old/new log-prob、ratio、advantage、真实更新和 KL。奖励服务与验证评分器分开。",
+      "data": "原 Style18 已验证实训 25 步、从 CP25 恢复 15 步。风格盲评已冻结 8 提示×2 种子、双臂计划，计划记录没有生成或评分。 已有固定 18 图现场奖励输入核对工具；未证明领域策略更新和分布式恢复。",
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "scale_candidate_nodes": 16,
+        "scale_candidate_cards": 128,
+        "groups_per_update": 32,
+        "rollouts_per_group": 4,
+        "sampling_steps_per_rollout": 8,
+        "initial_updates": 64,
+        "additional_updates": 64,
+        "initial_rollouts": 8192,
+        "additional_rollouts": 8192,
+        "continuation_gate": "先跨 rank 固定随机轨迹复现；开发集物体颜色计数与人工一致且策略指标稳定后续训。"
+      },
+      "quality_gate": {
+        "unit": "≥256 组合，一组包含颜色交换提示及共享噪声，保留人工复核",
+        "baseline": "同数据 DiLoRA SFT；原图像颜色奖励对照",
+        "success": "颜色与计数联合成功 ↑至少 5 个百分点",
+        "regression": "CLIP 跌幅≤2%，保留生成失败和 reward/人工分歧",
+        "policy": "盲集去重后冻结，不用于调参。固定种子和评分器，报告分组 95% CI、逐例成绩和全部失败。只有置信区间下界超过 0 且点估计达到目标才晋级。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-12-01/training-zimage-style18-same-pci-25-and-15-updates-exact-CP25.json",
+          "code/bw1000/training-zimage-flow-grpo-real18-reward-input-v1/README.zh-CN.md",
+          "coordination/training/target-models-2026-12-02.zh-CN.md"
+        ],
+        "entry": "code/bw1000/training-zimage-flow-grpo-real18-reward-input-v1/check_once.py",
+        "command": null,
+        "ready_receipt": null,
+        "slurm_step": null,
+        "observed": "此入口核原固定奖励输入。生产训练和 checkpoint 接口待补。",
+        "blockers": [
+          "足量带颜色、计数标签和真实奖励的提示组；原流程跨 rank 更新与恢复"
+        ]
+      },
+      "data_request": {
+        "target": "可发布的合成对象及颜色组合提示，提供独立实物组合验证",
+        "cases": "≥4000 训练提示组，dev/test 各≥256",
+        "format": "对象集合、颜色、计数、分区域标注、种子、奖励器发布版本"
+      }
+    },
+    {
+      "id": "GEN09",
+      "model": "HunyuanVideo 1.5",
+      "title": "480p 商品转台视频保持产品身份和运动平滑",
+      "artifact": "可加载的 HunyuanVideo 转台 LoRA，附相机与评测配置",
+      "method": "Transformer img_attn_q/img_attn_v rank4 alpha8，保持 Muon。采用原 848×480 冻结缓存，先沿用已验 DP2/SP1，再资格化多节点 SP1。长帧版单列实验。",
+      "data": "原 DP2/SP1 做过双 rank 恢复。原 .6864 原生 Muon 两臂合计完成 6 次真实更新，各封存一份 CP25 并已独立读回。.7023 读取到 2 支 Poly Haven 视频的 VAE latent。 原 Poly Haven 渲染工具可生成 8 训练/2 开发的短片；只核实两个真实 latent。",
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "scale_candidate_nodes": 16,
+        "scale_candidate_cards": 128,
+        "effective_batch": 128,
+        "initial_updates": 40,
+        "additional_updates": 40,
+        "initial_exposures": 5120,
+        "additional_exposures": 5120,
+        "scale_gate": "相同全局批量、有效训练目标、先做恢复和数值配对，再按最慢 rank 比较正式吞吐。",
+        "continuation_gate": "先通过 8 节点 25 步和新进程恢复，开发集平滑度改善且身份保持，再续 40 步。"
+      },
+      "quality_gate": {
+        "unit": "独立资产族≥128 片，固定开放 3D 物品、转角、附加真实素材组",
+        "baseline": "未训练 HunyuanVideo 与同配方参考",
+        "success": "指定 VBench 平滑度 ↑至少 3 个百分点",
+        "regression": "Video CLIP 跌幅≤2%，报告身份漂移及失败",
+        "policy": "盲集去重后冻结，不用于调参。固定种子和评分器，报告分组 95% CI、逐例成绩和全部失败。只有置信区间下界超过 0 且点估计达到目标才晋级。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-12-02/training-hunyuanvideo-cp25-6864-six-updates-and-readback.json",
+          "results/bw1000/2026-11-23/training-hunyuanvideo-dp2-live-original1612-terminal-recovery-and-standby.json",
+          "results/bw1000/2026-12-02/training-hunyuanvideo-m39-7023-two-polyhaven-latents.json",
+          "coordination/training/target-models-2026-12-02.zh-CN.md"
+        ],
+        "entry": "tools/render_polyhaven_hunyuan_turntables.py",
+        "command": null,
+        "ready_receipt": null,
+        "slurm_step": null,
+        "observed": "渲染入口和原训练真实更新已过。该渲染入口不提交训练，生产 DP64/128 尚未验证。",
+        "blockers": [
+          "缺 ≥300 商品族和成套 VAE/Qwen/CLIP 缓存、生产 DP 绝对入口和收据"
+        ]
+      },
+      "data_request": {
+        "target": "按许可归档的 Poly Haven 或 ABO 合法资产，独立按轨迹渲染；ABO 原图与派生片分源",
+        "cases": "训练≥300 资产族、≥2400 片；dev/test 各≥128 且资产族隔离",
+        "format": "848×480 源视频、帧序、相机、资产许可、真值及带编码器 SHA 的 VAE/双文本缓存"
+      }
+    },
+    {
+      "id": "GEN10",
+      "model": "HunyuanVideo 1.5",
+      "title": "连续视频中保持反光金属和玻璃材质一致",
+      "artifact": "HunyuanVideo 材质时间一致性 LoRA，附反光分型测试样本",
+      "method": "原 q/v LoRA 配方配合材质标签与轨迹分层。首候选为自然时序 SFT，配对臂仅在前后帧加入材质特征一致性损失。透明背景与翻转镜头抽检。",
+      "data": "原 DP2/SP1 做过双 rank 恢复。原 .6864 原生 Muon 两臂合计完成 6 次真实更新，各封存一份 CP25 并已独立读回。.7023 读取到 2 支 Poly Haven 视频的 VAE latent。 现有两个 latent 没有足量的材质、体表与独立照明标注。",
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "scale_candidate_nodes": 16,
+        "scale_candidate_cards": 128,
+        "effective_batch": 128,
+        "initial_updates": 40,
+        "additional_updates": 40,
+        "initial_exposures": 5120,
+        "additional_exposures": 5120,
+        "scale_gate": "相同全局批量、有效训练目标、先做恢复和数值配对，再按最慢 rank 比较正式吞吐。",
+        "continuation_gate": "开发集按材质独立比较漂移，方向运动正确且出现有意义收益后续训。"
+      },
+      "quality_gate": {
+        "unit": "≥128 未见资产组，玻璃/金属/哑光等材质，带固定可重放照明",
+        "baseline": "初始底座及同数据 SFT",
+        "success": "材质身份保持 ↑至少 5 个百分点",
+        "regression": "Video CLIP 跌幅≤2%，报告闪烁及样本失败",
+        "policy": "盲集去重后冻结，不用于调参。固定种子和评分器，报告分组 95% CI、逐例成绩和全部失败。只有置信区间下界超过 0 且点估计达到目标才晋级。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-12-02/training-hunyuanvideo-m39-7023-two-polyhaven-latents.json",
+          "results/bw1000/2026-11-23/training-hunyuanvideo-dp2-live-original1612-terminal-recovery-and-standby.json",
+          "coordination/training/datasets/generation-sources.json"
+        ],
+        "entry": "tools/render_polyhaven_hunyuan_turntables.py",
+        "command": null,
+        "ready_receipt": null,
+        "slurm_step": null,
+        "observed": "现有渲染能产小样；需要材质清单、精确灯光与训练候选损失。",
+        "blockers": [
+          "缺材质标注和完整训练缓存；时序损失的正反向未验证"
+        ]
+      },
+      "data_request": {
+        "target": "CC0 Poly Haven 材质、固定光照的依法可分发的商品模型",
+        "cases": "≥2400 训练片/300 资产；dev/test 各≥128",
+        "format": "每帧 RGB、linearsRGB 材质类别、可见面掩码、灯光和相机轨迹、VAE及双文本缓存"
+      }
+    },
+    {
+      "id": "GEN11",
+      "model": "HunyuanVideo 1.5",
+      "title": "按照顺时针、逆时针和指定速度转动商品",
+      "artifact": "HunyuanVideo 方向与速度可控 480p LoRA",
+      "method": "冻结原 VAE、文本和 Muon 语义，使用同物体成对的方向、转速与暂停提示，按摄像机轨迹分层混合。模型训练保留 Flow Matching 原目标。",
+      "data": "原 DP2/SP1 做过双 rank 恢复。原 .6864 原生 Muon 两臂合计完成 6 次真实更新，各封存一份 CP25 并已独立读回。.7023 读取到 2 支 Poly Haven 视频的 VAE latent。 当前的两个候选 latent 不能覆盖多种相机方向/速度。",
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "scale_candidate_nodes": 16,
+        "scale_candidate_cards": 128,
+        "effective_batch": 128,
+        "initial_updates": 40,
+        "additional_updates": 40,
+        "initial_exposures": 5120,
+        "additional_exposures": 5120,
+        "scale_gate": "相同全局批量、有效训练目标、先做恢复和数值配对，再按最慢 rank 比较正式吞吐。",
+        "continuation_gate": "开发方向与速度误差都改善再续训。若扩长帧数，先重新资格化显存和序列并行，再建立同口径配对。"
+      },
+      "quality_gate": {
+        "unit": "≥192 未见物体×方向×速度组合，固定多种噪声",
+        "baseline": "同资产单方向 SFT 与原基座",
+        "success": "方向成功 ↑至少 8 个百分点，转速相对误差下降至少 10%",
+        "regression": "Video CLIP 跌幅≤2%，保留逐样本空间漂移和失败",
+        "policy": "盲集去重后冻结，不用于调参。固定种子和评分器，报告分组 95% CI、逐例成绩和全部失败。只有置信区间下界超过 0 且点估计达到目标才晋级。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-12-02/training-hunyuanvideo-cp25-6864-six-updates-and-readback.json",
+          "results/bw1000/2026-12-02/training-hunyuanvideo-m39-7023-two-polyhaven-latents.json",
+          "coordination/training/target-models-2026-12-02.zh-CN.md"
+        ],
+        "entry": "tools/render_polyhaven_hunyuan_turntables.py",
+        "command": null,
+        "ready_receipt": null,
+        "slurm_step": null,
+        "observed": "可复用原缓存和 LoRA 机制；相机条件与多节点启动未验。",
+        "blockers": [
+          "需可控轨迹、多帧缓存与固定评分器，缺 64/128 卡恢复依据"
+        ]
+      },
+      "data_request": {
+        "target": "合法 3D 物品渲染转向、半转、速度三档并带真实采样时间戳",
+        "cases": "≥300 资产各≥8 轨迹，独立 dev/test 各≥192",
+        "format": "相机四元数、显示帧率、帧号、对象尺寸、文字提示和训练缓存"
+      }
+    },
+    {
+      "id": "GEN12",
+      "model": "HunyuanVideo 1.5",
+      "title": "用 SAGE-GRPO 训练视频动作顺序与一致性",
+      "artifact": "HunyuanVideo 复合奖励策略 LoRA 与可加载 480p 采样器",
+      "method": "沿用原 1 actor、1 VAE、每组 4 条 rollout、每条 4 步。固定本地复合奖励，先验证 A100/reference rollout 和比率，记录每组动作顺序、稳定和文本分项，再扩节点的数据并行。",
+      "data": "原 DP2/SP1 做过双 rank 恢复。原 .6864 原生 Muon 两臂合计完成 6 次真实更新，各封存一份 CP25 并已独立读回。.7023 读取到 2 支 Poly Haven 视频的 VAE latent。 已有旧 SAGE 设备恢复入口和固定轨迹审计，当前无领域 SFT 或可验奖励 cohort。",
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "scale_candidate_nodes": 16,
+        "scale_candidate_cards": 128,
+        "groups_per_update": 32,
+        "rollouts_per_group": 4,
+        "sampling_steps_per_rollout": 4,
+        "initial_updates": 32,
+        "additional_updates": 48,
+        "initial_rollouts": 4096,
+        "additional_rollouts": 6144,
+        "continuation_gate": "显式核每 rank 新旧策略 log-prob/KL/梯度与完整恢复。开发集顺序分项和通用视频指标均稳定才续训。"
+      },
+      "quality_gate": {
+        "unit": "≥192 未见资产与事件顺序，每组提示互换后共用噪声",
+        "baseline": "相同起始 SFT 和已知原复合奖励；独立人工复核",
+        "success": "顺序正确率 ↑至少 5 个百分点",
+        "regression": "Video CLIP 跌幅≤2%，报告速度、转动一致性和 SAGE 失败",
+        "policy": "盲集去重后冻结，不用于调参。固定种子和评分器，报告分组 95% CI、逐例成绩和全部失败。只有置信区间下界超过 0 且点估计达到目标才晋级。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-12-02/training-hunyuanvideo-cp25-6864-six-updates-and-readback.json",
+          "code/bw1000/training-hunyuanvideo-sage-resume-device-v1/training.py",
+          "coordination/training/target-models-2026-12-02.zh-CN.md"
+        ],
+        "entry": "code/bw1000/training-hunyuanvideo-sage-resume-device-v1/worker.py",
+        "command": null,
+        "ready_receipt": null,
+        "slurm_step": null,
+        "observed": "既有原设备恢复实现可审，当前阶段缺领域训练输入与规模验证。",
+        "blockers": [
+          "同域 SFT 策略 checkpoint、带动作时标数据、原奖励对齐和 64 卡策略播放器"
+        ]
+      },
+      "data_request": {
+        "target": "授权可用的可控轨迹视频和盘点过的独立商品组",
+        "cases": "≥2000 可训练提示组，独立 dev/test 各≥192",
+        "format": "4 rollout 输入种子、事件帧区间、评测文字、独立人工标注和所有缓存 SHA"
+      }
+    },
+    {
+      "id": "GEN13",
+      "model": "HY-Motion 1.0",
+      "title": "听懂急停并向正确方向完成 201 维转向",
+      "artifact": "HY-Motion 急停转向 LoRA，保存 128 帧动作导出",
+      "method": "原 201 维 Flow Matching LoRA，qkv/proj/fc1/fc2 rank4/alpha8。保持原特征归一化和 flow schedule；按演员、场景、源片段分组，按实际方向均衡采样。",
+      "data": "ACCAD 清点得 67 候选片段/18 开发片段。已验证可训练的原生缓存为 B10 一条，128×201；B11 有两候选在同噪声下实际推理的配对结果。 已有 B11 复核实际显示半学习率候选总体劣于原学习率，这组学习率保持已验证基线。",
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "scale_candidate_nodes": 16,
+        "scale_candidate_cards": 128,
+        "effective_batch": 128,
+        "initial_updates": 40,
+        "additional_updates": 40,
+        "initial_exposures": 5120,
+        "additional_exposures": 5120,
+        "scale_gate": "相同全局批量、有效训练目标、先做恢复和数值配对，再按最慢 rank 比较正式吞吐。",
+        "continuation_gate": "仅生产 cohort 足够时扩到 64 卡。开发 R@1 或脚滑改善且 MotionFD 不明显退步后续 40 步。"
+      },
+      "quality_gate": {
+        "unit": "≥160 人物隔离的真动作段；真人 SR/身高和转向角分层",
+        "baseline": "原基座与同一 cohort、不同采样策略的原 Flow Matching LoRA",
+        "success": "R@1 ↑至少 3 个百分点，脚滑距离下降至少 10%",
+        "regression": "MotionFD 同时报告，通用动作失败无显著增加",
+        "policy": "盲集去重后冻结，不用于调参。固定种子和评分器，报告分组 95% CI、逐例成绩和全部失败。只有置信区间下界超过 0 且点估计达到目标才晋级。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-11-30/training-hymotion-dual-5851-native-full128-cache-and-training-reader.json",
+          "results/bw1000/2026-12-02/training-hymotion-7187-b11-real-paired-evaluation.json",
+          "results/bw1000/2026-11-24/training-hymotion-accad-public-locomotion-128frame-inventory.json",
+          "coordination/training/target-models-2026-12-02.zh-CN.md"
+        ],
+        "entry": "tools/geometry_long_training/run.py",
+        "command": null,
+        "ready_receipt": null,
+        "slurm_step": null,
+        "observed": "长训 CLI 源码已接 HY-Motion native adapter。当前仅单条真实缓存，旧 B11 已结束，64 卡真生产未准入。",
+        "blockers": [
+          "不足 ≥8 独立演员及 ≥1800 缓存，缺可恢复规模凭据"
+        ],
+        "future_configuration_template": [
+          "python3",
+          "-B",
+          "tools/geometry_long_training/run.py",
+          "plan",
+          "$FROZEN_RECIPE",
+          "$WORK",
+          "--parent",
+          "$PARENT",
+          "--nodes",
+          "$NODES",
+          "--master",
+          "$MASTER",
+          "--nodelist",
+          "$NODE_LIST",
+          "--port",
+          "$PORT",
+          "--plan-out",
+          "$FLOW_JSON"
+        ]
+      },
+      "data_request": {
+        "target": "ACCAD 真实动作和可分发自采急停转向；B11 隔离",
+        "cases": "训练≥8 演员/1800 非重叠窗，dev/test 各≥160 且至少各两新演员",
+        "format": "原 BVH/C3D→统一 skeleton 的所有参数、128×201、真实 Qwen/CLIP 缓存、个体与源片段索引"
+      }
+    },
+    {
+      "id": "GEN14",
+      "model": "HY-Motion 1.0",
+      "title": "脚落地时稳定支撑，减少步态脚滑",
+      "artifact": "HY-Motion 低脚滑 LoRA 与逐帧接触可视化",
+      "method": "原 Flow Matching 加带接触标注的速度正则，窗口仍为完整 128×201。只在接触帧约束支撑脚的相对地面位移，验证损失对接触掩码边界与数值梯度的影响。",
+      "data": "ACCAD 清点得 67 候选片段/18 开发片段。已验证可训练的原生缓存为 B10 一条，128×201；B11 有两候选在同噪声下实际推理的配对结果。 C3D 归档存在，可追踪准确接触标注的正式覆盖尚未验。",
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "scale_candidate_nodes": 16,
+        "scale_candidate_cards": 128,
+        "effective_batch": 128,
+        "initial_updates": 40,
+        "additional_updates": 40,
+        "initial_exposures": 5120,
+        "additional_exposures": 5120,
+        "scale_gate": "相同全局批量、有效训练目标、先做恢复和数值配对，再按最慢 rank 比较正式吞吐。",
+        "continuation_gate": "开发集真实接触帧脚滑显著下降且站立/走路不被错误约束，再续训。"
+      },
+      "quality_gate": {
+        "unit": "独立演员≥160 片，以速度、地形和方向分层",
+        "baseline": "同数据原 Flow Matching LoRA",
+        "success": "接触帧脚滑中位数下降至少 15%",
+        "regression": "R@1 跌幅≤2%，报告 MotionFD、站立假阳性",
+        "policy": "盲集去重后冻结，不用于调参。固定种子和评分器，报告分组 95% CI、逐例成绩和全部失败。只有置信区间下界超过 0 且点估计达到目标才晋级。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-11-24/training-hymotion-accad-public-locomotion-128frame-inventory.json",
+          "results/bw1000/2026-11-30/training-hymotion-dual-5851-native-full128-cache-and-training-reader.json",
+          "tools/geometry_long_training/native.py"
+        ],
+        "entry": "tools/geometry_long_training/run.py",
+        "command": null,
+        "ready_receipt": null,
+        "slurm_step": null,
+        "observed": "现有 native 支持原损失。接触正则、几何地平面和运动尺度待接入及定量验证。",
+        "blockers": [
+          "缺足量可靠接触标签/原生缓存，接触损失和恢复必须比较"
+        ],
+        "future_configuration_template": [
+          "python3",
+          "-B",
+          "tools/geometry_long_training/run.py",
+          "plan",
+          "$FROZEN_RECIPE",
+          "$WORK",
+          "--parent",
+          "$PARENT",
+          "--nodes",
+          "$NODES",
+          "--master",
+          "$MASTER",
+          "--nodelist",
+          "$NODE_LIST",
+          "--port",
+          "$PORT",
+          "--plan-out",
+          "$FLOW_JSON"
+        ]
+      },
+      "data_request": {
+        "target": "ACCAD C3D 鞋跟与脚尖标记配合已授权其他演员，必要时独立实采",
+        "cases": "≥8 演员/1800 窗且接触时相覆盖；dev/test 各≥160",
+        "format": "BVH/C3D、接触真值/置信度、地平面、速度/单位、原生动作和文本缓存"
+      }
+    },
+    {
+      "id": "GEN15",
+      "model": "HY-Motion 1.0",
+      "title": "听懂先拾取再放下并保持动作先后顺序",
+      "artifact": "HY-Motion 拾放顺序 LoRA 与 128 帧时间段基准",
+      "method": "保持原 Flow Matching；用独立的可微时间对齐损失对齐两段动作的事件时标。先做原 201D/128 帧单目标检查，之后只改变顺序损失。",
+      "data": "ACCAD 清点得 67 候选片段/18 开发片段。已验证可训练的原生缓存为 B10 一条，128×201；B11 有两候选在同噪声下实际推理的配对结果。 已确认部分步行素材，目前没有数据证据表明已有足量多阶段拾放动作。",
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "scale_candidate_nodes": 16,
+        "scale_candidate_cards": 128,
+        "effective_batch": 128,
+        "initial_updates": 40,
+        "additional_updates": 40,
+        "initial_exposures": 5120,
+        "additional_exposures": 5120,
+        "scale_gate": "相同全局批量、有效训练目标、先做恢复和数值配对，再按最慢 rank 比较正式吞吐。",
+        "continuation_gate": "开发集动作事件边界稳定且先后顺序准确之后续训。超过 128 帧场景单列形状和性能参考。"
+      },
+      "quality_gate": {
+        "unit": "盲演员和盲物体布局各 ≥160 段，包含交换指令的硬负例",
+        "baseline": "原底座与同数据无时间对齐损失 LoRA",
+        "success": "顺序成功率 ↑至少 8 个百分点，时标绝对误差下降至少 10%",
+        "regression": "通用 R@1 跌幅≤2%，报告 MotionFD 和未完成动作",
+        "policy": "盲集去重后冻结，不用于调参。固定种子和评分器，报告分组 95% CI、逐例成绩和全部失败。只有置信区间下界超过 0 且点估计达到目标才晋级。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-11-30/training-hymotion-dual-5851-native-full128-cache-and-training-reader.json",
+          "results/bw1000/2026-11-24/training-hymotion-accad-public-locomotion-128frame-inventory.json",
+          "tools/geometry_long_training/native.py"
+        ],
+        "entry": "tools/geometry_long_training/run.py",
+        "command": null,
+        "ready_receipt": null,
+        "slurm_step": null,
+        "observed": "仅已有原目标 SFT，时序目标未实现，正式 cohort 未生成。",
+        "blockers": [
+          "缺独立演员的拾取/放置时标和原生缓存，待实现时间对齐损失"
+        ],
+        "future_configuration_template": [
+          "python3",
+          "-B",
+          "tools/geometry_long_training/run.py",
+          "plan",
+          "$FROZEN_RECIPE",
+          "$WORK",
+          "--parent",
+          "$PARENT",
+          "--nodes",
+          "$NODES",
+          "--master",
+          "$MASTER",
+          "--nodelist",
+          "$NODE_LIST",
+          "--port",
+          "$PORT",
+          "--plan-out",
+          "$FLOW_JSON"
+        ]
+      },
+      "data_request": {
+        "target": "合法可分发的多阶段动作库或约定可发布的自采",
+        "cases": "≥8 训练演员/1800 窗，独立 dev/test 各≥160",
+        "format": "事件开始/完成帧、动作 201D、原始 skeleton/重定向记录和文本缓存"
+      }
+    },
+    {
+      "id": "GEN16",
+      "model": "HY-Motion 1.0",
+      "title": "用 MotionRFT 提升文本动作对齐并减少转向脚滑",
+      "artifact": "HY-Motion MotionRFT 策略 LoRA，保留文本与动作双奖励",
+      "method": "原 MotionReward 文本 0.5、动作 0.5。每组 4 rollout、每条 4 个采样步。先锁定策略初值和奖励器，逐项验证固定 rollout、概率比、标准化 advantage、真实策略更新和恢复。",
+      "data": "ACCAD 清点得 67 候选片段/18 开发片段。已验证可训练的原生缓存为 B10 一条，128×201；B11 有两候选在同噪声下实际推理的配对结果。 B11 配对是实际生成评分，未进行 MotionRFT 更新。",
+      "budget": {
+        "initial_nodes": 8,
+        "initial_cards": 64,
+        "scale_candidate_nodes": 16,
+        "scale_candidate_cards": 128,
+        "groups_per_update": 32,
+        "rollouts_per_group": 4,
+        "sampling_steps_per_rollout": 4,
+        "initial_updates": 48,
+        "additional_updates": 48,
+        "initial_rollouts": 6144,
+        "additional_rollouts": 6144,
+        "continuation_gate": "冻结奖励和 SFT 基线，开发集与独立人工一致性改善、训练侧 KL/clipfrac 稳定，之后再续训。"
+      },
+      "quality_gate": {
+        "unit": "盲演员与动作场景≥192 提示组，独立人工比对脚滑/动作语义",
+        "baseline": "同样数据的 Flow Matching SFT checkpoint 与原 MotionReward",
+        "success": "R@1 ↑至少 3 个百分点，脚滑相对下降至少 10%",
+        "regression": "报告 MotionFD、优势接近零的比例、所有无效 rollout",
+        "policy": "盲集去重后冻结，不用于调参。固定种子和评分器，报告分组 95% CI、逐例成绩和全部失败。只有置信区间下界超过 0 且点估计达到目标才晋级。"
+      },
+      "status": {
+        "state": "DATA_NEEDED",
+        "evidence": [
+          "results/bw1000/2026-12-02/training-hymotion-7187-b11-real-paired-evaluation.json",
+          "results/bw1000/2026-11-30/training-hymotion-dual-5851-native-full128-cache-and-training-reader.json",
+          "coordination/training/target-models-2026-12-02.zh-CN.md"
+        ],
+        "entry": null,
+        "command": null,
+        "ready_receipt": null,
+        "slurm_step": null,
+        "observed": "未定位可宣称长训练恢复通过的该策略入口；B11 评测不能作训练证据。",
+        "blockers": [
+          "需同域 SFT checkpoint、实际 MotionRFT 数值和训练入口、盲演员 cohort"
+        ]
+      },
+      "data_request": {
+        "target": "与 GEN13 分割一致但排除盲演员的独立可分发提示组，提供真实演员子集做 reward 对照",
+        "cases": "≥2000 训练组，开发/盲测各≥192，损失评测不共享同一评分权重",
+        "format": "语义目标、动作真值与接触、固定种子、old/new 轨迹及奖励器存在证明"
+      }
+    }
+  ]
+}

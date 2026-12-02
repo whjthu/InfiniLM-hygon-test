@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 import dataset
-from textvqa_numeric import NAME as NUMERIC_DATASET_NAME
+from textvqa_numeric import DATASET_NAMES
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
@@ -26,7 +26,7 @@ ARMS = ("base", "adapter")
 
 def holdout(run):
     ready = json.loads((run / "dataset/receipt.json").read_bytes())
-    if ready.get("dataset_name") not in {"TextVQA 0.5.1 OCR", NUMERIC_DATASET_NAME}:
+    if ready.get("dataset_name") != "TextVQA 0.5.1 OCR" and ready.get("dataset_name") not in DATASET_NAMES:
         raise ValueError("Expected the frozen independent MiniCPM OCR data")
     manifest = dataset.pinned(run, ready["outputs"]["test"], ready["output_sha256"]["test"])
     rows = dataset.read_manifest(manifest)
