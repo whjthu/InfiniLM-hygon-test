@@ -58,6 +58,19 @@ else:
             if state.is_world_process_zero:
                 self.initial, self.count = parameter_hash(kwargs["model"])
                 self.started = state.global_step
+                if declaration := os.environ.get("VLM_INITIAL_ADAPTER"):
+                    from importlib.util import module_from_spec, spec_from_file_location
+
+                    spec = spec_from_file_location("archived_gemma_initializer", Path(__file__).with_name("warm_start.py"))
+                    module = module_from_spec(spec)
+                    spec.loader.exec_module(module)
+                    witness = module.verify_loaded(kwargs["model"], kwargs.get("optimizer"), self.started,
+                                                   json.loads(declaration), self.count)
+                    path = Path(os.environ["TRAINING_FLOW_DIR"]) / "adapter-initialization.json"
+                    if path.is_file() and json.loads(path.read_bytes()) != witness:
+                        raise ValueError("An existing initializer witness differs from this attempt")
+                    if not path.is_file():
+                        atomic_json(path, witness)
             return control
 
         def on_step_end(self, args, state, control, **kwargs):

@@ -78,13 +78,21 @@ def archive(project, storage, config, accounting):
     data = under(project, config["dataset_receipt"])
     data_receipt = read(data)
     recipe = under(project, config["recipe"])
-    initializer = read(recipe).get("init_adapter")
+    recipe_doc = read(recipe)
+    initializer = recipe_doc.get("init_adapter")
     lineage = {}
     if initializer is not None:
         source = read(train / "result.json")["init_adapter_source"]
         if (any(source.get(key) != value for key, value in initializer.items())
                 or any(witness.get("init_adapter", {}).get(key) != value for key, value in source.items())):
             raise ArchiveError("Archived adapter initializer differs from the recipe or first-step witness")
+        lineage["init_adapter_source"] = source
+    elif source := recipe_doc.get("init_adapter_source"):
+        loaded = read(train / "adapter-initialization.json")
+        if (read(train / "train-result.json").get("init_adapter_source") != source
+                or any(loaded.get(key) != value for key, value in source.items())
+                or loaded.get("optimizer_initial_entries") != 0 or not loaded.get("matched_tensors")):
+            raise ArchiveError("Missing original Gemma adapter initialization evidence")
         lineage["init_adapter_source"] = source
     card = dict(**config, state="ARCHIVED", observed_at=datetime.now(timezone.utc).isoformat(),
                 elapsed=elapsed, adapter_files_sha256=files, dataset_sha256=digest(data), dataset_rows=data_receipt["rows"],

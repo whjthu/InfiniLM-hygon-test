@@ -19,6 +19,7 @@ from m01_training import _parent_node_list, checkpoints, scheduler
 from prepare_m01_textvqa import file_hash, shared
 from run_training_flow import run_flow
 from tuning_queue import user_held_nodes
+from vlm_long_training import warm_start
 
 
 REPO = HERE.parents[1]
@@ -59,7 +60,7 @@ def forward(model):
     return selected
 
 
-def swift_argv(model, runtime, run, nodes, steps, lr, resume=None, checkpoint_interval=None):
+def swift_argv(model, runtime, run, nodes, steps, lr, resume=None, checkpoint_interval=None, initializer=None):
     options = forward(model)
     interval = min(100, steps) if checkpoint_interval is None else checkpoint_interval
     options.update({"--learning_rate": lr, "--model": str(runtime["model"]), "--dataset": str(run / "data/train.jsonl"),
@@ -72,6 +73,8 @@ def swift_argv(model, runtime, run, nodes, steps, lr, resume=None, checkpoint_in
                     "--save_only_model": "false", "--external_plugins": str(HERE / "progress.py"), "--callbacks": "vlm_long_progress"})
     if resume:
         options["--resume_from_checkpoint"] = str(resume)
+    elif initializer:
+        options["--adapters"] = initializer["path"]
     return ["python3", "-B", str(runtime["swift_entry"]), "sft", *(item for pair in options.items() for item in pair)]
 
 
@@ -111,6 +114,12 @@ def validate_runtime_bytes(runtime, project):
         path = Path(name).resolve(strict=True)
         need(path.is_relative_to(project) and re.fullmatch(r"[0-9a-f]{64}", digest) and file_hash(path) == digest,
              f"Runtime byte check failed for {path.name}")
+
+
+def training_runtime(project, path, model, *, verify_weights):
+    runtime = runtime_at(project, path, optional_fields=("training_initializer",))
+    initializer = warm_start.resolve(project, runtime, forward(model), model, verify_weights=verify_weights)
+    return runtime, initializer
 
 
 def validate_dataset(model, run, project, nodes, steps):
@@ -170,8 +179,15 @@ def finish(run, checkpoint, step, phase):
     updates = read(run / "parameter-update.json")
     need(updates["started_global_step"] < updates["global_step"] and updates["global_step"] == step
          and updates["initial_sha256"] != updates["final_sha256"], "No real adapter parameter update was verified")
-    write_snapshot(run / "train-result.json", {"schema": 1, "step": step, "checkpoint": str(checkpoint),
-                   "slurm": read(run / "submission.json")["step"], "phase": phase, "parameter_update": updates})
+    result = {"schema": 1, "step": step, "checkpoint": str(checkpoint),
+              "slurm": read(run / "submission.json")["step"], "phase": phase, "parameter_update": updates}
+    plan = run / "train-intent.json"
+    if plan.is_file() and (initializer := read(plan).get("init_adapter_source")):
+        witness = read(run / "adapter-initialization.json")
+        need(all(witness.get(k) == v for k, v in initializer.items()) and witness["matched_tensors"] > 0
+             and witness["optimizer_initial_entries"] == 0, "Missing original archived initialization evidence")
+        result["init_adapter_source"] = initializer
+    write_snapshot(run / "train-result.json", result)
 
 
 def terminal_result(run, total, complete):
@@ -192,9 +208,10 @@ def terminal_result(run, total, complete):
 def train(model, run, project, runtime_path, parent, nodes, steps, minutes, port, lr, *,
           initial_checkpoint=None, checkpoint_interval=None, runtime_attestation=None):
     need(not set(nodes) & user_held_nodes(REPO), "User/InfiniOps hold intersects the selected nodes")
-    runtime = runtime_at(project, runtime_path)
+    runtime, initializer = training_runtime(project, runtime_path, model, verify_weights=True)
     data, data_digest = validate_dataset(model, run, project, len(nodes), steps)
     initial_identity = None
+    need(initial_checkpoint is None or initializer is None, "Choose either a full restore or an archived adapter initializer")
     if initial_checkpoint is not None:
         initial_checkpoint = initial_checkpoint.resolve(strict=True)
         need(initial_checkpoint.is_relative_to(project.resolve()) and initial_checkpoint.parent.name == "model-output",
@@ -211,6 +228,8 @@ def train(model, run, project, runtime_path, parent, nodes, steps, minutes, port
         intent["checkpoint_interval"] = checkpoint_interval
     if initial_identity is not None:
         intent["initial_checkpoint"] = initial_identity
+    if initializer is not None:
+        intent["init_adapter_source"] = initializer
     intent_path = run / "train-intent.json"
     if intent_path.exists():
         need(read(intent_path) == intent, "Use a new run directory for a changed topology, model, data or learning rate")
@@ -241,7 +260,8 @@ def train(model, run, project, runtime_path, parent, nodes, steps, minutes, port
     attempt = uuid4().hex
     write_snapshot(previous_attempt, {"attempt": attempt, "label": label, "parent": parent})
     write_snapshot(run / "workbench.json", {"schema": 1, "title": MODELS[model][0] + " · 领域 SFT",
-        "model": MODELS[model][0], "method": "公共数据答案/描述 LoRA SFT", "target_steps": steps,
+        "model": MODELS[model][0], "method": "归档 LoRA 初始化 SFT" if initializer else "公共数据答案/描述 LoRA SFT",
+        "target_steps": steps,
         "dataset": {"name": data["source"], "version": data["version"], **data["rows"],
                     "manifest": str(run / "data/data.json"), "sha256": data_digest},
         "metrics": {"path": "loss.jsonl", "format": "jsonl"},
@@ -264,7 +284,7 @@ def train(model, run, project, runtime_path, parent, nodes, steps, minutes, port
 
 
 def worker(model, run, project, runtime_path, nodes, steps, port, lr, attempt, resume, checkpoint_interval=None):
-    runtime = runtime_at(project, runtime_path)
+    runtime, initializer = training_runtime(project, runtime_path, model, verify_weights=False)
     rank = int(os.environ["SLURM_NODEID"])
     roster = scheduler("scontrol", "show", "hostnames", os.environ["SLURM_STEP_NODELIST"])
     need(len(roster) == nodes and 0 <= rank < nodes, "Slurm task topology differs from planned nodes")
@@ -283,7 +303,9 @@ def worker(model, run, project, runtime_path, nodes, steps, port, lr, attempt, r
            "MIOPEN_USER_DB_PATH": cache / "miopen-db", "MIOPEN_CUSTOM_CACHE_DIR": cache / "miopen-kernels",
            "HF_HUB_OFFLINE": 1, "TRANSFORMERS_OFFLINE": 1, "PYTHONNOUSERSITE": 1, "OMP_NUM_THREADS": 2,
            "PYTHONPATH": ":".join(runtime["pythonpath"])}
-    cmd = swift_argv(model, runtime, run, nodes, steps, lr, resume, checkpoint_interval)
+    if initializer and not resume:
+        env["VLM_INITIAL_ADAPTER"] = json.dumps(initializer, separators=(",", ":"))
+    cmd = swift_argv(model, runtime, run, nodes, steps, lr, resume, checkpoint_interval, initializer)
     reserved = [f"{project}:{project}:ro", f"{run}:{run}:rw", "/opt/hyhal:/opt/hyhal:ro"]
     bind = reserved + [f"{host}:{guest}:ro" for host, guest in runtime["bind_ro"].items()]
     need(all("," not in value for value in bind), "Unexpected punctuation in bind paths")
@@ -294,13 +316,14 @@ def worker(model, run, project, runtime_path, nodes, steps, port, lr, attempt, r
 
 
 def preflight(model, run, project, runtime_path, nodes, steps, lr):
-    runtime = runtime_at(project, runtime_path)
+    runtime, initializer = training_runtime(project, runtime_path, model, verify_weights=True)
     data, digest = validate_dataset(model, run, project, nodes, steps)
     validate_runtime_bytes(runtime, project)
     write_snapshot(run / "preflight.json", {"schema": 1, "data_sha256": digest, "rows": data["rows"],
                    "nodes": nodes, "runtime_sha256": file_hash(runtime_path),
                    "original_launch_sha256": file_hash(launch_reference(model)),
-                   "argv": swift_argv(model, runtime, run, nodes, steps, lr), "target_ran": False})
+                   "argv": swift_argv(model, runtime, run, nodes, steps, lr, initializer=initializer),
+                   "target_ran": False})
 
 
 def smoke(model, run, project, runtime_path, parent, node, port, lr):
