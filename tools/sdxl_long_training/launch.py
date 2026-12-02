@@ -1,4 +1,4 @@
-"""Bind SDXL training to an independent Slurm step on 8 or 16 full nodes."""
+"""Bind smoke, pilot and production SDXL training to independent Slurm steps."""
 
 from argparse import ArgumentParser
 import json
@@ -38,16 +38,18 @@ PROVIDERS = {
 
 def binding(args):
     n = len(args.nodes)
-    if (n not in ({8, 16} if args.scope == "long" else {1, 2}) or n != len(set(args.nodes))
+    node_counts = {"long": {8, 16}, "pilot": {2}, "smoke": {1, 2}}
+    if (n not in node_counts[args.scope] or n != len(set(args.nodes))
             or not all(re.fullmatch(r"[A-Za-z0-9-]+", node) for node in args.nodes)
             or not re.fullmatch(r"[0-9]+", args.parent) or not re.fullmatch(r"[a-z0-9-]{1,48}", args.run.name)):
-        raise ValueError("Expected a unique 8/16-node long run or 1/2-node smoke")
+        raise ValueError("Expected unique nodes for the selected training scope")
     if not (1024 <= args.port <= 65535 and 1 <= args.minutes <= 2880
             and 1 <= args.save_steps <= args.stop_after <= args.steps
             and 0 < args.learning_rate <= 1e-3 and 0 <= args.seed < 2**31):
         raise ValueError("Invalid fixed training budget")
-    if (args.scope == "long" and args.steps < 80) or (args.scope == "smoke" and args.steps > 25):
-        raise ValueError("Long train and smoke must preserve their separate budgets")
+    if (args.scope == "long" and args.steps < 80 or args.scope == "smoke" and args.steps > 25
+            or args.scope == "pilot" and not 40 <= args.steps <= 160):
+        raise ValueError("Smoke, pilot and production training have separate step budgets")
     if not re.fullmatch(r"[a-f0-9]{64}", args.manifest_sha):
         raise ValueError("Expected frozen real dataset SHA")
     if not math.isfinite(args.foreground_weight) or not 1 < args.foreground_weight <= 4:
@@ -63,7 +65,7 @@ def binding(args):
                 learning_rate=args.learning_rate, save_steps=args.save_steps, resolution=256,
                 objective=args.objective, foreground_weight=args.foreground_weight,
                 reference_initial_adapter=args.reference_initial_adapter,
-                batch=128 if args.scope == "long" else n*8,
+                batch=n*8 if args.scope == "smoke" else 128,
                 weights=str(project / PIPE / "pipeline"), weights_manifest_sha=PIPE_MANIFEST,
                 admitted=str(run / "data.json"), resume=str(args.resume.resolve()) if args.resume else None,
                 code_sha256={name: digest(HERE / name) for name in SOURCE_FILES})
@@ -252,7 +254,7 @@ def main():
         cfg.add_argument("--manifest-sha", required=True)
         cfg.add_argument("--parent", required=True)
         cfg.add_argument("--nodes", nargs="+", required=True)
-        cfg.add_argument("--scope", choices=("smoke", "long"), required=True)
+        cfg.add_argument("--scope", choices=("smoke", "pilot", "long"), required=True)
         cfg.add_argument("--port", type=int, required=True)
         cfg.add_argument("--minutes", type=int, required=True)
         cfg.add_argument("--steps", type=int, required=True)

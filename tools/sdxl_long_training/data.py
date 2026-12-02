@@ -83,10 +83,11 @@ def admit(root, source, manifest_sha, scope, output, *, mask_required=False):
         dataset[split].append(item)
     counts = {split: {"rows": len(data), "groups": len({row["group"] for row in data}),
                       "images": len({row["sha256"] for row in data})} for split, data in dataset.items()}
-    if scope == "long":
-        if (counts["train"]["images"] < 6000 or counts["train"]["groups"] < 300
+    if scope in {"pilot", "long"}:
+        min_training_images = 6000 if scope == "long" else 2000
+        if (counts["train"]["images"] < min_training_images or counts["train"]["groups"] < 300
                 or min(counts["dev"]["images"], counts["test"]["images"]) < 128):
-            raise ValueError(f"Production requires 6000 independent training images and separate dev/test: {counts}")
+            raise ValueError(f"{scope} requires {min_training_images} independent training images and separate dev/test: {counts}")
     elif scope != "smoke" or counts["train"]["images"] < 8:
         raise ValueError("A smoke needs at least 8 real source images")
     if len({row["sha256"] for row in dataset["train"]}) != len(dataset["train"]):
@@ -136,7 +137,7 @@ def main():
     for key in ("data_root", "manifest", "output"):
         parser.add_argument(key, type=Path)
     parser.add_argument("--manifest-sha", required=True)
-    parser.add_argument("--scope", choices=("smoke", "long"), required=True)
+    parser.add_argument("--scope", choices=("smoke", "pilot", "long"), required=True)
     parser.add_argument("--mask-required", action="store_true")
     args = parser.parse_args()
     result = admit(args.data_root, args.manifest, args.manifest_sha, args.scope, args.output, mask_required=args.mask_required)

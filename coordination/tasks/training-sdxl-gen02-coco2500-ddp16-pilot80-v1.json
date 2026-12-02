@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "model": "SDXL 1.0",
+  "queue": "GEN02",
+  "scope": "pilot",
+  "artifact": "Reloadable UNet attention LoRA for object and relation conditioned image generation",
+  "purpose": "Train on verified mixed object and relation captions on the first real COCO 2500-image subset. Evaluate whether the same seed and prompt improve relation recall over the base.",
+  "parent": "1194900",
+  "nodes": [
+    "f14r3n02",
+    "f14r3n03"
+  ],
+  "cards": 16,
+  "steps": 80,
+  "save_steps": 20,
+  "global_batch": 128,
+  "microbatch": 1,
+  "accumulation": 8,
+  "minutes": 300,
+  "port": 41139,
+  "objective": "native-mse",
+  "resolution": 256,
+  "learning_rate": 0.0001,
+  "seed": 20260911,
+  "output": "results/sdxl-gen02-coco2500-ddp16-pilot80-v1",
+  "data": {
+    "version": "gen02-coco2017-captions-2500-256-candidate-v1",
+    "root": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-captions-2500-256-candidate-v1",
+    "manifest": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-captions-2500-256-candidate-v1/manifest.jsonl",
+    "manifest_sha256": "55cddd27ee4a1ff57ce590f056c310e358f3716e6b49290f90fcc18dafde938a",
+    "receipt_sha256": "8f1f0d1c6851e92feb6c7be352db50149a4fdd455188670c24aaed8d40b8c8e9",
+    "counts": {
+      "dev": {
+        "groups": 256,
+        "images": 256,
+        "rows": 256
+      },
+      "test": {
+        "groups": 256,
+        "images": 256,
+        "rows": 256
+      },
+      "train": {
+        "groups": 2500,
+        "images": 2500,
+        "rows": 2500
+      }
+    },
+    "rights_sha256": "bfea7c649ac67fca07e4fdfd95f4b26d83093e935672eb68028019ed7ecf0700",
+    "full_pope_content_exclusion_verified": false,
+    "creator_ids_explicit": 0
+  },
+  "software": {
+    "reuse_root": "incoming/sdxl-cc0-silhouette-caption-mse-ddp-f13r2n07-v1",
+    "reused_tools_sha256": {
+      "tools/cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+      "tools/cluster_workbench_training.py": "b4b3b7ecc7f36d0e4d16cb9f921d2e5e7bf38acb0bb543f3296c873301f5fe0b",
+      "tools/collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+      "tools/m01_training.py": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6",
+      "tools/prepare_m01_textvqa.py": "131aa376f6f162c961e61fde3f397c30850186665ff89ef8961718b5d4826892",
+      "tools/read_training_slurm_membership.py": "9b3b0ca57c7ade5c28874faf46aa6925178ec0536f666842a085a76825d06de7",
+      "tools/run_training_flow.py": "22b3e7e942f346ae69973f16cc34784ba065f5c2301b98cc756b0a9b310ae75b",
+      "tools/sample_training80_busy.py": "6e4a964b9fe4af69974a73dc1f5d3338d1c7cacc7d68426d0890c58cd158e324",
+      "tools/sdxl_long_training/checkpoint.py": "a16c9235449535256c91e6a756cf9ddc47e2291629f0c5a92b079aa81f126481",
+      "tools/sdxl_long_training/worker.py": "bf8c19dc7e9ad36bc5ea7fddb1ef4ba79c36a37171ce579a849d6b0307305b02",
+      "tools/training_dispatch_allocation.py": "bc68718ab63ee923e3a193f62d9e16a599f116c810c39b6f634bee62a5d17e33",
+      "tools/training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+      "tools/tuning_queue.py": "2b5f636ef5ac9e3f5bf5730f91849f4f3606227d65e2f154cd3b61b76fe6c354"
+    },
+    "changed_tools_sha256": {
+      "tools/sdxl_long_training/launch.py": "e22fcc52c9d896820ab4a6edb5da4a8998533a65df5fc86dd9f8077e8d292c93",
+      "tools/sdxl_long_training/data.py": "54fdfbc8246fbdeab29d80b3381c6e0ddb3c8cafc866d0ba38dd6b3d65004e05"
+    }
+  },
+  "runtime": {
+    "artifact": "results/sdxl-official-pipeline18-verify-77973a00e2004b8cb79c38cce05b6eb9",
+    "manifest_sha256": "b0a2515ad9a6422d83991788f6af7749bc50812ad0b4e028e52b86350c519175",
+    "provider": "results/training-t06-sdxl-runtime-v1",
+    "readiness_request": "408fb590f83d47628c62e3999cdc5150"
+  },
+  "minimum_domain_eval": {
+    "separate_blind_prompts": 256,
+    "relation_recall_gain_pp": 5,
+    "clip_relative_max_drop_percent": 2
+  },
+  "limits": "A bound intermediate training run. Production scope, formal A100 parity and domain score acceptance still require their own admissible evidence. Never publish source photos without attribution review.",
+  "evidence_sha256": {
+    "media": "ed7c6119c2cc5c307bfe19d895e7692f60be0bb1c16dab51fab839697fec3231",
+    "host": "03b5cd8efc575d2ea71fddedf5d187ef1cb7270eaba9894f499b5814d7e6de41"
+  },
+  "last_roster_observed_at": "2026-12-02T14:20:22.636015+00:00"
+}
