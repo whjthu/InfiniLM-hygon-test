@@ -73,10 +73,25 @@ def execute(project, claim_path):
             del hashlib.file_digest
     if builder.BATCHES != claim["candidate_manifest_sha256"]:
         raise ValueError("Candidate manifest identities differ")
+    if claim.get("quarantine_candidate_conflicts"):
+        from open_images_yfcc_index import scan
+
+        def read_index(path, ids, progress):
+            records, conflicts, evidence = scan(path, ids, progress)
+            emit(stage / "index-evidence.json", evidence)
+            return records, conflicts
+
+        builder.scan_yfcc = read_index
     emit(stage / "compute-preflight.json", dict(slurm=claim["parent"]+"."+step_id, node=node,
                                                archive_bytes=archive.stat().st_size, pillow=pillow,
                                                stdlib_digest_compat=patched, cards=0, state="passed"))
-    final = builder.run(project, wait_for_source=False)
+    try:
+        final = builder.run(project, wait_for_source=False)
+    except Exception as error:
+        builder.atomic_log(project / claim["control"], {"step": {
+            "state": "failed", "name": "Open Images 逐图许可核验", "reason": str(error)[:220],
+            "observed_at": builder.timestamp(), "slurm": claim["parent"] + "." + step_id}})
+        raise
     emit(stage / "compute-summary.json", {key: final[key] for key in
          ("counts", "candidate_images", "original_records_found", "failures", "excluded", "target_shortfall",
           "formal_training_authorized", "version_id")})
