@@ -107,13 +107,35 @@ def rank_config(project, c):
     return rank, local, world, directory
 
 
+def load_engine(model_path, device, token_limit):
+    import torch
+    from swift.infer_engine import RequestConfig, TransformersEngine
+    from swift.model import get_model_processor
+    from swift.template import get_template
+
+    model, processor = get_model_processor(str(model_path), model_type="qwen3_vl", load_model=True,
+                                           download_model=False, device_map={"": device}, torch_dtype=torch.bfloat16,
+                                           attn_impl="sdpa")
+    if model.config.model_type != "qwen3_vl" or getattr(model, "peft_config", {}):
+        raise ValueError("Expected the original bare Qwen3-VL model")
+    model.eval().requires_grad_(False)
+    template = get_template(processor, template_type="qwen3_vl", max_length=4096, max_pixels=262144,
+                            truncation_strategy="raise")
+    if template.template_meta.template_type != "qwen3_vl":
+        raise ValueError("Resolved template differs")
+    engine = TransformersEngine(model, template=template, max_batch_size=1)
+    config = RequestConfig(max_tokens=token_limit, temperature=0, num_beams=1, n=1, stream=False)
+    resolved = engine._prepare_generation_config(config)
+    if resolved.do_sample or resolved.num_beams != 1 or resolved.max_new_tokens != token_limit:
+        raise ValueError("Evaluation decoding options differ")
+    return engine, config
+
+
 def worker(project, c, rt):
     rank, local, world, out = rank_config(project, c)
     from importlib.metadata import version
     import torch
-    from swift.infer_engine import AdapterRequest, InferRequest, RequestConfig, TransformersEngine
-    from swift.model import get_model_processor
-    from swift.template import get_template
+    from swift.infer_engine import AdapterRequest, InferRequest
 
     versions = rt["evaluation_package_versions"]
     if any(version(name) != wanted for name, wanted in versions.items()):
@@ -132,21 +154,7 @@ def worker(project, c, rt):
     groups = sorted({key.split(":")[0] for key in whole})
     chosen = set(groups[rank::world])
     rows = [row for key, row in whole.items() if key.split(":")[0] in chosen]
-    model, processor = get_model_processor(str(project / c["model"]), model_type="qwen3_vl", load_model=True,
-                                           download_model=False, device_map={"": device}, torch_dtype=torch.bfloat16,
-                                           attn_impl="sdpa")
-    if model.config.model_type != "qwen3_vl" or getattr(model, "peft_config", {}):
-        raise ValueError("Expected the original bare Qwen3-VL model")
-    model.eval().requires_grad_(False)
-    template = get_template(processor, template_type="qwen3_vl", max_length=4096, max_pixels=262144,
-                            truncation_strategy="raise")
-    if template.template_meta.template_type != "qwen3_vl":
-        raise ValueError("Resolved template differs")
-    engine = TransformersEngine(model, template=template, max_batch_size=1)
-    config = RequestConfig(max_tokens=c["max_new_tokens"], temperature=0, num_beams=1, n=1, stream=False)
-    resolved = engine._prepare_generation_config(config)
-    if resolved.do_sample or resolved.num_beams != 1 or resolved.max_new_tokens != c["max_new_tokens"]:
-        raise ValueError("Evaluation decoding options differ")
+    engine, config = load_engine(project / c["model"], device, c["max_new_tokens"])
     request_adapter = AdapterRequest(name="textocr_eval", path=str(cp))
     files = {}
     for arm in ARMS:
