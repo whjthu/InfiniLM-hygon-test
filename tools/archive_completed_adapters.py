@@ -52,10 +52,25 @@ def archive(project, storage, config, accounting):
     if (len(losses) != steps or any(row["global_step"] != i or not math.isfinite(row["loss"])
                                    for i, row in enumerate(losses, 1))):
         raise ArchiveError("Missing, duplicate or nonfinite training steps")
-    witness_path = train / "optimizer-witness.json"
-    witness = read(witness_path)
-    if witness["actual_updates"] != list(range(1, steps+1)) or witness["initial_adapter_sha256"] == witness["final_adapter_sha256"]:
-        raise ArchiveError("Optimizer updates or trainable parameter change cannot be confirmed")
+    witness_kind = config.get("witness_kind", "optimizer-journal")
+    if witness_kind == "optimizer-journal":
+        witness_path = train / "optimizer-witness.json"
+        witness = read(witness_path)
+        valid = (witness["actual_updates"] == list(range(1, steps + 1))
+                 and witness["initial_adapter_sha256"] != witness["final_adapter_sha256"])
+    elif witness_kind == "swift-terminal-parameter-change":
+        witness_path = train / "parameter-update.json"
+        witness = read(witness_path)
+        result = read(train / "train-result.json")
+        valid = (result["slurm"] == handle and result["step"] == steps and result["phase"] == "target_completed"
+                 and Path(result["checkpoint"]).resolve(strict=True) == checkpoint
+                 and result["parameter_update"] == witness
+                 and witness["started_global_step"] == 0 and witness["global_step"] == steps
+                 and witness["initial_sha256"] != witness["final_sha256"])
+    else:
+        raise ArchiveError("Unrecognized training witness format")
+    if not valid:
+        raise ArchiveError("Optimizer progress or trainable parameter change cannot be confirmed")
     files = {name: digest(checkpoint / name) for name in ("adapter_config.json", "adapter_model.safetensors")}
     data = under(project, config["dataset_receipt"])
     data_receipt = read(data)

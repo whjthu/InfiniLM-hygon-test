@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "dispatcher_sha256": "972bf488be7429b6af87598a1bad8fe7e387abd4f0dc2edc97cf6d6662d5a067",
+  "node_hold_sha256": {
+    "user-slurm-node-holds.json": "96b757b338e00c80c092ccc67550355bc6f15986ada79d0d0420a3c9e79155c5",
+    "infiniops-slurm-node-hold.json": "417a81b80b826677a00e636d75879bb51ae03a9c97b4dfff31cfd371bd5dd779"
+  },
+  "dataset_readiness_sha256": "7751eb8ae3d341291298b517d569e452721e44211b78d457c8e33edfc9d56afc",
+  "dataset_receipt_sha256": "938299381dd1c7382ce16f0640de08b6c364e8994554c82cdd25d2a137547ec2",
+  "data_extractor_sha256": "01e6721102fbca7fc4013e40e654084c7c240d61ef2483fb2f04801e6a4e171c",
+  "last_scheduler_observed_at": "2026-12-02T17:06:17.778388+00:00",
+  "jobs": {
+    "sdxl_coco4000": {
+      "trainer": "sdxl",
+      "goal": "Determine whether 4,000 real COCO training images improve SDXL denoising and generated object/position faithfulness vs the 2,500-image pilot",
+      "steps": 80,
+      "save_steps": 20,
+      "parent": "1194900",
+      "nodes": [
+        "f14r3n05",
+        "f14r3n06"
+      ],
+      "cards": 16,
+      "minutes": 300,
+      "port": 46801,
+      "learning_rate": 0.0001,
+      "global_batch": 128,
+      "run": "datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1",
+      "manifest": "datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1/manifest.jsonl",
+      "dataset_sha256": "098ce415505a1d3b4ea52f12e33bebc993f43d59d3bbe9ad3e5e904bdf49748c",
+      "output": "results/sdxl-gen02-coco4000-ddp16-pilot80-v1",
+      "source": "incoming/sdxl-gen02-pilot-b77d654d93bc7dc8/tools",
+      "source_files": {
+        "cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+        "cluster_workbench_training.py": "b4b3b7ecc7f36d0e4d16cb9f921d2e5e7bf38acb0bb543f3296c873301f5fe0b",
+        "collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+        "m01_training.py": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6",
+        "prepare_m01_textvqa.py": "131aa376f6f162c961e61fde3f397c30850186665ff89ef8961718b5d4826892",
+        "read_training_slurm_membership.py": "9b3b0ca57c7ade5c28874faf46aa6925178ec0536f666842a085a76825d06de7",
+        "run_training_flow.py": "22b3e7e942f346ae69973f16cc34784ba065f5c2301b98cc756b0a9b310ae75b",
+        "sample_training80_busy.py": "6e4a964b9fe4af69974a73dc1f5d3338d1c7cacc7d68426d0890c58cd158e324",
+        "sdxl_long_training/checkpoint.py": "a16c9235449535256c91e6a756cf9ddc47e2291629f0c5a92b079aa81f126481",
+        "sdxl_long_training/worker.py": "bf8c19dc7e9ad36bc5ea7fddb1ef4ba79c36a37171ce579a849d6b0307305b02",
+        "training_dispatch_allocation.py": "bc68718ab63ee923e3a193f62d9e16a599f116c810c39b6f634bee62a5d17e33",
+        "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+        "tuning_queue.py": "2b5f636ef5ac9e3f5bf5730f91849f4f3606227d65e2f154cd3b61b76fe6c354",
+        "sdxl_long_training/launch.py": "e22fcc52c9d896820ab4a6edb5da4a8998533a65df5fc86dd9f8077e8d292c93",
+        "sdxl_long_training/data.py": "54fdfbc8246fbdeab29d80b3381c6e0ddb3c8cafc866d0ba38dd6b3d65004e05"
+      },
+      "reference_slurm": "1194900.4201",
+      "acceptance": "Match 80 optimizer updates, global batch 128, BF16, original seed, scheduler and LR. Publish fixed photographic holdout denoising and report actual generation relationship accuracy separately."
+    }
+  }
+}
