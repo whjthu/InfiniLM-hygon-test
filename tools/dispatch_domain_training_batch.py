@@ -55,12 +55,12 @@ def hostnames(value):
     return set(command("scontrol", "show", "hostnames", value).splitlines())
 
 
-def admit(project, case):
+def admit(home, case):
     parent, nodes = case["parent"], set(case["nodes"])
     if not parent.isdecimal() or not nodes or len(nodes) != len(case["nodes"]) or case["cards"] != 8 * len(nodes):
         raise ValueError("Invalid exact Slurm roster or card count")
     for name in ("user-slurm-node-holds.json", "infiniops-slurm-node-hold.json"):
-        hold = read(project / "coordination/training" / name)
+        hold = read(home / "node-holds" / name)
         if hold["state"] != "RELEASED_BY_USER" and nodes.intersection(hold["nodes"]):
             raise ValueError("At least one node is reserved")
     job = slurm_fields(command("scontrol", "show", "job", "-o", parent))
@@ -164,7 +164,7 @@ def dispatch(project, home, entries, commit):
             source = under(project, case["source"])
             if any(digest(under(source, p)) != h for p, h in case["source_files"].items()):
                 raise ValueError("Reviewed trainer source changed after preflight")
-            admit(project, case)
+            admit(home, case)
             write_once(home / f"{key}-intent.json", {"commit": commit, **entry})
             with (home / f"{key}.log").open("xb") as log:
                 proc = subprocess.Popen(entry["argv"], cwd=project, stdin=subprocess.DEVNULL, stdout=log,
@@ -191,6 +191,10 @@ def main():
         raise ValueError("Batch claim differs")
     claim = read(claim_file)
     cases = claim["jobs"]
+    expected_holds = {"user-slurm-node-holds.json", "infiniops-slurm-node-hold.json"}
+    if set(claim["node_hold_sha256"]) != expected_holds or any(
+            digest(home / "node-holds" / name) != sha for name, sha in claim["node_hold_sha256"].items()):
+        raise ValueError("Reservation snapshots differ from the published claim")
     if not all(re.fullmatch(r"[a-z][a-z0-9_-]{0,35}", key) for key in cases):
         raise ValueError("Invalid scope name")
     nodes = [n for c in cases.values() for n in c["nodes"]]
