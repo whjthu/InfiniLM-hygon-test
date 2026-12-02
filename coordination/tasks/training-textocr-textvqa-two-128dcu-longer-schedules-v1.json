@@ -1,0 +1,159 @@
+{
+  "schema": 1,
+  "purpose": "Compare longer schedules without changing dataset splits or global batch; microbatch 1 per rank.",
+  "prior_observation_sha256": "57b47b3f02a2dd90d6d10e6dcdb13487833cd6ce23dc28576c6d77893060eab5",
+  "runtime_pins_sha256": "6f6db17bc5ce61fcd8fa595c821c4dc429346b951f5b46d6d713566b7907935e",
+  "resources": {
+    "cards_total": 256,
+    "nodes_total": 32,
+    "explicit_cpus_per_task": false,
+    "memory_MiB_per_node": 224000
+  },
+  "tasks": {
+    "qwen": {
+      "model": "Qwen3-VL-8B-Instruct",
+      "parent": "1194900",
+      "nodes": [
+        "f12r1n16",
+        "f12r1n17",
+        "f12r1n18",
+        "f12r1n19",
+        "f12r3n04",
+        "f12r3n05",
+        "f12r3n06",
+        "f12r3n07",
+        "f12r3n08",
+        "f12r3n09",
+        "f12r3n10",
+        "f12r3n12",
+        "f13r4n03",
+        "f13r4n04",
+        "f13r4n15",
+        "f13r4n16"
+      ],
+      "cards": 128,
+      "minutes": 1440,
+      "steps": 1920,
+      "port": 49563,
+      "global_batch": 128,
+      "microbatch": 1,
+      "accumulation": 1,
+      "planned_exposures": 245760,
+      "optimizer": "fresh",
+      "output": "results/vlm05-qwen-textocr-regions-dcu128-long-v1",
+      "comparison_to": "1103606.7201",
+      "data": {
+        "root": "results/vlm05-textocr-regions-grid-v1",
+        "rows": {
+          "dev": 14506,
+          "train": 151955
+        },
+        "images": {
+          "dev": 2023,
+          "train": 21105
+        },
+        "manifest_sha256": "b1d9f2d5eac2e508921aa84c881dd52dd928329e20fff04e58d7a1f26ee6604c",
+        "split_sha256": {
+          "dev": "c1781f1322c7348d0de8e65cc2ff5360ed57706f63d1b3b4daca04919aebac40",
+          "train": "11005778333a814efa11f7575cbabda41c958fc9cc572a88d6e151c9fca67644"
+        },
+        "blind_images": 1000
+      },
+      "wrapper": "tools/m01_bootstrap_trace.py",
+      "wrapper_sha256": "479c70ae7b4c7695fe48f9583c033a37eb6891eb093590952f08c34583590630",
+      "install": "incoming/qwen-textocr-long-479c70ae7b4c7695",
+      "worker_root": "incoming/qwen-textvqa-dcu64-5b45a7e16656447a/tools",
+      "worker_source_sha256": {
+        "cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+        "cluster_workbench_training.py": "b4b3b7ecc7f36d0e4d16cb9f921d2e5e7bf38acb0bb543f3296c873301f5fe0b",
+        "collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+        "m01_training.py": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6",
+        "m01_training_log.py": "3df723c99e3937d88e8128f6cad620802385d323340e298a9c63e9b11b00e080"
+      },
+      "source_contract": "incoming/vlm05-qwen-textocr-grid-59019bbdcd199e7d/coordination/training/qwen-textocr-grid-contract-v1.json",
+      "data_contract_sha256": "9fd804e0e56ac896a54113188fdbb688f363c48d1a2238183027c4ab6dc1de72",
+      "model_identity": {
+        "config_sha256": "5cd452860dc1e9c29dd71cc3cef7f39b338b7a40793f7a260655c2d3568f3661",
+        "index_sha256": "520b2e05079402e9468a8701d03d1154d14b2599593afb6effa7fb60c1bff070",
+        "root": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/training-qwen-original-public-model-v1/model",
+        "total_shard_bytes": 17534339512,
+        "weight_shards": 4
+      },
+      "evaluation": "Development at checkpoints, then frozen image-disjoint regions. Compare to base and to the 960-step arm with the same answer and box scorer. A joint schedule and topology change."
+    },
+    "minicpm": {
+      "model": "MiniCPM-V-4.6",
+      "parent": "1194900",
+      "nodes": [
+        "f12r3n13",
+        "f12r3n14",
+        "f12r3n15",
+        "f12r3n16",
+        "f12r3n17",
+        "f12r3n18",
+        "f12r3n19",
+        "f12r3n20",
+        "f13r2n19",
+        "f13r2n20",
+        "f13r3n01",
+        "f13r3n03",
+        "f13r3n04",
+        "f13r3n09",
+        "f13r3n10",
+        "f13r4n14"
+      ],
+      "cards": 128,
+      "minutes": 1200,
+      "steps": 1280,
+      "save_steps": 160,
+      "port": 46479,
+      "global_batch": 128,
+      "microbatch": 1,
+      "accumulation": 1,
+      "planned_exposures": 163840,
+      "optimizer": "fresh",
+      "output": "results/minicpm-public-textvqa-640-dcu128-v1/train-long1280-v2",
+      "data_root": "results/minicpm-public-textvqa-640-dcu128-v1",
+      "recipe_base": "results/minicpm-public-textvqa-640-dcu128-v1/recipe-128.json",
+      "recipe_base_sha256": "32ba3ba0fd51b4ff28109725b17dce5e9ba3d44cc5053c6e92ed173226817818",
+      "comparison_to": "1194900.4195",
+      "dataset_receipt_sha256": "55c0f16cd29adc605f645408a27713562691438b650fc1f08df224009cec6b06",
+      "dataset": {
+        "groups": {
+          "dev": 1515,
+          "test": 1558,
+          "train": 21305
+        },
+        "output_sha256": {
+          "dev": "be724ace5da64c34fb0ea0182c0ee6e859cd16578dc628e030139a1554615a3b",
+          "test": "3b7cef3ae50252c392446ab27b1f1cf607cd96b9c7e9b74bdc07ec0d967cf6a5",
+          "train": "78402557e9e0617b794fe5a955818257c589e5223fdc13b7f0060a217342e659"
+        },
+        "outputs": {
+          "dev": "dataset/dev.jsonl",
+          "test": "dataset/heldout-answerless.jsonl",
+          "train": "dataset/train.jsonl"
+        },
+        "rows": {
+          "dev": 2295,
+          "test": 2479,
+          "train": 32308
+        }
+      },
+      "source": "incoming/minicpm-textvqa-domain-batch-5a247f66a58e2aea/tools",
+      "source_sha256": {
+        "cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+        "collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+        "gen_long_training/dataset.py": "5f9c9847c54573639f5d39097b849e60ef67219f991ec8900762e0ba175e16af",
+        "gen_long_training/minicpm.py": "24a91d946aacfeac67094779ccfbade23218062d660f28b6f3d0a364caa18b1e",
+        "gen_long_training/minicpm_progress.py": "e19978e3b34c08ad69d9bec262bf1a219aa2f51a85fd2c90f027c43df10a123f",
+        "m01_training.py": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6",
+        "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+        "tuning_queue.py": "2b5f636ef5ac9e3f5bf5730f91849f4f3606227d65e2f154cd3b61b76fe6c354"
+      },
+      "evaluation": "Same 128-device topology, optimizer initialized afresh for the longer schedule; compare with the 640-step checkpoint on the same heldout images and retain generation failures."
+    }
+  },
+  "outcomes": "Record actual allocations, update logs, final checkpoint hashes, and fixed holdout paired outcomes. Longer scheduling is a candidate, with benefit still to be measured.",
+  "authorized_action": "one fresh Slurm step per run scope after the published claim and actual preflight"
+}

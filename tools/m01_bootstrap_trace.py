@@ -166,9 +166,12 @@ def submit(args):
         hold = json.loads((holds / file).read_bytes())
         require(hold["state"] in {active, "RELEASED_BY_USER"}, "Invalid reserved node manifest")
         require(hold["state"] != active or not set(hold["nodes"]).intersection(args.nodes), "User reservation intersects the run")
-    maximum = 16 if len(args.nodes) == 1 else 960
+    extended = len(args.nodes) == 16 and args.dataset_contract is not None
+    maximum = 16 if len(args.nodes) == 1 else (1920 if extended else 960)
+    max_minutes = 1440 if extended else 720
     require(re.fullmatch(r"[0-9]+", args.parent) and re.fullmatch(r"[A-Za-z0-9-]{1,50}", args.run.name)
-            and 0 < args.steps <= maximum and 1 <= args.minutes <= 720 and 1024 <= args.port <= 65535, "Invalid run budget")
+            and 0 < args.steps <= maximum and 1 <= args.minutes <= max_minutes
+            and 1024 <= args.port <= 65535, "Invalid run budget")
     ready, manifest_sha, binds, display = training_input(args, module)
     module.check_allocation(args.parent, args.nodes)
     for line in module.scheduler("scontrol", "show", "step", "-o", args.parent):
