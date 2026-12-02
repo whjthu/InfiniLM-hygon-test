@@ -1,0 +1,167 @@
+{
+  "acceptance": "Exact numbered Slurm success, 8 unique PCI ranks, 3 real optimizer updates and per-rank RNG, run and baseline initial adapter/slot hashes/holdout plan equality, changed and reloadable checkpoint with 1120 tensors. Separate paired generation and scoring follow; this run alone does not give coverage credit.",
+  "baseline": {
+    "development_plan_sha256": "44971f60e14a38c839c7b9f2c194f9438419e20d1c4df28b9725d7b2f121882d",
+    "evidence": "results/bw1000/2026-12-02/training-sdxl-7188-cc0-ddp8-three-updates-and-independent-checkpoints.json",
+    "evidence_sha256": "e3125bb3cfd69e9c22d9c39a7ac066c080425bdf0b2df1daf354a688728abe44",
+    "initial_adapter_sha256": "8784eab675398e9be2eb382d21e3765f0f7973d77a23ba234f5b64051187ba78",
+    "slurm": "1103606.7188"
+  },
+  "case": "T06.domain-cc0-silhouette-DDP8-foreground-weighted-MSE",
+  "command": [
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-cc0-silhouette-weighted-ddp-f13r2n07-v1/tools/sdxl_long_training/launch.py",
+    "execute",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-cc0-silhouette-weighted-ddp-f13r2n07-v1",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-cc0-silhouette-caption-mse-ddp-f13r2n07-v1/data",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-cc0-silhouette-caption-mse-ddp-f13r2n07-v1/data/manifest.jsonl",
+    "--manifest-sha",
+    "9abb88e1fda745724ea7d08a92058a666cfe9fb6d29c02595750c3f531227b89",
+    "--parent",
+    "1103606",
+    "--nodes",
+    "f13r2n07",
+    "--scope",
+    "smoke",
+    "--port",
+    "41124",
+    "--steps",
+    "3",
+    "--save-steps",
+    "1",
+    "--minutes",
+    "20",
+    "--objective",
+    "foreground-weighted-mse",
+    "--foreground-weight",
+    "2",
+    "--reference-initial-adapter",
+    "8784eab675398e9be2eb382d21e3765f0f7973d77a23ba234f5b64051187ba78"
+  ],
+  "dataset": {
+    "actual_training_masks": 24,
+    "data_copy_required": false,
+    "dev": 6,
+    "dev_families": 2,
+    "global_batch": 8,
+    "manifest_sha256": "9abb88e1fda745724ea7d08a92058a666cfe9fb6d29c02595750c3f531227b89",
+    "mask_role": "Verified train masks in all 24 rows; heldout denoising loss remains unweighted and holds the same six independent views.",
+    "planned_exposures": 24,
+    "planned_updates": 3,
+    "shared_root": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-cc0-silhouette-caption-mse-ddp-f13r2n07-v1/data",
+    "source": "Poly Haven CC0 rendered studio packshots",
+    "test": 0,
+    "train": 24,
+    "train_families": 8
+  },
+  "final_model_goal": {
+    "artifact": "SDXL 1.0 UNet Attention LoRA rank4/alpha4 for neutral studio packshots with object identity and stable silhouette",
+    "effect": "Holdout goal follows target-models-2026-12-02.zh-CN.md: mask IoU +0.05 minimum; relative CLIP Score drop ≤2%; report boundary F1, FID and failures. Small candidate admits no claim of achieved holdout effect.",
+    "heldout": ">=128 independently selected images from disjoint product families, and a separately labeled real-image cohort where the original masks and image rights are verified.",
+    "method": "Freeze official VAE and both text encoders; compare native MSE and per-pixel foreground-weighted MSE with identical assets, captions, tokenization, latents, noise, timesteps, steps and compute.",
+    "production": "After smoke, expand to >=300 source groups, >=6000 train images, >=128 dev and >=128 blind. Compare 8 and 16 nodes at global batch128. Exact original recipe A100 benchmark remains a separate scope."
+  },
+  "label": "sdxl-long-sdxl-cc0-silhouette-weighted-ddp-f13r2n07-v1",
+  "node": "f13r2n07",
+  "objective": "Native MSE with pixel-aligned masks resampled by area to latent grid. Weight=1+foreground coverage, normalize mean to 1. Same original frozen inputs, explicit initial adapter equality, seeds, data identities, topology, and settings as independent 7188 baseline.",
+  "output": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-cc0-silhouette-weighted-ddp-f13r2n07-v1",
+  "owner": "bw1000",
+  "parent": "1103606",
+  "replay_allowed": false,
+  "resources": {
+    "CPU": "Slurm default",
+    "DCU": 8,
+    "distributed_world_size": 8,
+    "memory_MiB": 224000,
+    "minutes": 20
+  },
+  "runtime": {
+    "artifact": "results/sdxl-official-pipeline18-verify-77973a00e2004b8cb79c38cce05b6eb9",
+    "manifest_sha256": "b0a2515ad9a6422d83991788f6af7749bc50812ad0b4e028e52b86350c519175",
+    "provider": "results/training-t06-sdxl-runtime-v1",
+    "readiness_request": "408fb590f83d47628c62e3999cdc5150"
+  },
+  "schema": 1,
+  "scope_id": "a38537af3f69422ba6d245bfea35be98",
+  "source": {
+    "tools/cluster_node_heartbeat.py": {
+      "bytes": 4670,
+      "repository": "tools/cluster_node_heartbeat.py",
+      "sha256": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8"
+    },
+    "tools/cluster_workbench_training.py": {
+      "bytes": 12574,
+      "repository": "tools/cluster_workbench_training.py",
+      "sha256": "b4b3b7ecc7f36d0e4d16cb9f921d2e5e7bf38acb0bb543f3296c873301f5fe0b"
+    },
+    "tools/collect_cluster_workbench_slurm.py": {
+      "bytes": 8053,
+      "repository": "tools/collect_cluster_workbench_slurm.py",
+      "sha256": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f"
+    },
+    "tools/m01_training.py": {
+      "bytes": 15720,
+      "repository": "tools/m01_training.py",
+      "sha256": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6"
+    },
+    "tools/prepare_m01_textvqa.py": {
+      "bytes": 7982,
+      "repository": "tools/prepare_m01_textvqa.py",
+      "sha256": "131aa376f6f162c961e61fde3f397c30850186665ff89ef8961718b5d4826892"
+    },
+    "tools/read_training_slurm_membership.py": {
+      "bytes": 14191,
+      "repository": "tools/read_training_slurm_membership.py",
+      "sha256": "9b3b0ca57c7ade5c28874faf46aa6925178ec0536f666842a085a76825d06de7"
+    },
+    "tools/run_training_flow.py": {
+      "bytes": 4715,
+      "repository": "tools/run_training_flow.py",
+      "sha256": "22b3e7e942f346ae69973f16cc34784ba065f5c2301b98cc756b0a9b310ae75b"
+    },
+    "tools/sample_training80_busy.py": {
+      "bytes": 6225,
+      "repository": "tools/sample_training80_busy.py",
+      "sha256": "6e4a964b9fe4af69974a73dc1f5d3338d1c7cacc7d68426d0890c58cd158e324"
+    },
+    "tools/sdxl_long_training/checkpoint.py": {
+      "bytes": 3275,
+      "repository": "tools/sdxl_long_training/checkpoint.py",
+      "sha256": "a16c9235449535256c91e6a756cf9ddc47e2291629f0c5a92b079aa81f126481"
+    },
+    "tools/sdxl_long_training/data.py": {
+      "bytes": 6623,
+      "repository": "tools/sdxl_long_training/data.py",
+      "sha256": "f2c4ccfc879dc50925cf536db98c60817a20a358401c7eb5b2a72e5058410a7d"
+    },
+    "tools/sdxl_long_training/launch.py": {
+      "bytes": 17885,
+      "repository": "tools/sdxl_long_training/launch.py",
+      "sha256": "751d63ebf6d2a79446fcaab211c7ddeaeca7c0afd51664efa322147268acd495"
+    },
+    "tools/sdxl_long_training/worker.py": {
+      "bytes": 17951,
+      "repository": "tools/sdxl_long_training/worker.py",
+      "sha256": "ffb6b0ac9036e9654c1e0c20e630bf4c2570a7c079a5e13ea2ca2aa0d8134e57"
+    },
+    "tools/training_dispatch_allocation.py": {
+      "bytes": 10524,
+      "repository": "tools/training_dispatch_allocation.py",
+      "sha256": "bc68718ab63ee923e3a193f62d9e16a599f116c810c39b6f634bee62a5d17e33"
+    },
+    "tools/training_pipeline_contracts.py": {
+      "bytes": 12830,
+      "repository": "tools/training_pipeline_contracts.py",
+      "sha256": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058"
+    },
+    "tools/tuning_queue.py": {
+      "bytes": 55532,
+      "repository": "tools/tuning_queue.py",
+      "sha256": "2b5f636ef5ac9e3f5bf5730f91849f4f3606227d65e2f154cd3b61b76fe6c354"
+    }
+  },
+  "stage": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-cc0-silhouette-weighted-ddp-f13r2n07-v1",
+  "storage": "Target project NFS, no external download"
+}

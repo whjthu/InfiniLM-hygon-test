@@ -9,6 +9,7 @@ import re
 import shlex
 import subprocess
 import sys
+from time import monotonic, sleep
 
 from checkpoint import verify
 from data import digest, rows, write
@@ -49,6 +50,10 @@ def binding(args):
         raise ValueError("Long train and smoke must preserve their separate budgets")
     if not re.fullmatch(r"[a-f0-9]{64}", args.manifest_sha):
         raise ValueError("Expected frozen real dataset SHA")
+    if not math.isfinite(args.foreground_weight) or not 1 < args.foreground_weight <= 4:
+        raise ValueError("Foreground weight must be greater than 1 and at most 4")
+    if args.reference_initial_adapter and not re.fullmatch(r"[a-f0-9]{64}", args.reference_initial_adapter):
+        raise ValueError("Expected exact reference initial adapter SHA256")
     project, run = args.project.resolve(), args.run.resolve()
     if not run.is_relative_to(project) or not HERE.is_relative_to(project):
         raise ValueError("Training code and output must be in the shared checkout")
@@ -56,6 +61,8 @@ def binding(args):
                 manifest=str(args.manifest.resolve()), manifest_sha=args.manifest_sha, nodes=args.nodes, parent=args.parent,
                 steps=args.steps, stop_after=args.stop_after, minutes=args.minutes, port=args.port, seed=args.seed,
                 learning_rate=args.learning_rate, save_steps=args.save_steps, resolution=256,
+                objective=args.objective, foreground_weight=args.foreground_weight,
+                reference_initial_adapter=args.reference_initial_adapter,
                 batch=128 if args.scope == "long" else n*8,
                 weights=str(project / PIPE / "pipeline"), weights_manifest_sha=PIPE_MANIFEST,
                 admitted=str(run / "data.json"), resume=str(args.resume.resolve()) if args.resume else None,
@@ -145,15 +152,26 @@ def node(job, file):
 
 
 def original_terminal(receipt, require_success=True):
-    rows = [row.split("|") for row in read("sacct", "-nP", "-j", receipt["step"],
-                                          "-o", "JobIDRaw,JobName%110,State,ExitCode,Start")]
-    selected = [row for row in rows if len(row) == 5 and (row[0], row[1], row[4]) ==
-                (receipt["step"], receipt["name"], receipt["started"])]
     terminals = {"COMPLETED", "FAILED", "CANCELLED", "TIMEOUT", "NODE_FAIL", "OUT_OF_MEMORY", "PREEMPTED"}
-    if (len(selected) != 1 or not selected[0][2].split() or selected[0][2].split()[0].rstrip("+") not in terminals
-            or (require_success and selected[0][2:4] != ["COMPLETED", "0:0"])):
-        raise ValueError("Exact scheduled SDXL step lacks required terminal accounting")
-    return selected[0]
+    deadline = monotonic() + 60
+    while True:
+        rows = [row.split("|") for row in read("sacct", "-nP", "-j", receipt["step"],
+                                              "-o", "JobIDRaw,JobName%110,State%32,ExitCode,Start")]
+        selected = [row for row in rows if len(row) == 5 and (row[0], row[1], row[4]) ==
+                    (receipt["step"], receipt["name"], receipt["started"])]
+        if len(selected) > 1:
+            raise ValueError("Ambiguous terminal accounting for the exact SDXL step")
+        if selected:
+            row = selected[0]
+            state = row[2].split()
+            if state and state[0].rstrip("+") in terminals:
+                if require_success and row[2:4] != ["COMPLETED", "0:0"]:
+                    raise ValueError("The exact SDXL step ended unsuccessfully")
+                return row
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            raise ValueError("Exact scheduled SDXL step is missing terminal accounting after 60 seconds")
+        sleep(min(2, remaining))
 
 
 def run_train(job, file):
@@ -178,7 +196,9 @@ def run_train(job, file):
     with (run / "launch-intent.json").open("x", encoding="utf-8") as out:
         json.dump(dict(label=label, nodes=job["nodes"], configuration_sha256=digest(file)), out)
     write(run / "workbench.json", dict(schema=1, title="SDXL 图文 LoRA DDP", model="SDXL 1.0",
-                                      method="UNet Attention LoRA rank4/alpha4", target_steps=job["steps"],
+                                      method=("UNet Attention LoRA · 前景加权 MSE"
+                                              if job.get("objective") == "foreground-weighted-mse"
+                                              else "UNet Attention LoRA · 原 MSE"), target_steps=job["steps"],
                                       dataset=dict(name="冻结合法图文数据", **{s: v["rows"] for s, v in inputs["counts"].items()},
                                                    manifest=job["admitted"], sha256=job["admitted_sha"]),
                                       metrics=dict(path="loss.jsonl", format="jsonl"),
@@ -208,10 +228,11 @@ def run_train(job, file):
 def planned(job, file):
     own = [sys.executable, "-B", str(Path(__file__).resolve()), "stage"]
     run = Path(job["run"])
+    mask_args = ["--mask-required"] if job.get("objective") == "foreground-weighted-mse" else []
     return dict(schema=1, stages=[
         dict(name="data", does="校验共享盘真实图像、说明和 train/dev/test 划分",
              command=[sys.executable, "-B", str(HERE / "data.py"), job["data_root"], job["manifest"], str(run / "data.json"),
-                      "--manifest-sha", job["manifest_sha"], "--scope", job["scope"]], outputs=["data.json"]),
+                      "--manifest-sha", job["manifest_sha"], "--scope", job["scope"], *mask_args], outputs=["data.json"]),
         dict(name="preflight", does="核对父资源、官方 SDXL 18 文件与真实输入",
              command=[*own, "preflight", str(file)], outputs=["preflight.json", "device-config.json"]),
         dict(name="train", does="原生 UNet LoRA 分布式训练、checkpoint 和真实终态检查",
@@ -239,6 +260,9 @@ def main():
         cfg.add_argument("--save-steps", type=int, required=True)
         cfg.add_argument("--seed", type=int, default=20260911)
         cfg.add_argument("--learning-rate", type=float, default=1e-4)
+        cfg.add_argument("--objective", choices=("native-mse", "foreground-weighted-mse"), default="native-mse")
+        cfg.add_argument("--foreground-weight", type=float, default=2.0)
+        cfg.add_argument("--reference-initial-adapter")
         cfg.add_argument("--resume", type=Path)
     args = parser.parse_args()
     if args.action == "stage":

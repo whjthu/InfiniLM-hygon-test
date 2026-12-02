@@ -79,6 +79,15 @@ def validate(config):
             raise ValueError(f"Invalid {name}")
     if config["steps"] % config["save_steps"]:
         raise ValueError("The final step must be a scheduled checkpoint")
+    data = config.get("data_contract")
+    if data is not None and (
+        not isinstance(data, dict) or set(data) != {"receipt_sha256", "minimum_rows", "minimum_training_groups"}
+        or not isinstance(data["receipt_sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", data["receipt_sha256"])
+        or not isinstance(data["minimum_rows"], dict) or set(data["minimum_rows"]) != set(dataset.SPLITS)
+        or any(type(count) is not int or count <= 0 for count in data["minimum_rows"].values())
+        or type(data["minimum_training_groups"]) is not int or data["minimum_training_groups"] <= 0
+    ):
+        raise ValueError("Expected a frozen dataset receipt and positive coverage for each split")
     if set(config["assets"]) != set(ASSETS):
         raise ValueError("Expected the reviewed runtime paths")
     for path in config["assets"].values():
@@ -105,6 +114,23 @@ def resolve_inputs(run):
         raise ValueError("MiniCPM needs train and development data")
     paths = [dataset.pinned(run, ready["outputs"][split], ready["output_sha256"][split]) for split in ("train", "dev")]
     return ready, *paths
+
+
+def check_training_data(config, run, ready):
+    contract = config.get("data_contract")
+    if contract is not None:
+        actual = dataset.file_hash(run / "dataset/receipt.json")
+        if actual != contract["receipt_sha256"]:
+            raise ValueError("Training data receipt differs from the frozen recipe")
+        requirements = contract["minimum_rows"]
+        minimum_groups = contract["minimum_training_groups"]
+    elif len(config["nodes"]) > 1:
+        requirements = dict(train=20000, dev=256, test=256)
+        minimum_groups = 3000
+    else:
+        return
+    if ready["groups"]["train"] < minimum_groups or any(ready["rows"][split] < count for split, count in requirements.items()):
+        raise ValueError("Insufficient independent train/dev/test data for this recipe")
 
 
 def training_label(project, directory):
@@ -263,9 +289,7 @@ def launch(config, config_path, run, directory, project, output):
     if not all(Path(loc).exists() for loc in config["assets"].values()):
         raise ValueError("The exact reviewed model or host runtime is not installed")
     ready, _, _ = resolve_inputs(run)
-    if len(config["nodes"]) > 1 and (ready["groups"]["train"] < 3000 or ready["rows"]["train"] < 20000
-                                    or min(ready["rows"]["dev"], ready["rows"]["test"]) < 256):
-        raise ValueError("Insufficient independent train/dev/test data for this production recipe")
+    check_training_data(config, run, ready)
     label = training_label(project, directory)
     if any(fields(line).get("Name") == label for line in read("scontrol", "show", "step", "-o", config["parent"])):
         raise ValueError("A matching numbered step already exists; reconcile it before retry")
@@ -320,6 +344,7 @@ def main():
         if not output.is_relative_to(run) or not run.is_relative_to(project):
             raise ValueError("Expected a shared project and output")
         ready, train, dev = resolve_inputs(run)
+        check_training_data(config, run, ready)
         claimed = set(config["nodes"])
         members = set(read("scontrol", "show", "hostnames", _parent_node_list(config["parent"])))
         missing = [key for key, value in config["assets"].items() if not Path(value).exists()]
