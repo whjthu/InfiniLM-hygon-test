@@ -27,7 +27,7 @@ PAIR_TASKS = {
 
 def holdout(run, release):
     ready = json.loads((run / "dataset/receipt.json").read_bytes())
-    if ready["dataset_name"] not in {*PAIR_TASKS, PROMPTS["size"]}:
+    if ready["dataset_name"] not in {*PAIR_TASKS, PROMPTS["size"], PROMPTS["count"]}:
         raise ValueError("Expected a COCO object-question dataset")
     dataset.pinned(release, "receipt.json", ready["source_release_receipt_sha256"])
     manifest = dataset.pinned(release, "manifest.jsonl", ready["manifest_sha256"])
@@ -56,6 +56,10 @@ def holdout(run, release):
 
 def normal(value):
     return str(value).strip().casefold().rstrip(".!").strip()
+
+
+def numeric_count(value):
+    return int(value) if re.fullmatch(r"[0-9]{1,9}", value) else None
 
 
 def inverse_pairs(rows, pattern):
@@ -91,6 +95,9 @@ def score(run, release, output):
             or set(receipt["arms"]) != set(minicpm_eval.ARMS) or receipt["policy"] != "short-answer-v1"):
         raise ValueError("Prediction receipt differs from the frozen holdout")
     task = ready["dataset_name"]
+    count_task = task == PROMPTS["count"]
+    if count_task and any(numeric_count(answer) is None for answer in gold.values()):
+        raise ValueError("Counting labels must be nonnegative integers")
     pattern, opposite = PAIR_TASKS.get(task, (None, {}))
     pairs = inverse_pairs(rows, pattern) if pattern else ()
     if pattern and (not set(gold.values()) <= opposite.keys() or any(opposite[gold[a]] != gold[b] for a, b in pairs)):
@@ -106,9 +113,17 @@ def score(run, release, output):
         failed = len(ids) - len(answers)
         if receipt["counters"][arm] != dict(completed=len(answers), failed=failed):
             raise ValueError("Prediction counters disagree")
-        correctness[arm] = {q: int(answers.get(q) == gold[q]) for q in ids}
+        if count_task:
+            parsed = {q: numeric_count(answer) for q, answer in answers.items()}
+            absolute_errors = {q: abs(value - int(gold[q])) for q, value in parsed.items() if value is not None}
+            correctness[arm] = {q: int(absolute_errors.get(q) == 0) for q in ids}
+        else:
+            correctness[arm] = {q: int(answers.get(q) == gold[q]) for q in ids}
         hits = Counter(gold[q] for q in ids if correctness[arm][q])
         summary = dict(failures=failed, correct=sum(hits.values()), accuracy=sum(hits.values()) / len(ids))
+        if count_task:
+            summary.update(numeric_answers=len(absolute_errors), invalid_numeric_answers=len(answers) - len(absolute_errors),
+                           numeric_mae=sum(absolute_errors.values()) / len(absolute_errors) if absolute_errors else None)
         if pattern:
             inverse = sum(answers.get(a) in opposite and opposite[answers[a]] == answers.get(b) for a, b in pairs)
             rates = {label: hits[label] / n for label, n in sorted(labels.items())}
@@ -141,18 +156,24 @@ def score(run, release, output):
 
 def submit(spec):
     project = spec.project.resolve(strict=True)
-    if not all(p.resolve().is_relative_to(project) for p in
-               (spec.run, spec.release, spec.output, spec.recipe, spec.training_result, Path(__file__))):
+    paths = (spec.run, spec.release, spec.output, spec.recipe, Path(__file__))
+    if spec.training_result is not None:
+        paths = (*paths, spec.training_result)
+    if not all(p.resolve().is_relative_to(project) for p in paths):
         raise ValueError("Inputs and output must remain in the shared project")
     if not (spec.parent.isdecimal() and re.fullmatch(r"[a-z][a-z0-9-]+", spec.node)
             and re.fullmatch(r"minicpm-coco-eval-[a-z0-9-]+", spec.label) and 1 <= spec.minutes <= 240):
         raise ValueError("Invalid evaluation placement")
     config = validate(json.loads(spec.recipe.read_bytes()))
-    accepted = json.loads(spec.training_result.read_bytes())
-    if (accepted["slurm"] != spec.training_step or config["steps"] != accepted["actual_optimizer_updates"]
-            or dataset.file_hash(spec.recipe) != accepted["config_sha256"]):
-        raise ValueError("Original train result or recipe differs")
-    wait_for_successful_step(spec.training_step)
+    partial = spec.saved_step is not None
+    if partial:
+        accepted = timed_out_checkpoint(spec, config)
+    else:
+        accepted = json.loads(spec.training_result.read_bytes())
+        if (accepted["slurm"] != spec.training_step or config["steps"] != accepted["actual_optimizer_updates"]
+                or dataset.file_hash(spec.recipe) != accepted["config_sha256"]):
+            raise ValueError("Original train result or recipe differs")
+        wait_for_successful_step(spec.training_step)
     ready, rows = holdout(spec.run, spec.release)
     if (accepted["data_receipt_sha256"] != dataset.file_hash(spec.run / "dataset/receipt.json")
             or ready["blind_gold_sha256"] != spec.gold_sha256):
@@ -171,11 +192,15 @@ def submit(spec):
             if spec.node in minicpm_eval.read("scontrol", "show", "hostnames", step["NodeList"]):
                 raise ValueError("Node overlaps an active or unresolved GPU step")
     spec.output.mkdir(mode=0o700, parents=True, exist_ok=False)
+    origin = spec.training_result
+    if partial:
+        origin = spec.output / "saved-checkpoint-admission.json"
+        dataset.write(origin, accepted)
     dataset.write(spec.output / "intent.json", dict(label=spec.label, parent=spec.parent, node=spec.node,
                   training_step=spec.training_step, heldout=ready["output_sha256"]["test"], questions=len(rows)))
     assets = config["assets"]
     command = ["python3", "-B", str(Path(__file__).resolve()), "worker", str(spec.run), str(spec.release),
-               str(spec.output / "predictions"), "--training-result", str(spec.training_result), "--model", assets["model"]]
+               str(spec.output / "predictions"), "--training-result", str(origin), "--model", assets["model"]]
     argv = ["srun", f"--jobid={spec.parent}", "--nodes=1", "--ntasks=1", "--gres=dcu:1", "--exclusive", "--exact",
             "--mem=64000M", "--immediate=60", "--kill-on-bad-exit=1", f"--time={spec.minutes}",
             f"--nodelist={spec.node}", f"--job-name={spec.label}"]
@@ -183,7 +208,37 @@ def submit(spec):
     predictions = spec.output / "predictions"
     step = json.loads((predictions / "predictions.json").read_bytes())["slurm"]
     wait_for_successful_step(step, spec.label)
-    dataset.write(spec.output / "result.json", score(spec.run, spec.release, predictions))
+    result = score(spec.run, spec.release, predictions)
+    if partial:
+        result["source_training"] = {k: accepted[k] for k in ("slurm", "original_state", "saved_step", "planned_steps")}
+    dataset.write(spec.output / "result.json", result)
+
+
+def timed_out_checkpoint(spec, config):
+    train = spec.run / "train"
+    intent = json.loads((train / "launch-intent.json").read_bytes())
+    submission = json.loads((train / "submission.json").read_bytes())
+    recipe_sha = dataset.file_hash(spec.recipe)
+    if (submission["step"] != spec.training_step or config["steps"] != intent["steps"]
+            or config["save_steps"] != intent["save_steps"] or recipe_sha != intent["config_sha256"]
+            or not 0 < spec.saved_step < config["steps"] or spec.saved_step % config["save_steps"]):
+        raise ValueError("Saved checkpoint is outside the original trained scope")
+    rows = [line.split("|")[:4] for line in minicpm_eval.read(
+        "sacct", "-nP", "-j", spec.training_step, "-o", "JobIDRaw,State,Start,JobName%100")
+        if line.startswith(spec.training_step + "|")]
+    if rows != [[spec.training_step, "TIMEOUT", submission["started"], intent["label"]]]:
+        raise ValueError("Expected the original timed-out training step")
+    checkpoint = (train / "model" / f"checkpoint-{spec.saved_step}").resolve(strict=True)
+    if not checkpoint.is_relative_to(train.resolve(strict=True)):
+        raise ValueError("Checkpoint is outside the original run")
+    if json.loads((checkpoint / "trainer_state.json").read_bytes())["global_step"] != spec.saved_step:
+        raise ValueError("Actual checkpoint step differs")
+    expected = {"adapter_config.json": spec.adapter_config_sha256, "adapter_model.safetensors": spec.adapter_weights_sha256}
+    for name, pin in expected.items():
+        dataset.pinned(checkpoint, name, pin)
+    return dict(slurm=spec.training_step, original_state="TIMEOUT", saved_step=spec.saved_step, planned_steps=config["steps"],
+                checkpoint=str(checkpoint), checkpoint_sha256=expected, config_sha256=recipe_sha,
+                base_model=str(Path(config["assets"]["model"]).resolve(strict=True)), data_receipt_sha256=intent["data_receipt_sha256"])
 
 
 def main():
@@ -193,6 +248,9 @@ def main():
         parser.add_argument(arg, type=Path)
     parser.add_argument("--training-result", type=Path)
     parser.add_argument("--model", type=Path)
+    parser.add_argument("--saved-step", type=int)
+    parser.add_argument("--adapter-config-sha256")
+    parser.add_argument("--adapter-weights-sha256")
     for name in ("project", "recipe"):
         parser.add_argument("--" + name, type=Path)
     for name in ("parent", "node", "label", "training-step", "gold-sha256"):
@@ -208,8 +266,13 @@ def main():
                               read_holdout=partial(holdout, release=spec.release))
     elif spec.action == "submit":
         if any(getattr(spec, name) is None for name in
-               ("project", "recipe", "training_result", "parent", "node", "label", "training_step", "gold_sha256")):
-            parser.error("submit needs the exact runtime, training identity, holdout pin and Slurm scope")
+               ("project", "recipe", "parent", "node", "label", "training_step", "gold_sha256")):
+            parser.error("submit needs the exact runtime, training identity, gold pin and Slurm scope")
+        if spec.saved_step is None and spec.training_result is None:
+            parser.error("submit needs the verified training result or an explicit saved checkpoint step")
+        if spec.saved_step is not None and (spec.training_result is not None or not
+                                          all((spec.adapter_config_sha256, spec.adapter_weights_sha256))):
+            parser.error("Partial checkpoints require exact adapter pins and no successful training receipt")
         submit(spec)
     else:
         if (spec.output / "result.json").exists():
