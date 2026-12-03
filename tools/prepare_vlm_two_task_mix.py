@@ -2,7 +2,7 @@
 
 from argparse import ArgumentParser
 from collections import defaultdict
-from hashlib import file_digest
+from hashlib import sha256
 from pathlib import Path
 import json
 import os
@@ -21,8 +21,11 @@ def pinned(root, relative, expected=None):
 
 
 def digest(path):
+    hasher = sha256()
     with path.open("rb") as stream:
-        return file_digest(stream, "sha256").hexdigest()
+        for chunk in iter(lambda: stream.read(1 << 20), b""):
+            hasher.update(chunk)
+    return hasher.hexdigest()
 
 
 def jsonl(path):

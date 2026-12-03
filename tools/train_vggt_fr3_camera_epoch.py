@@ -1,7 +1,8 @@
-"""Run one CPU-validated Freiburg3 training epoch with a paired development evaluation."""
+"""Train against recording-interleaved Freiburg3 data and measure paired development results."""
 
 from argparse import ArgumentParser
 import io
+from itertools import zip_longest
 import json
 import math
 import os
@@ -31,11 +32,17 @@ def training_epoch(root, claim):
             raw = dict(record)
         raw.update(seq_name=row['recording'], ids=[index])
         groups.setdefault(row['recording'], []).append((row, raw))
-    if sorted(map(len, groups.values())) != [12, 12]:
-        raise ValueError('Expected two complete 12-pair training recordings')
-    epoch = [item for pair in zip(*(groups[key] for key in sorted(groups)), strict=True) for item in pair]
+    recordings = claim.get('expected_training_recordings')
+    counts = {key: len(group) for key, group in groups.items()}
+    if (recordings is None and sorted(counts.values()) != [12, 12]) or (recordings is not None and counts != recordings):
+        raise ValueError('Training recording denominators differ')
+    epoch = [item for pair in zip_longest(*(groups[key] for key in sorted(groups))) for item in pair if item is not None]
+    repetitions = claim.get('training_epochs', 1)
+    if type(repetitions) is not int or repetitions <= 0:
+        raise ValueError('Expected a positive integer number of training epochs')
+    epoch = epoch * repetitions
     if len(epoch) != claim['expected_optimizer_updates'] or epoch[0][0]['id'] != claim['update_pair']:
-        raise ValueError('Expected the frozen 24-update order and the previously validated first pair')
+        raise ValueError('Optimizer update denominator or first frozen training pair differs')
     return epoch
 
 

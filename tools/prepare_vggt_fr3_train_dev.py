@@ -31,7 +31,8 @@ def prepare(project, asset, output, step):
             raise ValueError("Nonreciprocal original camera transformations")
         directions = [reproject(depths[0], depths[1], forward, rays, k, distortion),
                       reproject(depths[1], depths[0], reverse, rays, k, distortion)]
-        label = f'{asset["sequence"]}-{index:02d}'
+        window_tag = f'-w{asset["windows"]}' if "windows" in asset else ""
+        label = f'{asset["sequence"]}{window_tag}-{index:02d}'
         row = dict(id=label, recording=asset["sequence"], split=asset["split"], archive_sha256=asset["sha256"],
                    original_rgb_sha256=[sha256(frames[x[1]]).hexdigest() for x in pair],
                    original_depth_sha256=[sha256(frames[x[2]]).hexdigest() for x in pair], reprojection=directions)
@@ -59,6 +60,21 @@ def picture_hashes(row, field):
     return {values} if isinstance(values, str) else set(values)
 
 
+def dense_training_audit(project, prior_binding, current_rows):
+    prior_bytes = (project / prior_binding["manifest"]).read_bytes()
+    if sha256(prior_bytes).hexdigest() != prior_binding["sha256"]:
+        raise ValueError("Prior TUM training manifest differs")
+    prior_rows = [json.loads(line) for line in prior_bytes.splitlines()]
+    prior_frames = {field: set().union(*(picture_hashes(row, field) for row in prior_rows))
+                    for field in ("original_rgb_sha256", "original_depth_sha256")}
+    new_rows = sum(all(not (picture_hashes(row, field) & hashes) for field, hashes in prior_frames.items())
+                   for row in current_rows)
+    if new_rows < prior_binding["min_fully_new_training_pairs"]:
+        raise ValueError(f"Only {new_rows} training pairs use entirely new RGB and depth frames")
+    return dict(prior_manifest_sha256=prior_binding["sha256"], prior_rows=len(prior_rows),
+                fully_new_training_pairs=new_rows, prior_frame_overlap_pairs=len(current_rows) - new_rows)
+
+
 def publish(project, claim, output, step):
     holdout = (project / claim["holdout_manifest"]).read_bytes()
     if sha256(holdout).hexdigest() != claim["holdout_sha256"]:
@@ -70,7 +86,7 @@ def publish(project, claim, output, step):
         if (report["slurm"], report["recording"], report["split"]) != (step, asset["sequence"], asset["split"]):
             raise ValueError("Slurm or recording binding differs")
         rows = report["accepted"]
-        if not rows or len(rows) + len(report["rejected"]) != report["planned"]:
+        if len(rows) < asset.get("min_accepted", 1) or len(rows) + len(report["rejected"]) != report["planned"]:
             raise ValueError(f'No fully accounted qualified input for {asset["sequence"]}')
         data[asset["split"]].extend(rows)
     if len(locked) != 23 or any(not rows for rows in data.values()):
@@ -84,6 +100,8 @@ def publish(project, claim, output, step):
             if seen & identities:
                 raise ValueError(f"Cross-split {field} overlap")
             seen.update(identities)
+    prior_binding = claim.get("prior_training_release")
+    dense_audit = dense_training_audit(project, prior_binding, data["train"]) if prior_binding else None
     listing = b"".join(json.dumps(row, allow_nan=False, sort_keys=True).encode() + b"\n"
                        for rows in data.values() for row in rows)
     with (output / "manifest.jsonl").open("xb") as stream:
@@ -93,6 +111,8 @@ def publish(project, claim, output, step):
                    overlap_fields=fields, recordings=[{k: r[k] for k in ("recording", "split", "planned")}
                                | {"accepted": len(r["accepted"]), "rejected": len(r["rejected"])} for r in reports],
                    license=claim["license"], model_updates=0)
+    if dense_audit is not None:
+        receipt["dense_training_audit"] = dense_audit
     write(output / "receipt.json", receipt)
     print(json.dumps(receipt, allow_nan=False))
 

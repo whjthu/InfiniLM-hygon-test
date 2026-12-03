@@ -98,7 +98,9 @@ def nearest(rows, times, query):
     return rows[min(choices, key=lambda k: abs(times[k] - query))]
 
 
-def aligned_windows(rgb, depth, poses):
+def aligned_windows(rgb, depth, poses, windows=WINDOWS):
+    if type(windows) is not int or not 1 <= windows <= 96:
+        raise ValueError("Expected an integer between 1 and 96 time windows")
     depth_times, pose_times = [r[0] for r in depth], [r[0] for r in poses]
     start_time = max(depth_times[0], pose_times[0])
     end_time = min(depth_times[-1], pose_times[-1])
@@ -114,10 +116,10 @@ def aligned_windows(rgb, depth, poses):
             aligned.append((rgb_time, file, depth_row[1], pose_row, depth_error, pose_error))
     if not aligned:
         return [], 0
-    width = (aligned[-1][0] - aligned[0][0]) / WINDOWS
+    width = (aligned[-1][0] - aligned[0][0]) / windows
     pairs = []
     used_depth = set()
-    for win in range(WINDOWS):
+    for win in range(windows):
         start = aligned[0][0] + win * width
         block = [x for x in aligned if start <= x[0] < start + width]
         for offset, left in enumerate(block):
@@ -144,7 +146,7 @@ def verify(project, entry):
     texts, members, headers = read_archive(path, entry)
     rgb, depth = (index(texts[f"{kind}.txt"], kind, members) for kind in ("rgb", "depth"))
     poses, pose_counters = parse_trajectory(texts["groundtruth.txt"])
-    pairs, valid = aligned_windows(rgb, depth, poses)
+    pairs, valid = aligned_windows(rgb, depth, poses, entry.get("windows", WINDOWS))
     if not pairs:
         raise ValueError("No qualified timestamp-aligned pair")
     return dict(sequence=entry["sequence"], compressed_bytes=entry["bytes"], archive_sha256=entry["sha256"],

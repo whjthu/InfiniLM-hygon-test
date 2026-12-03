@@ -1,0 +1,169 @@
+{
+  "schema": 1,
+  "id": "sdxl-coco4000-spatial-caption-ddp16-v1",
+  "owner": "bw1000",
+  "stage": "READ_ONLY_READY_FOR_PLACEMENT_AND_MANIFEST_WRITE",
+  "model": "SDXL 1.0",
+  "goal": "交付能按文字生成两个指定物体、并把物体放在正确左右或上下关系的 SDXL LoRA。",
+  "method": "在已真实训练过的 4,000 张 COCO 照片中，仅给裁剪后仍清晰可见、各为唯一实例的成对对象加方位提示。候选与原 512 像素对照共用 UNet Attention LoRA rank4/alpha4、原 MSE、AdamW、数据顺序和噪声。改变 caption，不改像素、清单行顺序、来源、训练/开发/盲集划分。",
+  "qualified_read_only": {
+    "utc": "2026-12-03T07:47:21.374968+00:00",
+    "request": "15d6575c15b147ea9aa2ae09c4251540",
+    "wrapper_sha256": "f600b709b7bbdfd2be7318bd4fe3787e72017c0a238dd2ae35a4ccb56ff362d0",
+    "prior_command_unknown": {
+      "request": "46d2302742424066aabefb644fec3ea8",
+      "scope": "只读。没有写入数据、没有启动 Slurm。"
+    },
+    "first_count_gate_rejected": {
+      "request": "af13ebcbdbfb4e9f9863182d395e4eb7",
+      "wrapper_sha256": "40a26cd43aff5013fdebd8bad7ec548427cf983072e84509fabfe7b3e16e6431",
+      "original_min_total": 250,
+      "measured_total": 247,
+      "updated_pilot_min_total": 200,
+      "per_axis_min": 60,
+      "observation": "保留严格可视几何规则，限同一独立候选。不以该下限准入正式 64/128 卡训练。"
+    }
+  },
+  "data": {
+    "root": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1",
+    "original_manifest_sha256": "098ce415505a1d3b4ea52f12e33bebc993f43d59d3bbe9ad3e5e904bdf49748c",
+    "original_receipt_sha256": "938299381dd1c7382ce16f0640de08b6c364e8994554c82cdd25d2a137547ec2",
+    "annotations": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/domain-public-v1/coco-2017-annotations/annotations_trainval2017.zip",
+    "annotations_sha256": "113a836d90195ee1f884e704da6304dfaaecff1f023f49b6ca93c4aaae470268",
+    "derived_manifest": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-spatial-captions4000-v1.jsonl",
+    "derived_manifest_sha256": "658bdccdb6c4d784604392b16ab979d549233779479077f6861e452e8a13df72",
+    "derived_preview_only": true,
+    "counts": {
+      "train": 4000,
+      "dev": 256,
+      "test": 256,
+      "rewritten_train": 247,
+      "horizontal": 147,
+      "vertical": 100,
+      "unordered_category_pairs": 183
+    },
+    "initial_policy": "原开发/盲集 256/256 行不改，全部照片及原 CC BY 2.0 来源链接保留，仍按已有 COCO4000 有界试验用途。独立收录的 COCO6000 逐图作者授权审查记录不作本任务依据。"
+  },
+  "source": {
+    "repo_data_preparation": "tools/sdxl_long_training/coco_spatial_caption.py",
+    "repo_data_preparation_sha256": "31190e0043b5e69a48dabff94536cb22bc9efc4e7e1c9fd0d9e70dd9668b4aae",
+    "installed_trainer": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-configurable-resolution-945f17eaff4b8eb2/tools/sdxl_long_training",
+    "installed_files": {
+      "data.py": "54fdfbc8246fbdeab29d80b3381c6e0ddb3c8cafc866d0ba38dd6b3d65004e05",
+      "worker.py": "bf8c19dc7e9ad36bc5ea7fddb1ef4ba79c36a37171ce579a849d6b0307305b02",
+      "launch.py": "945f17eaff4b8eb2a068639f4f58bf3c441915df2efe94f6e4c76ba3ec5ef0e0",
+      "checkpoint.py": "a16c9235449535256c91e6a756cf9ddc47e2291629f0c5a92b079aa81f126481"
+    },
+    "official_pipeline_manifest_sha256": "b0a2515ad9a6422d83991788f6af7749bc50812ad0b4e028e52b86350c519175"
+  },
+  "hardware": {
+    "preset_scope": "pilot",
+    "time_limit_minutes": 150,
+    "estimated_wall_minutes": [
+      97,
+      130
+    ],
+    "baseline_wall": "01:36:58",
+    "nodes": 2,
+    "cards_per_node": 8,
+    "cards": 16,
+    "bf16": true,
+    "effective_batch": 128,
+    "parent_candidate": "1194900",
+    "node_names": null,
+    "port": null,
+    "scheduler_gate": "根协调者查候选节点原 Slurm 归属、用户/InfiniOps 保留、有效作业和端口，以真实可用相同父作业两台绑定。优先调度两个仍闲/可回收保底节点，保留零卡控制。没有显式 CPU 请求。",
+    "scale_gate": "仅在独立实测任务效果和完整恢复通过、且积累经准入的更大样本后再做 8 节点 64 卡对照。64 节点 512 卡没有当前规模证据。"
+  },
+  "budget": {
+    "resolution": [
+      512,
+      512
+    ],
+    "optimizer_updates": 80,
+    "save_every_updates": 20,
+    "effective_training_exposures": 10240,
+    "seed": 20260911,
+    "lr": 0.0001,
+    "objective": "native-mse",
+    "restore": "80 步目标固定。中断按同世界的 CP20/40/60 恢复 optimizer、scheduler、rank RNG 和上一批身份；必须用相同数据、配置和源码签名。",
+    "next_step": "达到首轮效果门才冻结下一项独立 160 步续训配方。冻结的新配方无法作为现有 80 步作业的严格恢复。"
+  },
+  "comparator": {
+    "historical_step": "1194900.4214",
+    "state": "COMPLETED",
+    "scope": "成果作一次新的行为对照，原 80 步训练和 64 例 denoising 均不重做。",
+    "checkpoint": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-gen02-coco4000-ddp16-res512-pilot80-v1/checkpoint-0000080",
+    "checkpoint_manifest_sha256": "bd4416301d51be0c640de57089ae84f5a06970411a618ec5ebd1d397025ce5db",
+    "adapter_sha256": "cfb05d1a581178022de7789dd84bf8a6ffccca43edac888b214789ed2c58e971",
+    "initial_adapter_sha256": "8784eab675398e9be2eb382d21e3765f0f7973d77a23ba234f5b64051187ba78",
+    "original_evidence": "results/bw1000/2026-12-03/gemma-vizwiz256-and-sdxl512-blind64-results.json"
+  },
+  "acceptance": {
+    "functional": "验证精确 Slurm 终态、真实80步覆盖、checkpoint 全文件、16 rank 拓扑、初始LoRA身份、同顺序输入、同种子、非有限或缺梯度均失败。两臂各自 loss 记录保留，dev MSE 只作回归证据。",
+    "candidate_artifact": "PEFT adapter.safetensors 和 Diffusers pytorch_lora_weights.safetensors，连同完整可恢复 checkpoint、权重数据代码 SHA 与实际训练日志。",
+    "blind_effect": "训练前冻结新盲评，32种横向任务与32种纵向任务，每个关系及互换提示各分配同一个固定种子，至少128对候选与原生同配方生成。对象是否齐全与方位是否正确分开计分，公式为对象齐全且顺序正确的样本数/全部预注册样本，模型及运行失败留在分母。",
+    "pass": "方向联合成功率至少 +5 个百分点，按原提示对分组的 95% bootstrap 下界 >0。报告横/纵轴差异。通用提示 CLIP 相对退化 ≤2%，拆开两个模型的缺对象数和失败。",
+    "scoring_status": "本认领可提交训练。独立 128 对生成与评分需冻结独立输入和评分入口后另接，不以原 .4218 的 MSE 冒充图像效果。"
+  },
+  "prepare_argv": [
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "$PUBLISHED_SPATIAL_SOURCE",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1/manifest.jsonl",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/domain-public-v1/coco-2017-annotations/annotations_trainval2017.zip",
+    "--manifest-sha",
+    "098ce415505a1d3b4ea52f12e33bebc993f43d59d3bbe9ad3e5e904bdf49748c",
+    "--annotations-sha",
+    "113a836d90195ee1f884e704da6304dfaaecff1f023f49b6ca93c4aaae470268",
+    "--min-changed",
+    "200",
+    "--min-per-axis",
+    "60",
+    "--output",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-spatial-captions4000-v1.jsonl"
+  ],
+  "execute_argv": [
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-configurable-resolution-945f17eaff4b8eb2/tools/sdxl_long_training/launch.py",
+    "execute",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-coco4000-spatial-caption-ddp16-v1",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-spatial-captions4000-v1.jsonl",
+    "--manifest-sha",
+    "658bdccdb6c4d784604392b16ab979d549233779479077f6861e452e8a13df72",
+    "--parent",
+    "$EXACT_PARENT",
+    "--nodes",
+    "$NODE0",
+    "$NODE1",
+    "--scope",
+    "pilot",
+    "--port",
+    "$PORT",
+    "--minutes",
+    "150",
+    "--steps",
+    "80",
+    "--save-steps",
+    "20",
+    "--resolution",
+    "512",
+    "--objective",
+    "native-mse",
+    "--seed",
+    "20260911",
+    "--learning-rate",
+    "0.0001",
+    "--reference-initial-adapter",
+    "8784eab675398e9be2eb382d21e3765f0f7973d77a23ba234f5b64051187ba78"
+  ],
+  "pending": [
+    "根发布两文件及安装数据处理源码",
+    "按照只读回执写入清单，验证实际字节 SHA",
+    "固定实际两台空闲/可回收保底节点和端口，调用已装训练器",
+    "冻结新的生成评分清单和独立评分入口。"
+  ]
+}

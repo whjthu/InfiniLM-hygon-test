@@ -22,7 +22,8 @@ def cases(project, claim):
     if (checksum(manifest), checksum(receipt)) != (claim["manifest_sha256"], claim["receipt_sha256"]):
         raise ValueError("Training and development data identity differs")
     metadata = json.loads(receipt.read_bytes())
-    if metadata["slurm"] != claim["data_step"] or metadata["counts"] != {"train": 24, "development": 12}:
+    counts = claim.get("expected_data_counts", {"train": 24, "development": 12})
+    if metadata["slurm"] != claim["data_step"] or metadata["counts"] != counts:
         raise ValueError("Unexpected data qualification or split sizes")
     training, development, ids = [], [], set()
     for index, row in enumerate(map(json.loads, manifest.read_bytes().splitlines())):
@@ -44,7 +45,8 @@ def cases(project, claim):
             raise ValueError("Invalid camera, mask or image data")
         raw.update(seq_name=row["recording"], ids=[index])
         {"train": training, "development": development}[row["split"]].append((row, raw))
-    if len(training) != 24 or len(development) != 12 or len({row["recording"] for row, _ in training}) != 2:
+    actual_counts = {"train": len(training), "development": len(development)}
+    if actual_counts != counts or len({row["recording"] for row, _ in training}) != 2:
         raise ValueError("Frozen recording denominator differs")
     return next(item for item in training if item[0]["id"] == claim["update_pair"]), development
 
