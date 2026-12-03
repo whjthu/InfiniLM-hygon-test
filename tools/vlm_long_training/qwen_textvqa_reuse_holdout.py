@@ -8,7 +8,7 @@ from pathlib import Path
 import random
 
 from qwen_textocr_eval import digest, emit, load_engine, pin
-from qwen_textvqa_holdout import ANNOTATIONS_SHA256, annotations, official_evaluator, score_arm
+from textvqa_effect import ANNOTATIONS_SHA256, annotations, official_evaluator, score_arm
 
 
 def interval(rows, a, b):
