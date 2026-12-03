@@ -131,11 +131,9 @@ def load_engine(model_path, device, token_limit):
     return engine, config
 
 
-def worker(project, c, rt):
-    rank, local, world, out = rank_config(project, c)
+def worker_device(local, rt):
     from importlib.metadata import version
     import torch
-    from swift.infer_engine import AdapterRequest, InferRequest
 
     versions = rt["evaluation_package_versions"]
     if any(version(name) != wanted for name, wanted in versions.items()):
@@ -149,6 +147,14 @@ def worker(project, c, rt):
     address = ctypes.create_string_buffer(32)
     if hip.hipDeviceGetPCIBusId(address, len(address), device) != 0:
         raise ValueError("Could not identify the physical DCU")
+    return device, address.value.decode("ascii")
+
+
+def worker(project, c, rt):
+    from swift.infer_engine import AdapterRequest
+
+    rank, local, world, out = rank_config(project, c)
+    device, pci = worker_device(local, rt)
     cp = frozen_checkpoint(project, c)
     whole = prompts(project, c)
     groups = sorted({key.split(":")[0] for key in whole})
@@ -160,29 +166,36 @@ def worker(project, c, rt):
     for arm in ARMS:
         source = out / f"{arm}.jsonl"
         selected = request_adapter if arm == "adapter" else None
-        with source.open("x", encoding="utf-8", newline="\n") as stream:
-            for row in rows:
-                record = dict(id=row["id"])
-                try:
-                    request = InferRequest(messages=row["messages"], images=row["images"])
-                    with torch.inference_mode():
-                        response, = engine.infer([request], config, use_tqdm=False, adapter_request=selected)
-                    if isinstance(response, BaseException):
-                        raise response
-                    choice, = response.choices
-                    if arm == "adapter" and "textocr_eval" not in getattr(engine.model, "peft_config", {}):
-                        raise ValueError("Evaluation adapter did not load")
-                    if not isinstance(choice.message.content, str):
-                        raise ValueError("Invalid model response")
-                    record.update(text=choice.message.content, finish_reason=choice.finish_reason)
-                except (OSError, RuntimeError, ValueError, TypeError, AttributeError) as error:
-                    record.update(finish_reason="error", error=type(error).__name__)
-                stream.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
-                stream.flush()
+        write_predictions(source, rows, engine, config, selected)
         files[arm] = digest(source)
-    emit(out / "receipt.json", dict(rank=rank, host=socket.gethostname().split(".")[0], pci=address.value.decode("ascii"),
+    emit(out / "receipt.json", dict(rank=rank, host=socket.gethostname().split(".")[0], pci=pci,
                                     slurm=c["parent"] + "." + os.environ["SLURM_STEP_ID"], files=files,
                                     questions=len(rows), prompt_sha256=c["prompts_sha256"]))
+
+
+def write_predictions(source, rows, engine, config, adapter):
+    import torch
+    from swift.infer_engine import InferRequest
+
+    with source.open("x", encoding="utf-8", newline="\n") as stream:
+        for row in rows:
+            record = dict(id=row["id"])
+            try:
+                request = InferRequest(messages=row["messages"], images=row["images"])
+                with torch.inference_mode():
+                    response, = engine.infer([request], config, use_tqdm=False, adapter_request=adapter)
+                if isinstance(response, BaseException):
+                    raise response
+                choice, = response.choices
+                if adapter is not None and "textocr_eval" not in getattr(engine.model, "peft_config", {}):
+                    raise ValueError("Evaluation adapter did not load")
+                if not isinstance(choice.message.content, str):
+                    raise ValueError("Invalid model response")
+                record.update(text=choice.message.content, finish_reason=choice.finish_reason)
+            except (OSError, RuntimeError, ValueError, TypeError, AttributeError) as error:
+                record.update(finish_reason="error", error=type(error).__name__)
+            stream.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
+            stream.flush()
 
 
 def terminal(step):
