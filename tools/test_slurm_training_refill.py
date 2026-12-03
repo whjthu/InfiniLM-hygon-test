@@ -10,6 +10,30 @@ import slurm_training_refill as refill
 
 
 class RefillTests(TestCase):
+    def test_consolidated_stock_excludes_busy_stale_native_and_duplicate_arms(self):
+        now = datetime(2099, 1, 1, tzinfo=timezone.utc)
+        proof = dict(inputs_sha256='1'*64, recipe_sha256='2'*64, pilot_sha256='3'*64,
+                     approval_sha256='4'*64, evidence='proof.json', valid_until='2099-01-02T00:00:00+00:00')
+        ready = dict(state='ready', kind='training', requested_cards=64, observed_at=now.isoformat(),
+                     readiness=proof)
+        ready_queue = dict(schema='model-playground.training-queue/v1', instance_id='hpc-review',
+                           observed_at=now.isoformat(), entries=[
+                               dict(ready, id='current'),
+                               dict(ready, id='alternate-topology'),
+                               dict(ready, id='busy', state='approved_waiting'),
+                               dict(ready, id='expired', readiness=dict(proof, valid_until=now.isoformat())),
+                               dict(ready, id='has-native', workload_id='1.8'),
+                               dict(ready, id='already-accepted', state='accepted'),
+                               dict(ready, id='preflight-only', kind='preflight')])
+        result = refill.stock(ready_queue, now, 640, 2000)
+        self.assertEqual(result['ready_training_ids'], ['current'])
+        self.assertEqual(result['ready_card_deficit'], 1936)
+        self.assertEqual(result['approved_waiting_cards'], 64)
+        self.assertEqual(result['excluded'], {'alternate-topology': 'duplicate_input_and_recipe',
+                                             'expired': 'expired_or_invalid_observation',
+                                             'has-native': 'incomplete_or_already_handed_off'})
+        self.assertEqual(refill.stock(ready_queue, now, 800, 2000)['target_ready_cards'], 2400)
+
     def test_pinned_denial_or_short_use_cannot_authorize_full_training(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
@@ -65,7 +89,7 @@ class RefillTests(TestCase):
                 return entry
             def admit(*args):
                 calls.append('devices')
-                raise ValueError('The requested node is in use')
+                raise refill.ResourcesBusy('所需节点有 GPU 作业。')
             with (patch.object(refill, 'reconcile', return_value=None), patch.object(refill, 'prepare', prepare),
                   patch.object(refill, 'admit', admit)):
                 status, ready = refill.classify(root, root, {'jobs': {'scope': case}})
@@ -73,6 +97,11 @@ class RefillTests(TestCase):
             self.assertEqual(status['scope']['status'], 'WAITING_RESOURCES')
             self.assertEqual(status['scope']['preflight_sha256'], entry['preflight_sha256'])
             self.assertEqual(ready, {})
+            with (patch.object(refill, 'reconcile', return_value=None),
+                  patch.object(refill, 'prepare', return_value=entry),
+                  patch.object(refill, 'admit', side_effect=ValueError('The allocation has expired'))):
+                denied, _ = refill.classify(root, root, {'jobs': {'scope': case}})
+            self.assertEqual(denied['scope']['status'], 'ADMISSION_FAILED')
 
     def test_review_is_bound_to_preflight_and_recheck_runs_before_submission(self):
         entry = {'case': {'nodes': ['n01']}, 'preflight_sha256': 'proof',
@@ -119,9 +148,15 @@ class RefillTests(TestCase):
         expiry = datetime(2098, 1, 1, tzinfo=timezone.utc)
         verified, = refill.board_projection(base, plan, snapshot, '4'*64, expiry)['entries']
         self.assertEqual(verified['state'], 'ready')
+        self.assertIs(verified['scheduler_ready'], False)
         self.assertEqual(verified['requested_nodes'], 8)
         self.assertEqual(verified['readiness']['approval_sha256'], '4'*64)
         self.assertEqual(verified['readiness']['valid_until'], expiry.isoformat())
+        proof['status'] = 'READY'
+        ready, = refill.board_projection(base, plan, snapshot, '4'*64, expiry)['entries']
+        self.assertEqual(ready['state'], 'ready')
+        self.assertIs(ready['scheduler_ready'], True)
+        self.assertEqual(ready['readiness'], verified['readiness'])
 
     def test_inventory_counts_required_nodes_and_excludes_pilots_running_and_expired_jobs(self):
         names = {'small': 8, 'large': 47, 'pilot': 16, 'running': 32, 'expired': 8, 'review': 2}
@@ -143,6 +178,9 @@ class RefillTests(TestCase):
         self.assertEqual(counts['desired_ready'], 240)
         self.assertEqual(counts['approved_ready'], 55)
         self.assertEqual(counts['approved_ready_tasks'], 2)
+        self.assertEqual(counts['ready_to_start_cards'], 64)
+        self.assertEqual(counts['approved_waiting_tasks'], 1)
+        self.assertEqual(counts['approved_waiting_cards'], 376)
         self.assertEqual(counts['deficit'], 185)
         self.assertEqual(counts['desired_ready_cards'], 2000)
         self.assertEqual(counts['approved_ready_cards'], 440)
@@ -166,6 +204,7 @@ class RefillTests(TestCase):
             plan, approvals = dict(jobs=dict(job=case)), dict(job=entry["preflight_sha256"])
             expiry = datetime(2098, 1, 1, tzinfo=timezone.utc)
             with (patch.object(refill, "command") as scheduler, patch.object(refill, "admit") as admit,
+                  patch.object(refill, "validate_allocation") as validate_allocation,
                   patch.object(refill, "dispatch") as dispatch):
                 snapshot = {'observed_at': '2097-01-01T00:00:00+00:00', 'entries': {'job': {
                     'status': 'WAITING_RESOURCES', 'review_passed': True}}}
@@ -175,6 +214,7 @@ class RefillTests(TestCase):
                 one = refill.accept_reviewed(root, home, plan, "p"*64, approvals, "a"*64, expiry)
                 two = refill.accept_reviewed(root, home, plan, "p"*64, approvals, "a"*64, expiry)
                 self.assertEqual(one["entries"], two["entries"])
+                self.assertEqual(validate_allocation.call_count, 2)
                 del snapshot['entries']['job']['acceptance_checked']
                 refill.mark_reviewed_inventory(root, home, plan, 'p'*64, snapshot, approvals, 'a'*64, expiry)
                 self.assertNotIn('acceptance_checked', snapshot['entries']['job'])

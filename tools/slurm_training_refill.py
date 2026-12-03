@@ -10,9 +10,10 @@ import re
 import subprocess
 from time import monotonic, sleep
 
-from dispatch_domain_training_batch import (admit, command, digest, dispatch, hostnames, output_started, read,
-                                            slurm_fields, stage, under)
-from publish_training_queue import publish
+from dispatch_domain_training_batch import (ResourcesBusy, admit, command, digest, dispatch, hostnames,
+                                            output_started, read, slurm_fields, stage, under,
+                                            validate_allocation)
+from publish_training_queue import publish, stock
 
 
 def accounting(case):
@@ -93,8 +94,10 @@ def classify(project, home, plan):
             continue
         try:
             admit(home, case)
-        except (OSError, ValueError, subprocess.SubprocessError) as error:
+        except ResourcesBusy as error:
             record.update(status='WAITING_RESOURCES', reason=str(error))
+        except (OSError, KeyError, ValueError, subprocess.SubprocessError) as error:
+            record.update(status='ADMISSION_FAILED', reason=str(error))
         else:
             record['status'] = 'READY'
             candidates[key] = entry
@@ -213,7 +216,9 @@ def accept_reviewed(project, home, plan, plan_sha, approvals, approval_sha, appr
     results = {}
     ledger = home / "accepted"
     for key, approved_preflight in sorted(approvals.items()):
-        ticket = acceptance_ticket(project, home, key, plan["jobs"][key], plan_sha, approved_preflight,
+        case = plan["jobs"][key]
+        validate_allocation(home, case)
+        ticket = acceptance_ticket(project, home, key, case, plan_sha, approved_preflight,
                                    approval_sha, approval_end, now)
         target = ledger / f'{ticket["acceptance_id"]}.json'
         if target.exists():
@@ -290,20 +295,27 @@ def inventory(plan, snapshot):
              and r.get('valid_until') and datetime.fromisoformat(r['valid_until']) > observed and not r.get('native')}
     production = {key: r for key, r in ready.items() if r['production_scope'] and not r.get('acceptance_recorded')}
     approved = [key for key, r in production.items() if r.get('acceptance_checked')]
+    approved_waiting = [key for key, r in production.items()
+                        if r.get('acceptance_checked') and r['status'] == 'WAITING_RESOURCES']
     requested_nodes = {key: requested_layout(plan['jobs'][key]).get('requested_nodes') for key in approved}
     unresolved = [key for key, count in requested_nodes.items() if count is None]
     lower_bound = sum(count for count in requested_nodes.values() if count is not None)
     target = len(nodes) * 3
-    target_cards = plan.get('ready_card_target', target * 8)
-    if type(target_cards) is not int or target_cards <= 0:
-        raise ValueError('Ready card target must be a positive integer')
+    configured_target = plan.get('ready_card_target', 0)
+    if type(configured_target) is not int or configured_target < 0:
+        raise ValueError('Ready card target must be a nonnegative integer')
+    target_cards = max(target * 8, configured_target)
     ready_cards = sum(plan['jobs'][key]['cards'] for key in approved)
     return dict(owned_nodes=len(nodes), inventory_unit='nodes', desired_ready=target,
                 approved_ready=None if unresolved else lower_bound,
                 approved_ready_nodes_lower_bound=lower_bound, unresolved_node_requests=unresolved,
                 owned_cards=len(nodes)*8, desired_ready_cards=target_cards, approved_ready_cards=ready_cards,
                 ready_card_deficit=max(0, target_cards-ready_cards),
-                approved_ready_tasks=len(approved), pending_review=len(production) - len(approved),
+                approved_ready_tasks=len(approved),
+                ready_to_start_cards=sum(plan['jobs'][key]['cards'] for key in approved if key not in approved_waiting),
+                approved_waiting_tasks=len(approved_waiting),
+                approved_waiting_cards=sum(plan['jobs'][key]['cards'] for key in approved_waiting),
+                pending_review=len(production) - len(approved),
                 accepted_waiting_tasks=sum(bool(r.get('acceptance_recorded')) for r in ready.values()),
                 verified_nonproduction=sum(r['status'] == 'READY' and not r['production_scope'] for r in ready.values()),
                 deficit=None if unresolved and lower_bound < target else max(0, target - lower_bound))
@@ -332,13 +344,14 @@ def board_projection(current, plan, snapshot, approval_sha256=None, approval_end
                        reason=outcome.get('reason') or '执行器已接单，等待原生步骤。')
         elif state in {'READY', 'WAITING_RESOURCES'} and outcome.get('acceptance_checked') and approval_sha256:
             row.update(state='ready', kind='training', observed_at=snapshot['observed_at'],
+                       scheduler_ready=state == 'READY',
                        readiness=dict(inputs_sha256=outcome['input_sha256'], recipe_sha256=outcome['recipe_sha256'],
                                       pilot_sha256=outcome['pilot_sha256'], approval_sha256=approval_sha256,
                                       evidence=outcome['preflight_reference'], expected_result=case['goal'],
                                       max_runtime_seconds=case['minutes']*60,
                                       valid_until=min(datetime.fromisoformat(outcome['valid_until']), approval_end).isoformat()))
             if state == 'WAITING_RESOURCES':
-                row['reason'] = '执行器可接单，启动仍需等待所需节点。'
+                row['reason'] = '执行器可立即接单。' + (outcome.get('reason') or '启动需等待可兼容的 Slurm 节点。')
         elif state in {'READY', 'WAITING_RESOURCES'} and case.get('data_use', {}).get('full_scope_review_needed') is True:
             row.update(state='blocked', reason='现有数据用途只覆盖短验，完整训练范围尚待核验。')
         elif state == 'READY':
@@ -425,6 +438,10 @@ def main():
                     projected = board_acceptance(projected, plan, dict(observed_at=snapshot["observed_at"], entries=waiting),
                                                  project, home)
                 publish(board, projected)
+                consolidated = stock(projected, datetime.fromisoformat(snapshot['observed_at']),
+                                     snapshot['stock']['owned_cards'], plan.get('ready_card_target', 0))
+                consolidated['queue_sha256'] = digest(board)
+                publish(control / 'inventory.json', consolidated)
         print(json.dumps(snapshot, ensure_ascii=False, allow_nan=False), flush=True)
         if not args.watch_seconds:
             return

@@ -1,0 +1,125 @@
+{
+  "assets_sha256": "7f9be362bac27fa84c868146af9e2ca2c79faf574e8558037ff9e5bec81bee21",
+  "correction": "control/multimodal-data-observation/release-license-corrections/hiertext-official-paragraph-region-association-v1.json",
+  "correction_sha256": "5634ca75cf019fca6f818fefd309004825413b303e6cd684b26eadc77775703d",
+  "data_output": "results/qwen-hiertext-paragraph-native-data-v1",
+  "display": {
+    "method": "定位相邻文字行与段落归属",
+    "name": "HierText 官方段落关系",
+    "title": "Qwen3-VL · 文档段落归属",
+    "version": "hiertext-official-paragraph-region-association-v1"
+  },
+  "kind": "hiertext_official_paragraph_membership_sft",
+  "latest_gpu_hold_observation": "2026-12-03T16:23:49.059137+00:00",
+  "latest_node_inventory": "2026-12-03T16:24:56.486743+00:00",
+  "native": {
+    "launcher": "incoming/qwen-refill-r3-registry-fix-b3e82111/tools/m01_bootstrap_trace.py",
+    "launcher_sha256": "372255120ac67fc8fbab80e684aa6401b7063c335848e56854e759e89cfe9044",
+    "recipe": {
+      "base": "Qwen3-VL-8B-Instruct",
+      "bf16": true,
+      "freeze_aligner": true,
+      "freeze_vision": true,
+      "gradient_checkpointing": true,
+      "lora_alpha": 32,
+      "lora_dropout": 0.05,
+      "lora_rank": 16,
+      "max_length": 4096,
+      "optimizer": "AdamW",
+      "scheduler": "cosine",
+      "sdpa": true,
+      "seed": 42,
+      "warmup_updates": 12
+    },
+    "worker": "incoming/qwen-eurosat-utc-worker-v1/tools",
+    "worker_sources": {
+      "cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+      "cluster_workbench_training.py": "2742b7be0104421576fdc29b85af86ee060794dfe9eb78796e0ddebe01949b43",
+      "collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+      "m01_training.py": "ccea4368d3c34da5bb37aaed904504356b235c43339a02e2d1ba6008437e01f1",
+      "m01_training_log.py": "628762b95bbd971385c2a6e699f6744ac6676b9236d6e74a30d6009f245c8810",
+      "prepare_m01_textvqa.py": "131aa376f6f162c961e61fde3f397c30850186665ff89ef8961718b5d4826892",
+      "run_training_flow.py": "22b3e7e942f346ae69973f16cc34784ba065f5c2301b98cc756b0a9b310ae75b",
+      "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+      "vlm_long_training/progress.py": "53d32a85a4f592aefdc75b55dbca4c93501a72c6e43f8a824b22d3ec2e62deab"
+    }
+  },
+  "owner": "whjthu",
+  "pilot": {
+    "cards": 8,
+    "effective_batch": 128,
+    "learning_rate": 5e-05,
+    "minutes": 55,
+    "node": "f13r2n02",
+    "output": "results/qwen-hiertext-paragraph-pilot384-v1",
+    "parent": "1103606",
+    "port": 47367,
+    "scheduler_horizon": 384,
+    "training_updates": 2
+  },
+  "prepare": {
+    "cards": 0,
+    "label": "qwen-hiertext-paragraph-data-v1",
+    "mem_mib": 8192,
+    "minutes": 10,
+    "node": "f13r2n10",
+    "parent": "1103606",
+    "source": "tools/prepare_qwen_hiertext_paragraph.py",
+    "source_sha256": "bdae3d11738868b7f000e9710cb51d0185487337e44bd7f1d9dcfdbb21cd30cb"
+  },
+  "proposed_full": {
+    "cards": 64,
+    "effective_batch": 128,
+    "learning_rate": 5e-05,
+    "minutes": 480,
+    "nodes": [
+      "f13r2n02",
+      "f13r2n03",
+      "f13r2n04",
+      "f13r2n05",
+      "f13r2n06",
+      "f13r2n07",
+      "f13r2n08",
+      "f13r2n09"
+    ],
+    "nominal_exposures": 49152,
+    "output": "results/qwen-hiertext-paragraph384-64-v1",
+    "parent": "1103606",
+    "port": 47366,
+    "updates": 384
+  },
+  "purpose": "Learn which candidate line belongs in an anchor paragraph from the real document photo and exact supplied bounding regions.",
+  "release": "datasets/multimodal-releases/hiertext-official-paragraph-region-association-v1",
+  "release_sha256": "4c2d2429788757dffbf35010281f446342ca29afedadf3829ee94b0a16e8f4a2",
+  "schema": 1,
+  "source_use": "Project research on official HierText paragraph associations (CC BY-SA 4.0 per correction) and individually attributed CC BY 2.0 photographs.",
+  "splits": {
+    "dev": {
+      "groups": 161,
+      "official_split": "validation",
+      "photos": 170,
+      "rows": 1688,
+      "sha256": "a85692aaf5dfd37718f1a143af5c5a196e122c27430572db0bbcb1c1eea530c5"
+    },
+    "train": {
+      "groups": 753,
+      "official_split": "train",
+      "photos": 891,
+      "rows": 8826,
+      "sha256": "10e8f7dd5340bd4214cd411b6a90b3c2365cfe2d246175c3bd3c8c6a8823fe05"
+    }
+  },
+  "state": "FROZEN_DATA_AND_PROPOSED_NATIVE_SCOPE",
+  "untouched_test": {
+    "gold_sha256": "faa59b06fda78c106f1b42b2c3a2ceaa532cbc19a44af886fda45618529c8fda",
+    "groups": 149,
+    "prompt_sha256": "50224118b074d0226dca7ea22566198948564b5d37098b904ba46eaf80582cfd",
+    "rows": 1633
+  },
+  "validation": {
+    "comparison": "Original Qwen base and the final adapter receive identical constrained A/B choices. Compare with nearest rectangle center and an OCR-independent geometry rule.",
+    "gate": "Require >=5 percentage points accuracy improvement over the original Qwen, improvement over the geometry baseline, <=5% failures, and image/photographer-paired bootstrap intervals. Keep all 1633 held-out cases.",
+    "learned_model": "Qwen3-VL paragraph-association LoRA",
+    "note": "Also measure no-image geometry-only behavior and TextVQA retention on an already held set."
+  }
+}

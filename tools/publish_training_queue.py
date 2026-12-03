@@ -6,7 +6,8 @@ import json
 import os
 import re
 import tempfile
-from datetime import datetime
+from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -56,6 +57,71 @@ def publish(path, snapshot):
         os.replace(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def stock(queue, observed_at, owned_cards, configured_target=0):
+    """Count executable stock across all batches in the queue, at one observation time."""
+    queue_stamp = datetime.fromisoformat(queue["observed_at"])
+    if (queue.get("schema") != "model-playground.training-queue/v1"
+            or queue_stamp.utcoffset() is None or observed_at.utcoffset() is None or queue_stamp > observed_at
+            or type(owned_cards) is not int or owned_cards < 0
+            or type(configured_target) is not int or configured_target < 0):
+        raise ValueError("Invalid training queue observation or capacity")
+    target = max(owned_cards * 3, configured_target)
+    counts, cards = Counter(), Counter()
+    seen, counted_evidence = set(), set()
+    eligible, excluded = [], {}
+    ready_to_start_cards = 0
+    eligible_without_placement = []
+    for entry in queue["entries"]:
+        key = entry["id"]
+        if key in seen:
+            raise ValueError(f"Duplicate stable training queue ID: {key}")
+        seen.add(key)
+        state = entry["state"]
+        counts[state] += 1
+        ready_cards = entry.get("requested_cards")
+        if entry.get("kind") != "training" or type(ready_cards) is not int or ready_cards <= 0:
+            continue
+        if state not in {"ready", "approved_waiting"}:
+            continue
+        proof = entry.get("readiness", {})
+        raw_pins = tuple(proof.get(field, "") for field in
+                         ("inputs_sha256", "recipe_sha256", "pilot_sha256", "approval_sha256"))
+        if (not all(isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value) for value in raw_pins)
+                or not isinstance(proof.get("evidence"), str) or not proof["evidence"]
+                or entry.get("workload_id") or entry.get("acceptance")):
+            excluded[key] = "incomplete_or_already_handed_off"
+            continue
+        try:
+            evidence_stamp = datetime.fromisoformat(entry["observed_at"])
+            expires = datetime.fromisoformat(proof["valid_until"])
+            if not evidence_stamp <= observed_at < expires:
+                raise ValueError("Observation or validity interval is out of range")
+        except (KeyError, TypeError, ValueError):
+            excluded[key] = "expired_or_invalid_observation"
+            continue
+        if state == "ready":
+            identity = raw_pins[:2]
+            if identity in counted_evidence:
+                excluded[key] = "duplicate_input_and_recipe"
+                continue
+            counted_evidence.add(identity)
+            eligible.append(key)
+            if entry.get("scheduler_ready") is True:
+                ready_to_start_cards += ready_cards
+            elif type(entry.get("scheduler_ready")) is not bool:
+                eligible_without_placement.append(key)
+        cards[state] += ready_cards
+    return dict(schema="infiniops.training-ready-inventory/v1", instance_id=queue["instance_id"],
+                observed_at=observed_at.astimezone(timezone.utc).isoformat(),
+                queue_observed_at=queue_stamp.astimezone(timezone.utc).isoformat(),
+                owned_cards=owned_cards, target_ready_cards=target, ready_cards=cards["ready"],
+                ready_card_deficit=max(0, target-cards["ready"]), ready_training_ids=sorted(eligible),
+                ready_to_start_cards_lower_bound=ready_to_start_cards,
+                ready_without_current_placement=sorted(eligible_without_placement),
+                approved_waiting_cards=cards["approved_waiting"], queue_state_counts=dict(counts),
+                excluded=excluded)
 
 
 def main():

@@ -1,8 +1,10 @@
 """Stage, submit and reconcile an explicit batch of independent domain training runs."""
 
 from argparse import ArgumentParser
+from datetime import datetime, timedelta, timezone
 from hashlib import file_digest
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -55,7 +57,11 @@ def hostnames(value):
     return set(command("scontrol", "show", "hostnames", value).splitlines())
 
 
-def admit(home, case):
+class ResourcesBusy(ValueError):
+    """The owned, usable layout is currently occupied by a GPU step."""
+
+
+def validate_allocation(home, case):
     parent, nodes = case["parent"], set(case["nodes"])
     if not parent.isdecimal() or not nodes or len(nodes) != len(case["nodes"]) or case["cards"] != 8 * len(nodes):
         raise ValueError("Invalid exact Slurm roster or card count")
@@ -63,16 +69,30 @@ def admit(home, case):
         hold = read(home / "node-holds" / name)
         if hold["state"] != "RELEASED_BY_USER" and nodes.intersection(hold["nodes"]):
             raise ValueError("At least one node is reserved")
-    job = slurm_fields(command("scontrol", "show", "job", "-o", parent))
-    if job["JobState"] != "RUNNING" or not nodes <= hostnames(job["NodeList"]):
+    job = slurm_fields(command("env", "TZ=UTC", "LC_ALL=C", "scontrol", "show", "job", "-o", parent))
+    if (job["JobState"] != "RUNNING" or not job.get("UserId", "").endswith(f"({os.getuid()})")
+            or not nodes <= hostnames(job["NodeList"])):
         raise ValueError("Requested nodes are outside the active allocation")
+    end_text = job.get("EndTime", "")
+    if case.get("minutes") and end_text.upper() != "UNLIMITED":
+        ends = datetime.fromisoformat(end_text)
+        if ends.tzinfo is None:
+            ends = ends.replace(tzinfo=timezone.utc)
+        if ends < datetime.now(timezone.utc) + timedelta(minutes=case["minutes"]):
+            raise ValueError("The active Slurm allocation expires before the requested training window")
     statuses = [slurm_fields(line) for line in command("scontrol", "show", "node", "-o", ",".join(sorted(nodes))).splitlines()]
     if {s["NodeName"] for s in statuses if s["State"] in {"ALLOCATED", "MIXED"}} != nodes:
         raise ValueError("Selected nodes are not available for a new step")
+
+
+def admit(home, case):
+    validate_allocation(home, case)
+    parent, nodes = case["parent"], set(case["nodes"])
     for step in slurm_steps(parent):
-        if (step.get("State") in {"RUNNING", "PENDING", "COMPLETING", "TIMEOUT"}
-                and "gres/dcu=" in step.get("TRES", "") and nodes & hostnames(step["NodeList"])):
-            raise ValueError("The selected nodes overlap an active or unresolved step")
+        if (step.get("State") in {"RUNNING", "CONFIGURING", "PENDING", "COMPLETING", "TIMEOUT"}
+                and re.search(r"(?:^|,)gres/dcu=[1-9][0-9]*(?:,|$)", step.get("TRES", ""))
+                and nodes & hostnames(step["NodeList"])):
+            raise ResourcesBusy("所需节点已有运行中或待对账的 GPU 步骤。")
 
 
 def inspect_step(project, entry):
