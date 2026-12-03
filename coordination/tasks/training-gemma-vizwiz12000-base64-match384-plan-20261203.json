@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "id": "gemma-vizwiz-joint12000-base64-match384-v1",
+  "state": "DATA_READBACK_PASSED_RECIPE_AND_EVALUATION_PROBE_PENDING",
+  "ready": false,
+  "objective": "提高可答低质量照片的正确率，同时保持不可答照片的拒答能力。",
+  "one_change": "相对底座起训的 6000 图对照，只将训练数据换成 12000 图。模型初始化、优化器、全局批量、学习率调度、更新数、检查点位置与开发集保持一致。",
+  "references": {
+    "base_claim": "coordination/tasks/training-gemma-vizwiz6000-base64-20261203.json",
+    "reference_step": "1103606.7251",
+    "fresh_reference_terminal_and_full_recipe_revalidation_required": true
+  },
+  "dataset": {
+    "path": "datasets/multimodal-releases/vizwiz-gemma-joint-12000-512-v1",
+    "receipt_sha256": "a1abd0347471da916549210a1d4b6a702ecfd2f86aabdbcb1d97f015446c87ba",
+    "train_rows": 24000,
+    "train_photos": 12000,
+    "unique_extra_photos": 6000,
+    "dev_rows": 1024,
+    "dev_photos": 512,
+    "dev_unchanged": true,
+    "train_sha256": "ece74da4e3f9bfc424205d81d7e27b489f057236e9bbe1228876497d91505dee",
+    "dev_sha256": "d09e191441cf894e4cbebb7317135ea7ffcee0532e8764d6f0fea0d4f30f4b6f",
+    "data_sha256": "86ffd461ce09ede2a3ee8613042bd5b73511b6a5d1ef80abf34690a781de2cf9",
+    "independent_readback_request": "64a9c8199b9e41d4b57bdb9f6a2f63da"
+  },
+  "training": {
+    "cards": 64,
+    "nodes": 8,
+    "global_batch": 128,
+    "optimizer_updates": 384,
+    "exposures": 49152,
+    "epochs_nominal": 2.048,
+    "baseline_epochs_nominal": 4.096,
+    "checkpoint_steps": [
+      96,
+      192,
+      288,
+      384
+    ],
+    "conservative_wall_limit_minutes": 720,
+    "launcher": "tools/vlm_long_training/launch.py",
+    "qualification": "在相同 64 卡拓扑用实际新数据做有界更新，保留 384 步 scheduler、真实样本剂量与独立检查点读回。由现有调度器选同父分配空闲八台并复核放行。"
+  },
+  "evaluation": {
+    "old_256_use": "保持性评估，训练和开发清单均与其照片文件名零交叉。",
+    "old_blind_inputs_sha256": "ed5ac4ef4f222859c491a24ea2e2818f0ba4738d2a3433227482bb0d62bbcd38",
+    "fresh_blind_required_for_promotion": true,
+    "fresh_target": "独立 256 图，可答和不可答各128；对历史及新增训练、开发、留出按原 ID、SHA、近重复核验。",
+    "report": [
+      "可答 VQA 准确率",
+      "可答误拒率",
+      "不可答召回",
+      "失败分母"
+    ]
+  },
+  "readiness_remaining": [
+    "核对同基座原作业终态和完整训练参数",
+    "审核 12000 图的用途回执",
+    "匹配拓扑真实更新与检查点独立读回",
+    "独立新盲测与新鲜节点预检"
+  ]
+}

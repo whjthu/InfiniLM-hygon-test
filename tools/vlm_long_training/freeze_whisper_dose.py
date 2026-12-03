@@ -60,7 +60,7 @@ def repeat_counts(small, big, integer_repeat_count, tolerance, seed):
     dose_scale = totals * np.array([tolerance[name] for name in features])
     units = a / dose_scale
     residual = (a.sum(axis=0) + repeats @ a - totals) / dose_scale
-    for _ in range(128):
+    for _ in range(768):
         if np.max(np.abs(residual)) <= 0.5 or extras == 0:
             break
         projection = units @ residual
