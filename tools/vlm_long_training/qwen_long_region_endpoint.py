@@ -11,8 +11,14 @@ import time
 
 from complete_qwen_textocr_holdout import frozen_inputs, preserved_predictions
 from qwen_textocr_eval import (digest, emit, frozen_checkpoint, load_engine, pin, placement, prompts, rank_config,
-                               read, terminal, worker_device, write_predictions)
+                               read, worker_device, write_predictions)
 from textocr_score import read_index, report
+
+
+def terminal(step):
+    result = subprocess.check_output(['sacct','-nP','-j',step,'-o','JobIDRaw,State,ExitCode'],text=True,timeout=20)
+    if [r for r in result.splitlines() if r.startswith(step+'|')] != [step+'|COMPLETED|0:0']:
+        raise ValueError(f'Exact Slurm step has not exited successfully: {step}')
 
 
 def adapter_worker(project, config, runtime):
