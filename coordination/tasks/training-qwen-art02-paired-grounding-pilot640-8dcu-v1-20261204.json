@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "id": "qwen-art02-visual-grounding-pilot640-v1",
+  "state": "BASELINE_NATIVE_HOST_PREFLIGHT_PASS_REVISED_PACKAGE_NOT_SUBMITTED",
+  "source_data": {
+    "output": "results/qwen-art02-visual-grounding-input-v1",
+    "zero_card_step": "1103606.7695",
+    "terminal": "COMPLETED 0:0",
+    "readback_request": "ec09df7c24c041d58f635d4f8921f03f",
+    "materialization_receipt_sha256": "9aab4b9cb990ca59b089d0f2e6ee6e328d1c6cfcee857354fe8b38d9bbd016bd",
+    "manifest_sha256": "e5e568cf14299eff7e9bf69c3893cb78edbe063a2ed4542f2d4a2eec19b706d5",
+    "dataset_contract_sha256": "d592680f48d5e166490ceaf81353ee46fc48d75b7281167fa82bff43655988e4",
+    "train_jsonl_sha256": "7824cdca970565a6656a5a6aeb35912f9d64f28a98760c340344f9f99974dd95",
+    "dev_jsonl_sha256": "ae5d4d65f7d231d9a3e49278e0215000ec52ff62fb440b8280be8413660596ef",
+    "derived_media_manifest_sha256": "ed23921377d05df0d046661e460d6ccf63948f995251cf2f49dcdb995ae1ca26",
+    "derived_images": 13824,
+    "rows": {"train": 12800, "dev": 1024},
+    "test_gold_opened": false
+  },
+  "runtime_package": {
+    "path": "incoming/qwen-art02-grounding-pilot640-v1/tools",
+    "borrow_from": "incoming/qwen-eurosat-utc-worker-v1/tools",
+    "unmodified_exact_files": {
+      "vlm_long_training/progress.py": "53d32a85a4f592aefdc75b55dbca4c93501a72c6e43f8a824b22d3ec2e62deab",
+      "cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+      "cluster_workbench_training.py": "2742b7be0104421576fdc29b85af86ee060794dfe9eb78796e0ddebe01949b43",
+      "collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+      "prepare_m01_textvqa.py": "131aa376f6f162c961e61fde3f397c30850186665ff89ef8961718b5d4826892",
+      "run_training_flow.py": "22b3e7e942f346ae69973f16cc34784ba065f5c2301b98cc756b0a9b310ae75b",
+      "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058"
+    },
+    "new_sources": {
+      "tools/vlm_long_training/art02_grounding_pilot_v1/m01_training.py": "a74c93c5ec9139a641d613400be69612c91afa98918fb8e3ab9814922c03f205",
+      "tools/vlm_long_training/art02_grounding_pilot_v1/m01_training_log.py": "46578ba553146592a70cb77c79c1d46857f24d128b323aff6d0b71756dc8f1c3"
+    },
+    "launcher": "incoming/qwen-refill-r3-registry-fix-b3e82111/tools/m01_bootstrap_trace.py",
+    "launcher_sha256": "372255120ac67fc8fbab80e684aa6401b7063c335848e56854e759e89cfe9044",
+    "swift_sft": "results/training-vlm-swift-offline-runtime-v1/site/swift/cli/sft.py",
+    "swift_sft_sha256": "97162d10eb5b82cdfadf1ec30a0eac50cc0bc9646140b8342806df9e8e6e07f0",
+    "original_model": "results/training-qwen-original-public-model-v1/model",
+    "original_model_config_sha256": "5cd452860dc1e9c29dd71cc3cef7f39b338b7a40793f7a260655c2d3568f3661",
+    "native_dependency_pins_request": "edb5d93f00be4fddbc29b98b00b352eb"
+  },
+  "resources": {
+    "parent": "1103606",
+    "preferred_node": "f12r2n13",
+    "nodes": 1,
+    "dcu": 8,
+    "mem_mib": 224000,
+    "time_minutes": 55,
+    "port": 49273,
+    "accounting_start_utc": "2026-12-03T00:00:00",
+    "label": "m01-trace-qwen-art02-visual-grounding-pilot640-v1",
+    "output": "results/qwen-art02-visual-grounding-pilot640-v1",
+    "native_preflight": "Legacy worker exercised host preflight without dispatch on f12r2n13, request b4776eae2396419dbe5e57e97f92f04c. Retake host preflight with only the exact revised worker and callback staged. Recheck current ownership, 8 DCU, port and namespace uniqueness, node holds, native active work and accounting before submitting once."
+  },
+  "fixed_training": {
+    "precision": "BF16",
+    "original_qwen_template": "qwen3_vl",
+    "attention": "sdpa",
+    "on_process_group": "one-node static torchrun, numeric 127.0.0.1, no standalone, max_restarts=0",
+    "processing": "Swift truncation_strategy=delete, strict=true, logging_nan_inf_filter=false, original 4096 complete token window and original 262144 image pixel cap",
+    "learning_rate": 0.00005,
+    "scheduler": "cosine at 640 optimizer updates, original warmup ratio",
+    "actual_stop": 2,
+    "local_batch": 1,
+    "accumulation": 16,
+    "effective_batch": 128,
+    "total_planned_image_presentations": 256,
+    "exposure_proof": "Eight separate training rank witnesses each record [16,16] rows and completed optimizer sequence [1,2]. Count only actual successful training_step returns with populated image input and assistant mask, and optimizer events that the accelerator did not skip. This is row exposure count, not a uniqueness or throughput claim."
+  },
+  "verification": {
+    "terminal_gate": "Require actual Slurm COMPLETED 0:0 and source-bound original output. Before reporting training completion, independently consume checkpoint-2 with the M01-compatible tools/read_vlm_recipe_pilot.py, SHA d68778ddcc2fb3733b2bae89252767a14898eead76e45f82f2b8402fd20b0e68.",
+    "extra_readback": "Validate parameter-update from_step0/to_step2 and before!=after, checkpoint optimizer/scheduler and all eight RNG members; require eight exact exposure witnesses. Corpus has no test assets or annotations in its view.",
+    "excluded": "No blind generation, no 64-card launch, no formal qualification or effect claim before actual two-update completion and independent readback."
+  }
+}

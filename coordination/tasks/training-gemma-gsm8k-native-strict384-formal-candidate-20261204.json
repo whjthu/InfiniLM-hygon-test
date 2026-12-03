@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "id": "gemma-gsm8k-native-strict384-v1",
+  "state": "NATIVE_TWO_UPDATE_AND_TYPED_READER_PASS_FORMAL_SCOPE_NEEDS_REVIEW_AND_FRESH_ADMISSION",
+  "question": "Does supervised LoRA improve exact numerical answers and response validity over the original Gemma-3-4B-IT under identical decoding and prompts?",
+  "qualification": {
+    "plan": "coordination/tasks/training-gemma-gsm8k-strict-native-two-updates-20261204.json",
+    "native": "1194900.4483",
+    "terminal": "COMPLETED|0:0|00:09:56",
+    "losses": [2.933749198913574, 2.8864264488220215],
+    "typed_reader": "1194900.4485",
+    "typed_reader_terminal": "COMPLETED|0:0|00:00:06",
+    "typed_reader_sha256": "98df6b35dc75008ae7ac298af1319a76ee774f4492e3956c10872f4e0a4ba128",
+    "adapter_tensors": 476,
+    "adamw_states_at_step_two": 476,
+    "scheduler_last_epoch": 2,
+    "rng_ranks_loaded": 16,
+    "actual_resume_replay": false,
+    "independent_observation": "f96ba450b8a147d389c8143e3cf697a0"
+  },
+  "training": {
+    "initializer": "Fresh language LoRA on original Gemma-3-4B-IT, matching the native qualification.",
+    "trainer_source": "tools/vlm_long_training/launch.py",
+    "trainer_sha256": "918f13216107e6612b3bde947740e301983f57076084ea7e1713049b7ae28538",
+    "runtime_sha256": "b5d60f687b9f094b4f63ac41f92c1125bf56f7d6ca0e0a65b615949476709133",
+    "input_receipt_sha256": "b53a364acdf6cfd3604131d82082ee35a58c05904b608bef9c5213dd80cd1e9d",
+    "train_sha256": "fe888636a445dce64fc3ec1ef113e32015c6a35041250f580cf20e7e6c72ea49",
+    "development_sha256": "51ff45618bfc2a1fc9ed1e214c92b23ec9d902016941e8cbd54cedd36c35bf72",
+    "train_rows": 6961, "development_rows": 512,
+    "optimizer_updates": 384, "effective_batch": 128, "nominal_sample_presentations": 49152,
+    "sequence_tokens": 640, "learning_rate": "5e-5", "checkpoint_every": 96,
+    "card_request": 16, "node_request": 2, "gradient_accumulation": 8,
+    "parent_candidate": "1194900", "same_pilot_nodes_if_currently_free": ["f12r1n16", "f12r1n17"],
+    "output": "results/gemma-gsm8k-native-strict384-v1"
+  },
+  "evaluation": {
+    "fixed_blind_source": "Official GSM8K test, 1319 questions, frozen independently by 1103606.7552",
+    "comparators": ["original Gemma-3-4B-IT", "same model plus CP384"],
+    "method": "Same original user prompt, max tokens, answer extraction and exact rational/numeric comparison. Keep all failed generations in both denominators. Estimate paired intervals over question IDs.",
+    "promotion": "Exact-answer gain at least three percentage points, paired 95% interval lower bound above zero, and invalid or missing responses rising by at most one point.",
+    "limits": "Public benchmark evidence does not establish generalization to questions absent from original pretraining."
+  },
+  "next_admission": "Verify the evaluation freeze receipt and the exact sampling policy across dataset boundaries, independently approve the complete dose, and stage a fresh whole-node Slurm admission. Prior early-stop environment is absent in the formal scope. Do not include official test in the optimizer."
+}
