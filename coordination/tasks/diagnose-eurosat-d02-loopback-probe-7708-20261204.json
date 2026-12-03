@@ -1,0 +1,24 @@
+{
+  "state": "ORIGINAL_ZERO_CARD_STEP_FAILED_AT_COLLECTOR",
+  "original_step": "1103606.7708",
+  "node": "f12r2n11",
+  "dcu": 0,
+  "submit_request": "fdbdef8a8b84495e8acfd6a965b65150",
+  "observed_request": "44253b6ae46c4084b70322815215c279",
+  "accounting": {"state": "FAILED", "exit": "1:0", "elapsed_seconds": 10},
+  "original_logs": {
+    "stdout_bytes": 0,
+    "stderr_bytes": 1183,
+    "stderr_sha256": "04b2fca9ca4317969e70ed4afeded8e5aa03cc85796e1aad493ab235067a8c1e"
+  },
+  "failure": "The corrected Slurm scope check reached Apptainer and returned from its subprocess. The parent then failed with JSONDecodeError: Extra data when parsing a rank-prefixed captured stdout line. The captured stream was only in memory and that failure prevented publication.",
+  "observed_native_rendezvous": "There is evidence of rank-prefixed output. Exact ranks, the collective result and child return code cannot be recovered from the retained log. No terminal probe pass may be claimed.",
+  "replacement": {
+    "path": "tools/geometry_long_training/eurosat_dense_point_pilot_v4/loopback_cpu_probe_v3.py",
+    "sha256": "0cab014a3c0f36a54863aba90e7938fcfda2f31a9b8a170ee25dd8f579972e38",
+    "namespace": "incoming/eurosat-dense-point-static-loopback-probe-v3",
+    "changes": "Each child writes one short atomic line with os.write. The parent strictly decodes consecutive complete JSON objects even if combined on one line, validates every witness field and both ranks, and includes a bounded original stdout/stderr on failure.",
+    "local_checks": "Normal, joined and reversed records accepted. Malformed records, a nonzero visible-device count and a wrong collective sum rejected.",
+    "replayed": false
+  }
+}
