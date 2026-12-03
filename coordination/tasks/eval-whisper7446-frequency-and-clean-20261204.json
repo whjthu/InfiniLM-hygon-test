@@ -1,0 +1,79 @@
+{
+  "schema": "bw1000.training.whisper.frequency-followup-evaluation/v1",
+  "goal": "Test whether the completed masked 1250-update adapter improves the 512-utterance frequency challenge while preserving clean speech.",
+  "state": "EVALUATION_READY",
+  "production_inventory": false,
+  "license": "Official LibriSpeech CC BY 4.0. Test inputs and gold are evaluation-only; prediction workers never read test transcripts.",
+  "release": {
+    "path": "datasets/multimodal-releases/librispeech-original-expanded-20000-v1",
+    "sha256": "0d3b7d82183b584b4ca52fe74fa896f445269d65c5f7e808441b5ba6da048e5d",
+    "test_sha256": "6832f81f3f175d45daafa5a4807088aed4c2b2316b6edfa2460536936be7a381",
+    "utterances": 512,
+    "speakers": 9
+  },
+  "source": "incoming/whisper-frequency-mask-matched1250-v1",
+  "source_files": {
+    "whisper_frequency_eval.py": "52dab79f32c3557a33ac35e92a56764125369a5b38d6b8fb20b869d298385ec5",
+    "whisper_matched_eval.py": "ed22c94915c438df80679708f8f2b8b306274b2bd1c0569688d9eb0de95bae23",
+    "whisper_frequency_mask.py": "a0851c6da4d7ace052d05b2c669331423525640ac22c84ea8246ce712b0487c6"
+  },
+  "cohort": {
+    "candidate": {
+      "step": "1103606.7446",
+      "plan": "incoming/whisper-frequency-mask-matched1250-v1/training-whisper-specaugment-freq-matched1250-20261203.json",
+      "plan_sha256": "143b88843c050f424bfd147877ce153c3316575c16dc4877d4c046bce28d786e",
+      "handoff": "results/whisper-librispeech-specaugment-freq-matched1250-v1/release20k/evaluation-handoff.json",
+      "handoff_sha256": "ef30d25845b2398a1efb00090827532c812027517dcdabb9c909df73075b925a",
+      "adapter_sha256": "6388ba7680ba7116d41e7fa005f14cd096d085f8834c38024b93aecc6db5ddc7"
+    },
+    "control": {
+      "step": "1103606.7380",
+      "plan": "incoming/whisper-train1250-verified-wrapper-c0b449c4/plan.json",
+      "plan_sha256": "c0b449c438340a02f2caeef76847931c68160d2fd9a7bcfb88f0602fc05001e0",
+      "handoff": "results/whisper-librispeech-6k20k-matched-native-train1250-v1/release20k/evaluation-handoff.json",
+      "handoff_sha256": "b113cc3f4bc35e1f0af6a57cb9314f4ced2cb2af2f91ef932d1704c26678d35c",
+      "adapter_sha256": "5f98862e444f50a88746f7d48d9fcdbd6ed2382eef1b8d463585517293007c99"
+    }
+  },
+  "runtime": "results/gemma-vizwiz6000-base-lrhalf-64-v1/runtime.json",
+  "runtime_sha256": "952ff1edb09a284cd43582007443c142c36c12917e18a4ac8753a6369171ef11",
+  "comparisons": [
+    {
+      "name": "base-mask",
+      "model": "base",
+      "entry": "whisper_frequency_eval.py"
+    },
+    {
+      "name": "nomask-20k-mask",
+      "model": "control",
+      "entry": "whisper_frequency_eval.py"
+    },
+    {
+      "name": "specaug-20k-mask",
+      "model": "candidate",
+      "entry": "whisper_frequency_eval.py"
+    },
+    {
+      "name": "specaug-20k-clean",
+      "model": "candidate",
+      "entry": "whisper_matched_eval.py"
+    }
+  ],
+  "parent": "1103606",
+  "nodes": [
+    "f12r2n10",
+    "f12r2n11",
+    "f12r2n12",
+    "f12r2n13",
+    "f13r1n19",
+    "f13r1n20",
+    "f13r2n01",
+    "f13r2n10",
+    "f13r2n11"
+  ],
+  "cards_per_child": 1,
+  "memory_mib_per_child": 24576,
+  "minutes_per_child": 45,
+  "output": "results/whisper7446-frequency-clean-evaluation-v1",
+  "required_result": "All four raw prediction sets; independently verify 512 intended examples and retain any errors before scoring. Baseline clean predictions may only be reused from the exact previously sealed identical holdout."
+}

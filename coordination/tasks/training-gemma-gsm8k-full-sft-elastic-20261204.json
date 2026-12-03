@@ -1,0 +1,90 @@
+{
+  "schema": "infinilm.domain-training.gemma-gsm8k/v1",
+  "goal": "Test whether an original Gemma-3-4B-IT language LoRA improves worked grade-school solutions and exact numeric final answers under the same prompt and decoding budget as the frozen base.",
+  "state": "NATIVE_DATA_PASS_ELASTIC_TWO_UPDATE_AUTHORIZATION",
+  "native_data_gate": {
+    "receipt_sha256": "b53a364acdf6cfd3604131d82082ee35a58c05904b608bef9c5213dd80cd1e9d",
+    "slurm_step": "1103606.7543",
+    "result_sha256": "8fd5720a5fbe5effd4a4563684d1e20c13e9f50ca515c657055e4efd87362532",
+    "train_rows": 6961,
+    "dev_rows": 512,
+    "longest_train_sequence": 564,
+    "longest_dev_sequence": 471,
+    "registered_training_context": 640,
+    "truncation_strategy": "raise",
+    "reconciled_failure": "1103606.7537 stopped before optimizer work because a 531-token row exceeded the inherited 512-token image-task limit."
+  },
+  "bounded_execution": {
+    "updates": 2,
+    "scheduler_horizon": 384,
+    "checkpoint_cadence": 96,
+    "node_count": 2,
+    "cards": 16,
+    "minutes": 40,
+    "output": "results/gemma-gsm8k-elastic16-proof-v1",
+    "authorization": "Publish this exact technical qualification before dispatch. Use training/development only and preserve all batch, context and optimizer settings from the formal candidate."
+  },
+  "dataset": {
+    "source": "https://github.com/openai/grade-school-math/tree/b0bb162abedc65e1fdd8e93ed090fd7598ee68bc",
+    "license": "MIT",
+    "official_train_sha256": "17f347dc51477c50d4efb83959dbb7c56297aba886e5544ee2aaed3024813465",
+    "bundle": "datasets/multimodal-releases/gemma-gsm8k-full-sft-v1",
+    "expected_train": 6961,
+    "expected_dev": 512,
+    "official_test_expected": 1319,
+    "data_policy": "Pin official train and official test separately. Split dev from the official train. Keep official test prompts and reference answers outside the trainer data directory. Reject normalized question overlap."
+  },
+  "model": {
+    "name": "Gemma-3-4B-IT",
+    "config_sha256": "9059f680f4dbd1957f35cb44b9fdd6948f4792db7a7a35ee353ea42e68adf7ff",
+    "runtime": "results/gemma-vizwiz6000-base-lrhalf-64-v1/runtime.json",
+    "runtime_sha256": "952ff1edb09a284cd43582007443c142c36c12917e18a4ac8753a6369171ef11",
+    "initialization": "Fresh language LoRA on the same original Gemma base. Use the frozen native precision, attention, targets and optimizer settings."
+  },
+  "geometry": {
+    "global_batch": 128,
+    "steps": 384,
+    "draws": 49152,
+    "checkpoint_every": 96,
+    "learning_rate": "5e-5",
+    "options": [
+      {
+        "nodes": 2,
+        "cards": 16,
+        "per_device": 1,
+        "gradient_accumulation": 8
+      },
+      {
+        "nodes": 4,
+        "cards": 32,
+        "per_device": 1,
+        "gradient_accumulation": 4
+      },
+      {
+        "nodes": 8,
+        "cards": 64,
+        "per_device": 1,
+        "gradient_accumulation": 2
+      }
+    ],
+    "placement": "Choose a verified same-parent node set and use a fresh training output. Candidate availability alone does not validate the changed topology."
+  },
+  "acceptance": {
+    "engineering": [
+      "Actual Swift template on all frozen rows without truncation, zero images and preserved assistant numeric targets.",
+      "Bounded two real updates using the selected layout and full 384-step schedule, then independent restore of adapter, optimizer and RNG."
+    ],
+    "task": [
+      "Compare bare base and completed LoRA on all 1,319 original GSM8K tests, with identical prompt and decode cap.",
+      "Report final-number exact accuracy, invalid-marker fraction and failed generation counts. Include paired resampling intervals on the exact matched question IDs.",
+      "Use the fixed train-source development split to select checkpoints; keep test references out of training and tuning. A public benchmark cannot establish unseen-in-pretraining generalization."
+    ],
+    "promotion": "Require a gain of at least 3 percentage points in exact test accuracy, paired 95% lower bound above zero, and at most a 1-point increase in missing or invalid outputs."
+  },
+  "entrypoints": {
+    "materialize": "tools/prepare_gemma_gsm8k_sft.py",
+    "verify_native": "tools/vlm_long_training/verify_gemma_gsm8k_native.py",
+    "trainer": "tools/vlm_long_training/launch.py"
+  },
+  "inventory": "Count one eligible candidate once, using its chosen node/card request. Technical validation does not add production inventory."
+}

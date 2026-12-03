@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "owner": "whjthu",
+  "label": "eurosat-dense-rgb-index-dev-cpu-v1",
+  "portfolio": "GEO-D02",
+  "scope": "zero-card development-only control",
+  "source": "tools/run_eurosat_dense_rgb_baseline.py",
+  "source_sha256": "5f21ed86798d6d512ee8e9964b4bede012331a4044e4730aa9351ec85584b69d",
+  "release": "datasets/multimodal-releases/eurosat-dense-rgb-spectral-landcover-full-v1",
+  "receipt_sha256": "340aa446e461d7bc1f6d5309944f418dca7b7d1307eebdef63a0ef369417f076",
+  "receipt_observation": "1b16c284ed9d420daf266e64c144f791",
+  "admission": {
+    "parent": "1103606",
+    "node": "f13r2n10",
+    "gpu": 0,
+    "nodes": 1,
+    "tasks": 1,
+    "memory_mib": 8192,
+    "minutes": 5,
+    "numerical_library_threads": 1,
+    "runtime": "containers/dtk26-sandbox-r1",
+    "output": "results/eurosat-dense-rgb-index-dev-cpu-v1/metrics.json",
+    "slug_lock": "results/eurosat-dense-rgb-index-dev-cpu-v1"
+  },
+  "development": {
+    "controls": ["training target median", "RGB-only degree-two pixel ridge"],
+    "targets": ["ndvi", "ndwi_green_nir", "ndbi"],
+    "training_sample_max_per_geographic_block": 2,
+    "development_sample_max_per_geographic_block": 2,
+    "metric": "Pixel MAE and equal-weight geographic-block MAE; paired block bootstrap interval for ridge minus median",
+    "followup_gate": "Consider a spatial RGB decoder for an index only with at least 5% relative macro-MAE improvement and bootstrap upper bound below zero. Otherwise investigate cross-product raster alignment or scope the task to band-assisted recovery. Confirm candidate independently on held-out geography only after freezing the next recipe.",
+    "test_gold": "Excluded from sampling, fit, evaluation and tuning. Read only published split denominators.",
+    "formal_training_authorized_from_publisher": false
+  }
+}

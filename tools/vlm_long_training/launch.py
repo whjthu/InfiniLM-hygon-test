@@ -37,6 +37,7 @@ STEP = re.compile(r"[0-9]+\.[0-9]+")
 NODE = re.compile(r"[A-Za-z0-9-]+")
 DATE_FORMAT = "JobIDRaw,State,ExitCode"
 TERMINAL = {"BOOT_FAIL", "CANCELLED", "COMPLETED", "DEADLINE", "FAILED", "NODE_FAIL", "OUT_OF_MEMORY", "PREEMPTED", "TIMEOUT"}
+ACCUMULATION_BY_NODES = {1: 4, 2: 8, 4: 4, 8: 2, 16: 1}
 
 
 def need(condition, message):
@@ -62,15 +63,19 @@ def forward(model):
 
 def swift_argv(model, runtime, run, nodes, steps, lr, resume=None, checkpoint_interval=None, initializer=None):
     options = forward(model)
+    need(options["--per_device_train_batch_size"] == "1", "The frozen layout requires one sample per device")
     interval = min(100, steps) if checkpoint_interval is None else checkpoint_interval
     options.update({"--learning_rate": lr, "--model": str(runtime["model"]), "--dataset": str(run / "data/train.jsonl"),
                     "--val_dataset": str(run / "data/dev.jsonl"), "--output_dir": str(run / "model-output"),
-                    "--max_steps": str(steps), "--gradient_accumulation_steps": {1: "4", 8: "2", 16: "1"}[nodes],
+                    "--max_steps": str(steps), "--gradient_accumulation_steps": str(ACCUMULATION_BY_NODES[nodes]),
                     "--packing": "false", "--save_strategy": "steps", "--save_steps": str(interval),
                     "--eval_strategy": "steps", "--eval_steps": str(interval), "--save_total_limit": "3",
                     "--average_tokens_across_devices": "true", "--logging_steps": "1", "--logging_nan_inf_filter": "false",
                     "--report_to": "none", "--add_version": "false", "--ignore_data_skip": "false",
                     "--save_only_model": "false", "--external_plugins": str(HERE / "progress.py"), "--callbacks": "vlm_long_progress"})
+    if "training_max_length" in runtime:
+        options["--max_length"] = str(runtime["training_max_length"])
+        options["--truncation_strategy"] = "raise"
     if resume:
         options["--resume_from_checkpoint"] = str(resume)
     elif initializer:
@@ -117,7 +122,13 @@ def validate_runtime_bytes(runtime, project):
 
 
 def training_runtime(project, path, model, *, verify_weights):
-    runtime = runtime_at(project, path, optional_fields=("training_initializer",))
+    runtime = runtime_at(project, path, optional_fields=("training_initializer", "training_max_length"))
+    if "training_max_length" in runtime:
+        cfg = read(runtime["model"] / "config.json")
+        model_limit = cfg.get("text_config", cfg).get("max_position_embeddings")
+        requested = runtime["training_max_length"]
+        need(type(model_limit) is int and type(requested) is int and 0 < requested <= model_limit,
+             "Training sequence length must fit the pinned model's native context")
     initializer = warm_start.resolve(project, runtime, forward(model), model, verify_weights=verify_weights)
     return runtime, initializer
 
@@ -136,7 +147,7 @@ def validate_dataset(model, run, project, nodes, steps):
     for name, item in manifest.items():
         path = Path(name).resolve(strict=True)
         need(path.is_relative_to(project) and file_hash(path) == item["sha256"], f"Shared media bytes differ: {path.name}")
-    batch = 32 if nodes == 1 else 128
+    batch = nodes * 8 * ACCUMULATION_BY_NODES[nodes]
     maximum = MODELS[model][2] * 128
     need(steps * batch <= maximum, "Training exposure exceeds the approved production data budget")
     return ready, file_hash(digest_path)
@@ -341,6 +352,8 @@ def preflight(model, run, project, runtime_path, nodes, steps, lr):
     validate_runtime_bytes(runtime, project)
     write_snapshot(run / "preflight.json", {"schema": 1, "data_sha256": digest, "rows": data["rows"],
                    "nodes": nodes, "runtime_sha256": file_hash(runtime_path),
+                   "global_batch": nodes * 8 * ACCUMULATION_BY_NODES[nodes],
+                   "max_length": runtime.get("training_max_length", int(forward(model)["--max_length"])),
                    "original_launch_sha256": file_hash(launch_reference(model)),
                    "argv": swift_argv(model, runtime, run, nodes, steps, lr, initializer=initializer),
                    "target_ran": False})
@@ -494,7 +507,7 @@ def main():
              "Use a frozen prepared dataset SHA-256 or builder inputs")
     if args.steps is None:
         args.steps = 25 if len(args.nodes) == 1 else MODELS[args.model][2]
-    need(re.fullmatch(r"[0-9]+", args.parent) and len(args.nodes) in {1, 8, 16}
+    need(re.fullmatch(r"[0-9]+", args.parent) and len(args.nodes) in ACCUMULATION_BY_NODES
          and len(args.nodes) == len(set(args.nodes)) and all(NODE.fullmatch(n) for n in args.nodes)
          and 1 <= args.minutes <= 1440 and 1024 <= args.port <= 65535 and args.steps > 0,
          "Expected valid Slurm parent/nodes, positive steps and port")

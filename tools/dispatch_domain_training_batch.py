@@ -173,7 +173,7 @@ def stage(project, home, cases):
             argv = [*base, "launch", *shared_args, str(output / "result.json"), *shared_flags]
         elif case["trainer"] == "gemma":
             run = under(project, case["run"])
-            if run != output or len(case["nodes"]) not in {1, 8, 16}:
+            if run != output or len(case["nodes"]) not in {1, 2, 4, 8, 16}:
                 raise ValueError("Prepared Gemma scope requires its own staged run and a supported node count")
             data_receipt = run / "data/data.json"
             if digest(data_receipt) != case["dataset_sha256"] or read(data_receipt)["rows"] != case["rows"]:
@@ -187,6 +187,9 @@ def stage(project, home, cases):
             command(*common, "preflight", *shared_args, str(len(case["nodes"])), str(case["steps"]),
                     case["learning_rate"], timeout=120)
             pre = run / "preflight.json"
+            checked = read(pre)
+            if "global_batch" in case and "global_batch" in checked and checked["global_batch"] != case["global_batch"]:
+                raise ValueError("Effective batch differs from the reviewed Gemma recipe")
             argv = [*common, "train", *shared_args, case["parent"], ",".join(case["nodes"]), str(case["steps"]),
                     str(case["minutes"]), str(case["port"]), case["learning_rate"], str(case["save_steps"])]
         elif case["trainer"] == "qwen":
