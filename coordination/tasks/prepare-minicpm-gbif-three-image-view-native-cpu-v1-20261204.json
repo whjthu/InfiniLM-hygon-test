@@ -1,0 +1,40 @@
+{
+  "status": "SOURCE_READY_PENDING_REAL_TRAIN_DEV_MATERIALIZATION",
+  "task_family": "minicpm-gbif-near-species-retrieval-768-v1",
+  "inputs": {
+    "original": "datasets/multimodal-releases/wildlife-species-v2",
+    "original_receipt_sha256": "9d165f50a5afc3cd508a4012d4a4dc389a0b7a75851442f7e8961dcbe3fed5c8",
+    "assets_sha256": "6cd05e8328baa4d4e38bf614ce8664079279206a21570844a344d1c3f133b2e3",
+    "evaluation": "datasets/multimodal-releases/gbif-near-species-photo-retrieval-v1",
+    "evaluation_receipt_sha256": "49e30af34edadfc61c82d8f0cff4fcc95400759b6e6d5a95f221da318ffd9573",
+    "metadata_selection_request": "964cbdda7b9f4328983e9cc97f7c4bbc",
+    "train_rows": 4808,
+    "dev_rows": 200,
+    "train_observation_groups": 257,
+    "dev_observation_groups": 39,
+    "heldout_rows": 127,
+    "heldout_groups": 39
+  },
+  "source": {
+    "tools/gen_long_training/gbif_three_image_train_view.py": "7a814bab9d7c474c7dc537f68b7e593d3445ff9308c0ef85222b24c0250fb7f8",
+    "tools/gen_long_training/gbif_three_image_choice.py": "2473424a3e5c41702ebc25c9a82ab4faa167ed8d3da3e576bf0c795d43c3707b",
+    "domain-model-intake-20261204/vision-next/prepare.py": "c25b5f6b04d14eda9def47571af3c00cec2d987015ea6ae596b1d088989fd269"
+  },
+  "prepared_scope": {
+    "decision_requested": "allow_internal_train_dev_preparation",
+    "output": "results/minicpm-gbif-three-image-train-dev-v1",
+    "blind_artifacts": false,
+    "resources": "One CPU-only data stage on a fresh project node, 8 GiB and up to 40 minutes, exact paths under shared project",
+    "entry": "python3 -B gbif_three_image_train_view.py <project> <actual authorized decision> <exact supplier prepare.py> --approval-sha <actual decision SHA>",
+    "acceptance": "Actual C0, 4,808/200 train/dev rows, all participating native image bytes verify same SHA in the isolated view and the data receipt binds the original license/attribution manifest. Do not copy or mount blind data.",
+    "known_gap": "The current general MiniCPM formal data contract requires test rows within the mounted run. This new train/dev-only view intentionally has zero test rows. A later worker revision must verify an external held-out cohort on host and mount only the train/dev directory instead of binding the whole project."
+  },
+  "processor_canary": {
+    "entry": "python3 -B gbif_three_image_choice.py <original MiniCPM root> <derived dataset/receipt.json> --receipt-sha <real derived receipt SHA>",
+    "resources": "One native DTK zero-DCU processor container, using only exact MiniCPM processor/Swift/runtime mounts and the produced train/dev directory",
+    "acceptance": "Four actual train triplets (A and B twice each), same prompt and three distinct images. Check original and swapped visual bytes give distinct fingerprints, all prompt tokens fit the unchanged 4096 window, the expected assistant token is retained, and A/B are distinct ordinary single native tokens."
+  },
+  "paired_scientific_check": "Use identical two-candidate next-token logits in base and adapter, pre-register the same 1-token A/B mask on both. Report accuracy, both orders correct, swap consistency and observation-group confidence intervals. Raw free generation observed to fail formatting on a different prior study is a separate system behavior metric.",
+  "local_verified": "Opaque-file image format checks and derived byte identity passed on a CPU fixture. Wrong output or exposed blind scope rejected. A/B local finite normalization and incomplete/duplicate media rejection passed. Real native template and weight behavior not yet measured.",
+  "formal_training_ready": false
+}

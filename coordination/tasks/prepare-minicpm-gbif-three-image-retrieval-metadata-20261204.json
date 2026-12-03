@@ -1,0 +1,49 @@
+{
+  "state": "REAL_TRAIN_TRIADS_COUNTED_NATIVE_PREPARATION_PENDING",
+  "id": "minicpm-gbif-near-species-retrieval-768-v1",
+  "objective": "Given a wildlife reference photo and two alternatives from its genus, return the alternative with the same species",
+  "model": "MiniCPM-V-4.6",
+  "dataset": {
+    "name": "wildlife-species-v2",
+    "receipt_sha256": "9d165f50a5afc3cd508a4012d4a4dc389a0b7a75851442f7e8961dcbe3fed5c8",
+    "assets_manifest_sha256": "6cd05e8328baa4d4e38bf614ce8664079279206a21570844a344d1c3f133b2e3",
+    "source_train_photos": 2069,
+    "source_train_groups": 422,
+    "source_train_species": 35,
+    "eligible_train_triples": 4808,
+    "eligible_train_unique_photos": 1202,
+    "eligible_train_distinct_observation_groups": 257,
+    "answer_counts": {"A": 2404, "B": 2404},
+    "sampling_rule": "Require one same-species and one different-species same-genus reference. Each of the three photos belongs to a distinct observation group with pairwise disjoint photographer sets. Select up to four triplets per query and alternate the correct option after stable hash ordering.",
+    "per_photo_rights": ["CC BY 4.0", "CC0 1.0"]
+  },
+  "evidence": {
+    "native_read_only_request": "964cbdda7b9f4328983e9cc97f7c4bbc",
+    "source_sampler": "domain-model-intake-20261204/vision-next/prepare.py",
+    "source_sampler_sha256": "c25b5f6b04d14eda9def47571af3c00cec2d987015ea6ae596b1d088989fd269",
+    "scope": "Execute the original deterministic sampling functions against the real source train metadata. Ignore non-train records on that path. The output is aggregated counts and hashes only.",
+    "image_bytes_opened": false,
+    "holdout_annotations_opened": false,
+    "training_view_written": false,
+    "training_started": false
+  },
+  "proposed_budget": {
+    "nodes": 1,
+    "dcu_count": 8,
+    "updates": 768,
+    "batch": 32,
+    "presentations": 24576,
+    "source_dose_estimate": "5.11 passes of the derived 4,808 examples, before sampler remainder",
+    "window_cap_hours": 24,
+    "checkpoint_interval": 96
+  },
+  "heldout": {
+    "name": "gbif-near-species-photo-retrieval-v1",
+    "receipt_sha256": "49e30af34edadfc61c82d8f0cff4fcc95400759b6e6d5a95f221da318ffd9573",
+    "dev": {"triples": 200, "observation_groups": 39},
+    "blind": {"triples": 127, "observation_groups": 39},
+    "measurement": "Base versus adapter, fixed decoding and two candidate orders, agreement across swap, pair-correct accuracy, failure denominator and observation-group bootstrap. The evaluation release does not contribute training photos or labels."
+  },
+  "next_executable_prerequisite": "Run an independent zero-card release stage holding only the approved train metadata and the development assets, with held-out prediction data staged separately. Verify participating original image hashes and publish actual triplet JSONL identity. Then verify three full images per request without truncation and original model updates using the existing native MiniCPM launcher.",
+  "counts_as_formal_ready": false
+}

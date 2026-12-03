@@ -1,0 +1,73 @@
+{
+  "schema": "infinilm.qwen235b-original-local-layer-native-qualification/v1",
+  "scope": "qwen235b-original-layer2-bf16-local-tp4ep4sp-v1",
+  "owner": "bw1000",
+  "state": "SOURCE_PREPARED_PENDING_NATIVE_PHYSICAL_PREFLIGHT_AND_GPU_APPROVAL",
+  "project": "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+  "node": "f13r4n16",
+  "port": 44082,
+  "resources": {
+    "parent": "1194900",
+    "gpu": 4,
+    "memory_mib": 65536,
+    "wall_minutes": 12
+  },
+  "derived_from": {
+    "prior_terminal": "1194900.4477 FAILED 1:0 536s",
+    "prior_failure": "Native TorchNorm rejected default persistent layer norm and disallowed Sequence Parallel.",
+    "patched_norm_cpu": "1194900.4481 COMPLETED 0:0 103s",
+    "physical_runtime": "DTK 26.04, Torch 2.10.0, ROCm HIP 6.3.26113, Megatron-LM 4b4acac9"
+  },
+  "staged_sources": {
+    "check_primus_dtk_provider.py": "d2b94fcdc79f346ca50d7573ff59e3e0be879aedda5467b3a24e9b64b6d3f909",
+    "check_qwen235b_lora_preflight.py": "ec93e941458c76f289e9ca710103166b1497386543a3bb695eb38d356b03c798",
+    "check_qwen235b_native_original_layer_tp4.py": "abceea5a1753266bb146256159d148f1344da443a8fcca1b2ee6ee92c1ce6595",
+    "launch_glm53_dsa_hip_backward.py": "09155c4545489a91d8c2796e82154d8d99b37205172d45d32f1e58cd39fb0b6e",
+    "launch_qwen235b_original_layer_tp4.py": "120b9b13b62bfc822859b8f657b5bb0b6c4af2ca6664c1900ab2ea86ce20d04e",
+    "primus_qwen235b_hf_partition.py": "10f80476aa689bfeb022dc1338ea6555d0203a7a98074905026ee02d4aca7eeb",
+    "primus_qwen235b_local_tp_lora.py": "44ff3bee38666dbb1384770337ada1028196719f7bb6a88e45debd99bf85575a",
+    "qwen235b_megatron_rank_preflight.py": "c68aeec6ea93bf39346b784b5721033b8761322ecde2d3cda31a169b3c8a7452"
+  },
+  "hold_files": {
+    "infiniops-slurm-node-hold.json": "417a81b80b826677a00e636d75879bb51ae03a9c97b4dfff31cfd371bd5dd779",
+    "user-slurm-node-holds.json": "96b757b338e00c80c092ccc67550355bc6f15986ada79d0d0420a3c9e79155c5"
+  },
+  "exact_original_input": {
+    "checkpoint": "/public/home/aclsylqidf/shared/Qwen3-235B-A22B-Instruct-2507",
+    "checkpoint_config_sha256": "ad59a339665ee1c68cbff06ac72c9e59f5183ebfaf3698c98737e003a870e9e2",
+    "checkpoint_index_sha256": "821d06bca7fdd15b787dfd5ac169815ecaf0fa0b6952e143fff472df26072f03",
+    "original_layer_zero_based": 2,
+    "original_unique_tensors": 393,
+    "full_experts": 128,
+    "raw_dtype": "BF16",
+    "static_rank_copy_bytes": 1244676608,
+    "total_logical_rank_copy_bytes_including_replication": 4978706432,
+    "validated_rank_tensor_copies": 105,
+    "validated_rank_parameter_tensors": 71
+  },
+  "experiment": {
+    "tp": 4,
+    "ep": 4,
+    "etp": 1,
+    "pp": 1,
+    "dp": 1,
+    "cp": 1,
+    "sequence_parallel": true,
+    "local_kernel_mode": "local, unfused RoPE and attention",
+    "q_heads": 64,
+    "kv_groups": 4,
+    "hidden_width": 4096,
+    "head_width": 128,
+    "moe_ffn_hidden": 1536,
+    "exact_topk": 8,
+    "query_positions": 512,
+    "controlled_batch": 1,
+    "rope_base": 5000000,
+    "activation_input": "seeded controlled hidden vectors, no tokenizer/embedding/lm head or end-to-end language objective",
+    "min_free_device_bytes": 17179869184,
+    "optimizer_check": "One isolated PyTorch AdamW update of QKV/output LoRA in native layer. Includes finite nonzero input and B gradients and immutable original base."
+  },
+  "evidence_boundary": "Complete if all four ranks record actual TP/EP RCCL, loaded original shard bytes, actual RMSNorm and RoPE path, zero adapter identity, valid router top8, original gradient/adapter update and terminal success. Histories, language quality, inter-node PP, full model optimizer and recovery are outside this scope.",
+  "admission": "Pin source and verify the real CPU SP RMSNorm step and all provider bytes. Require fresh single-node 0-GRES host and device placement across all eight physical slots, native scheduler id, startup/active conflicts and exact node hold. Single immutable writable output claim, no retry.",
+  "new_gpu_dispatches": 0
+}

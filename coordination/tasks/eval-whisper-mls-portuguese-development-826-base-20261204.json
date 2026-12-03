@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "state": "PREPARED_EVALUATION_REVIEW_REQUIRED",
+  "label": "whisper-mls-portuguese-dev826-base-v1",
+  "goal": "给原版多语 Whisper-large-v3-turbo 建立葡语有声书转录开发基线。826条公开开发录音来自10名与训练隔离的说话人。报告 WER、CER、逐说话人和失败分母。",
+  "basis": {
+    "source": "https://arxiv.org/abs/2012.03411",
+    "license": "CC BY 4.0",
+    "release": "datasets/multimodal-releases/mls-portuguese-speaker-heldout-asr-v1",
+    "release_sha256": "13b4115dd2e6c4e966c0523fdda845b96f49a5d7125dcf36445e267b6944d915",
+    "media": "datasets/multimodal-releases/mls-portuguese-speaker-heldout-asr-v1/media/dev",
+    "view": "results/whisper-mls-portuguese-dev-waveform-input-v1/dev.waveforms.jsonl",
+    "view_sha256": "d95d284d57a0f6495cab03f48a1c5831c11367a581bff79eabbadefbdb23c9f3",
+    "view_receipt_sha256": "abe7702f9abff374d45cf3f67453979cf59d4d4cfe35c6ea438254bab08252b7",
+    "cpu_preflight_native_step": "1103606.7700",
+    "cpu_preflight_log_sha256": "2e0308f96287cf4ce67d36c7b87a3684915f8367a48c375a2b11b890e4983888",
+    "data_scope": "Public Portuguese development recordings only. The independent scoring process reads the official public development labels. Official test media and references are outside this scope."
+  },
+  "sources": {
+    "staged_directory": "results/whisper-mls-portuguese-dev-waveform-input-v1",
+    "whisper_mls_portuguese_dev.py": "5902303ec0cebcd78500f2f7ee5e1d3c2efd7250c9ab49906880187ff8f54782",
+    "whisper_mls_portuguese.py": "a65755f2365cd12f06432bb017fd2553560d55e1c421917c1efbd80c70ecab08",
+    "whisper_audio_preflight.py": "d8023e2b3208a3ef1f788f926ce75a3fba408c65e4624bf648e4707d3f0c5882",
+    "audio_release_preflight.py": "dbd7746e36d3196bdbe09029614408ce32dc39598403fd82882dd5ddaf1f7d9b",
+    "score_whisper_asr.py": "6cdc4b65dd0eb7bbc3405e984fa0298ee4a46040f1a6dc65b898e5a892301cea"
+  },
+  "model": {
+    "root": "/public/home/aclsylqidf/shared/whisper-large-v3-turbo",
+    "binding": "results/whisper-mls-portuguese-native-zero-cpu-v1/known-whisper-model-assets.json",
+    "binding_sha256": "9d98f603e0922fa6e3b11cca923b632481848fb83e6555dcc4d79f6befce3384",
+    "generation": {
+      "language": "portuguese",
+      "task": "transcribe",
+      "precision": "BF16",
+      "attention": "sdpa",
+      "greedy": true,
+      "beams": 1,
+      "max_new_tokens": 256,
+      "timestamps": false
+    }
+  },
+  "runtime": {
+    "config": "results/gemma-vizwiz6000-base-lrhalf-64-v1/runtime.json",
+    "config_sha256": "952ff1edb09a284cd43582007443c142c36c12917e18a4ac8753a6369171ef11",
+    "container": "containers/dtk26-sandbox-r1",
+    "keep_parent_tree_unmounted": true,
+    "allowed_model_bind": "original base only",
+    "allowed_release_bind": "frozen release media/dev only",
+    "required_unreadable_in_prediction_container": ["train.jsonl", "dev.jsonl", "test.jsonl", "media/train", "media/test"]
+  },
+  "resources": {
+    "parent": "1103606",
+    "candidate_node": "f13r3n13",
+    "observation": "The scoped 07:20 +08 host squeue showed only the parent extern on f13r3n13. Actual active parent and standalone zero-GRES step are proven by .7700. Refresh live owner, holds, device identity and time window before binding an inference DCU.",
+    "nodes": 1,
+    "tasks": 1,
+    "cards": 1,
+    "memory_mib": 64000,
+    "time_minutes": 180,
+    "explicit_cpu_count": false
+  },
+  "output": "results/whisper-mls-portuguese-dev826-base-v1",
+  "launch_condition": "Root authorization, fresh exact device availability, negative reference/official-test file check inside the narrow container and a unique output root. Stage a copy of the pinned model-assets file in the allowed source directory or bind that single file at its original path.",
+  "prediction_argv": [
+    "/usr/bin/python3",
+    "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/whisper-mls-portuguese-dev-waveform-input-v1/whisper_mls_portuguese_dev.py",
+    "predict",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/whisper-mls-portuguese-dev-waveform-input-v1/dev.waveforms.jsonl",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/whisper-mls-portuguese-dev826-base-v1/base.jsonl",
+    "--view-sha",
+    "d95d284d57a0f6495cab03f48a1c5831c11367a581bff79eabbadefbdb23c9f3",
+    "--model-assets",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/whisper-mls-portuguese-native-zero-cpu-v1/known-whisper-model-assets.json",
+    "--model-assets-sha",
+    "9d98f603e0922fa6e3b11cca923b632481848fb83e6555dcc4d79f6befce3384",
+    "--receipt",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/whisper-mls-portuguese-dev826-base-v1/prediction.json",
+    "--shard",
+    "0",
+    "--shards",
+    "1"
+  ],
+  "qualification": "The complete denominator is 826. Check per-utterance outcomes and exact final Slurm status independently, then score pinned private prediction bytes against public development references on CPU. Treat all misses, decoder failures, empty strings and capped outputs as reference deletions. No GPU has been submitted for this evaluation."
+}

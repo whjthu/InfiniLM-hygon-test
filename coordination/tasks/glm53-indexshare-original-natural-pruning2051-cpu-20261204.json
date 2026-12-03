@@ -1,0 +1,80 @@
+{
+  "schema": "infinilm.glm53-indexshare-native-natural-crop-cpu/v1",
+  "scope": "glm53-original-indexshare-natural-pruning-2051-cpu-v1",
+  "state": "LOCAL_SOURCE_AND_REPRODUCIBLE_CPU_ENTRY_PREPARED_TARGET_NOT_INVOKED",
+  "original_model": "zai-org/GLM-5.3-BF16",
+  "original_revision": "abf42e6c0e53bc29a875511301e7b7fcd220315b",
+  "predecessor": {
+    "step": "1194900.4479",
+    "state": "COMPLETED 0:0 90s",
+    "weights": 19,
+    "physical_weight_bytes": 678832640,
+    "naturally_pruned_context": false,
+    "optimizer_updates": 1,
+    "scope": "17-position genuine owner/shared component with before/after adapter and controlled index elimination"
+  },
+  "source": {
+    "entry": "tools/check_glm53_original_bf16_indexshare_natural_pruning.py",
+    "entry_sha256": "8ff17b9d781e34dcf64766a97fa3ac2a4f1c4e7b24810900f992ab84279e1200",
+    "frozen_pair_loader": "tools/check_glm53_original_bf16_indexshare_pair.py",
+    "frozen_pair_loader_sha256": "461f46f4661698a9a1a97f27c408495eb64cd07bf297e3e9ae333848e9917999",
+    "pin_helper": "tools/check_primus_dtk_provider.py",
+    "pin_helper_sha256": "d2b94fcdc79f346ca50d7573ff59e3e0be879aedda5467b3a24e9b64b6d3f909",
+    "provider": "Transformers 5.15.0",
+    "provider_model_source_sha256": "0e0689a786aef2a846c30f77c4c021e1dfd5748dba6f3511b5f61acbde44f7fc"
+  },
+  "methodology": {
+    "owner_zero_based": 2,
+    "consumer_zero_based": 3,
+    "prefill_positions": 2050,
+    "prefill_chunk": 128,
+    "final_query_valid_keys": 2051,
+    "original_topk": 2048,
+    "naturally_excluded_keys": 3,
+    "weights_source": "Exact verified shards 00038 and 00079 from original archive",
+    "inputs": "Fixed seeded BF16 hidden vectors",
+    "causal_control": "Build all 2050 chronological positions with the actual HF DynamicCache and native owner/shared layers. Clone the fully materialized prefix for the same final consumer query; compare native top-2048 selection against all 2051 candidate keys using identical input, masks and original weights."
+  },
+  "validation": {
+    "copy_evidence": "Actual original owner selected exactly 2048 distinct keys and passed the same tensor into the consumer.",
+    "probability_evidence": "All three naturally omitted keys have exactly zero native sparse probability and strictly positive probability under the matched dense control.",
+    "effect_evidence": "Finite nonzero last-row output response to the original natural selector.",
+    "scope_limit": "Original attention only. CPU, zero optimizer updates, original MTP and full model remain unqualified."
+  },
+  "planned_resources": {
+    "parent": "1194900",
+    "gpu": 0,
+    "host_memory_mib": 16384,
+    "wall_minutes": 30,
+    "omp_threads": 1,
+    "wall_basis": "Bounded initial native CPU validation, runtime not measured."
+  },
+  "reproducible_runtime": {
+    "package": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/glm53-indexshare-natural-pruning-cpu-v1",
+    "transfer_rules": "Stage the three exact source files onto shared storage; use the already fixed Transformers provider from the 4479 scope.",
+    "inputs": [
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/control/glm53-official-bf16-r1/publisher-metadata",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/models/GLM-5.3-BF16/.archive-abf42e6c-v1"
+    ],
+    "interpreter_argv": [
+      "python3",
+      "-B",
+      "-u",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/glm53-indexshare-natural-pruning-cpu-v1/check_glm53_original_bf16_indexshare_natural_pruning.py",
+      "--metadata",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/control/glm53-official-bf16-r1/publisher-metadata",
+      "--archive",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/models/GLM-5.3-BF16/.archive-abf42e6c-v1"
+    ],
+    "environment": {
+      "CUDA_VISIBLE_DEVICES": "",
+      "HIP_VISIBLE_DEVICES": "",
+      "ROCR_VISIBLE_DEVICES": "",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "HF_HUB_OFFLINE": "1",
+      "PYTHONPATH": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/100b-glm53-official-bf16-first-attention-cpu-8f2c074d-v1/site"
+    }
+  },
+  "new_native_job": null
+}
