@@ -1,0 +1,73 @@
+{
+  "change": "Keep the 12k corpus and from-base initialization. Change the cosine schedule horizon from 384 to 768 updates while keeping the same placement, optimizer, LR, global batch, relative warmup, and save interval.",
+  "evaluation": {
+    "carry_forward_256": "Use only as a pre-registered retention comparison and with the already verified reference predictions.",
+    "criteria": "Minimum useful increase is 3 absolute VQA points, or a 5-point reduction of answerable false refusal with no greater than 3 points loss of unanswerable refusal. Report uncertainty, all failures and the observed compute ratio.",
+    "development": "Keep the same 512-photo development split. Do not choose a recipe on the current scored 256 blind photos.",
+    "fresh_confirmation": "Collect another 256 official validation photos, 128 answerable/128 unanswerable, with no image, SHA or perception-hash overlap against 12k train, 512 dev and both original 256-image evaluation sources.",
+    "reuse_384_predictions_on_identical_input_only": true
+  },
+  "execution": {
+    "budget_minutes": 420,
+    "current_fresh_admission": null,
+    "entrypoint": "tools/vlm_long_training/launch.py",
+    "estimated_768_minutes_at_same_rate": 274.5666666667,
+    "global_batch": 128,
+    "lr": 5e-05,
+    "measured_384_minutes": 137.2833333333,
+    "nodes": [
+      "f13r1n01",
+      "f13r1n02",
+      "f13r1n03",
+      "f13r1n04",
+      "f13r1n05",
+      "f13r1n07",
+      "f13r1n08",
+      "f13r1n09"
+    ],
+    "nominal_passes": 4.096,
+    "parent": "1103606",
+    "preflight_updates": 2,
+    "requested_cards": 64,
+    "requested_nodes": 8,
+    "runtime": "results/gemma-vizwiz6000-base-lrhalf-64-v1/runtime.json",
+    "runtime_sha256": "952ff1edb09a284cd43582007443c142c36c12917e18a4ac8753a6369171ef11",
+    "save_steps": 96,
+    "steps": 768,
+    "training_draws": 98304
+  },
+  "frozen_dataset": {
+    "data_sha256": "86ffd461ce09ede2a3ee8613042bd5b73511b6a5d1ef80abf34690a781de2cf9",
+    "dev_photos": 512,
+    "dev_rows": 1024,
+    "dev_sha256": "d09e191441cf894e4cbebb7317135ea7ffcee0532e8764d6f0fea0d4f30f4b6f",
+    "dev_unchanged": true,
+    "independent_readback_request": "64a9c8199b9e41d4b57bdb9f6a2f63da",
+    "path": "datasets/multimodal-releases/vizwiz-gemma-joint-12000-512-v1",
+    "receipt_sha256": "a1abd0347471da916549210a1d4b6a702ecfd2f86aabdbcb1d97f015446c87ba",
+    "train_photos": 12000,
+    "train_rows": 24000,
+    "train_sha256": "ece74da4e3f9bfc424205d81d7e27b489f057236e9bbe1228876497d91505dee",
+    "unique_extra_photos": 6000
+  },
+  "goal": "Reduce erroneous refusals on readable but difficult VizWiz photographs without increasing answers to unanswerable images.",
+  "id": "gemma-vizwiz12000-dcu64-horizon768-v1",
+  "qualification_needed": [
+    "Specific data-use review for 768 updates and a frozen new confirmatory set.",
+    "Two native steps with the 768-step schedule and independent checkpoint/optimizer readback.",
+    "Recheck eight available parent nodes and submit only the qualified full recipe."
+  ],
+  "reference": {
+    "evaluation_step": "1103606.7404",
+    "false_refusal": 0.2109375,
+    "groups": 256,
+    "prior_reference_step": "1103606.7251",
+    "same_eval_lower_ci_gain_points": 1.015625,
+    "score_sha256": "78e63e0ed0938f718e16c3ec90eff1263533ecd9ac5700a4e7f54c3dc9b924c6",
+    "training_step": "1103606.7363",
+    "unanswerable_refusal": 0.875,
+    "vqa": 0.790234375
+  },
+  "schema": 1,
+  "state": "FOLLOWUP_DESIGN_PENDING_HORIZON_AND_HOLDOUT_CHECK"
+}
