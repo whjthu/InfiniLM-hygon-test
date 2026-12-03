@@ -55,7 +55,7 @@ def reference_runtime(project, claim, out, home):
     return container, "set -e; source /opt/dtk/env.sh; exec " + shlex.join(env_args)
 
 
-def dispatch(project, home, claim):
+def dispatch(project, home, claim, *, claim_filename="claim.json"):
     node, = claim["nodes"]
     parent, label = claim["parent"], claim["label"]
     if claim["cards"] != 1 or len(claim["source_files"]) < 4:
@@ -95,10 +95,11 @@ def dispatch(project, home, claim):
     admit(home, dict(claim, cards=8))
     placement(claim)
     worker = home / claim["entrypoint"]
+    claim_path = home / claim_filename
     argv = [*base, "--gres=dcu:1", f"--time={claim['minutes']}", f"--job-name={label}", *container,
-            prefix + " " + shlex.join(["python3", "-B", str(worker), str(project), str(home / "claim.json")])]
+            prefix + " " + shlex.join(["python3", "-B", str(worker), str(project), str(claim_path)])]
     emit(home / "intent.json", {"argv": argv, "exposure_groups": exposure,
-                               "claim_sha256": digest(home / "claim.json")})
+                               "claim_sha256": digest(claim_path)})
     with (home / "supervisor.log").open("xb") as stream:
         supervisor = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=stream, stderr=stream,
                                       start_new_session=True)
