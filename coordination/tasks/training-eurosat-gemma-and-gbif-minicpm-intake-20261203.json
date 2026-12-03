@@ -1,0 +1,105 @@
+{
+  "jobs": {
+    "gemma-eurosat-rgb-spatial": {
+      "cpu": {
+        "memory_mib": 8192,
+        "minutes": 30,
+        "native_label": "gemma-eurosat-rgb-spatial-cpu-intake-v1",
+        "node": "f13r2n02",
+        "parent": "1103606"
+      },
+      "gold_key": "gold.private.jsonl",
+      "id": "gemma-eurosat-rgb-spatial",
+      "model": "gemma",
+      "output": "results/gemma-eurosat-rgb-spatial-native-data-v1",
+      "release": "datasets/multimodal-releases/eurosat-v2-spatial-rgb-multispectral-v1",
+      "release_sha256": "030a13c33d8fefb61c76b2fae1bb17cc6050c680e7946b587e935d650f2db38f",
+      "scope": "isolated_research_only_until_review",
+      "splits": {
+        "dev": {
+          "file": "dev.jsonl",
+          "groups": 108,
+          "publisher_key": "dev.jsonl",
+          "rows": 3069
+        },
+        "test": {
+          "file": "test.jsonl",
+          "groups": 104,
+          "publisher_key": "test.jsonl",
+          "rows": 2426
+        },
+        "train": {
+          "file": "train.jsonl",
+          "groups": 662,
+          "publisher_key": "train.jsonl",
+          "rows": 16774
+        }
+      },
+      "title": "Gemma 卫星 RGB 地表分类",
+      "training": {
+        "cards": 64,
+        "examples": 65536,
+        "global_batch": 128,
+        "init": "original base",
+        "method": "BF16 vision-frozen LoRA with new optimizer",
+        "need_exact_gpu_preflight_and_checkpoint_readback": true,
+        "selection_and_eval": "Use RGB only; compare macro-F1 with bare Gemma on the 2426 fixed photos, report per-class recall and failures. Resample 104 geographic blocks for confidence estimates.",
+        "steps": 512
+      }
+    },
+    "minicpm-wildlife-taxonomy-v2": {
+      "cpu": {
+        "memory_mib": 8192,
+        "minutes": 30,
+        "native_label": "minicpm-wildlife-taxonomy-v2-cpu-intake-v1",
+        "node": "f13r2n03",
+        "parent": "1103606"
+      },
+      "gold_key": "gold",
+      "id": "minicpm-wildlife-taxonomy-v2",
+      "model": "minicpm",
+      "output": "results/minicpm-wildlife-taxonomy-native-data-v2",
+      "release": "datasets/multimodal-releases/wildlife-species-v2",
+      "release_sha256": "9d165f50a5afc3cd508a4012d4a4dc389a0b7a75851442f7e8961dcbe3fed5c8",
+      "scope": "isolated_research_only_until_review",
+      "splits": {
+        "dev": {
+          "file": "dev.jsonl",
+          "groups": 57,
+          "publisher_key": "dev",
+          "rows": 339
+        },
+        "test": {
+          "file": "blind.jsonl",
+          "groups": 71,
+          "publisher_key": "blind",
+          "rows": 293
+        },
+        "train": {
+          "file": "train.jsonl",
+          "groups": 422,
+          "publisher_key": "train",
+          "rows": 2069
+        }
+      },
+      "title": "MiniCPM 野外物种识别",
+      "training": {
+        "cards": 8,
+        "examples": 8192,
+        "global_batch": 32,
+        "init": "original base",
+        "method": "BF16 vision-frozen LoRA with new optimizer",
+        "need_exact_gpu_preflight_and_checkpoint_readback": true,
+        "selection_and_eval": "Frozen closed label set; compare macro-F1 and minority recall against bare MiniCPM on the 293 untouched images, preserving errors. Resample photographer groups.",
+        "steps": 256
+      }
+    }
+  },
+  "owner": "whjthu",
+  "schema": 1,
+  "source_receipt_wrapper_sha256": "785b2386f66cb3f70c06ea69d43868a46d283d902a4b1d4729fc858351898fc8",
+  "sources": {
+    "prepare_public_vlm_classification.py": "822e643d57ddf401079fc7f31eca75fd90ef8da7db7d2065746c001a33c7a90c",
+    "prepare_vlm_two_task_mix.py": "3e64378811622f01f5800c2fb901115e57500edd429dd0bacce186addd519bb7"
+  }
+}
