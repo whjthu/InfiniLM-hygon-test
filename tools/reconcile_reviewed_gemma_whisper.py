@@ -5,9 +5,11 @@ from datetime import datetime, timezone
 import fcntl
 import json
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from cluster_workbench_training import details, register
-from dispatch_domain_training_batch import command, digest, slurm_fields
+from collect_cluster_workbench_slurm import fields, read
+from dispatch_domain_training_batch import digest
 from publish_training_queue import publish
 from run_reviewed_gemma_whisper import native
 from slurm_training_refill import board_projection, requested_layout
@@ -40,11 +42,34 @@ def bind_whisper(project, home, case, row, native_row):
     else:
         publish(path, manifest)
     relative = root.relative_to(project).as_posix()
-    register(project, relative, row["step"], row["label"], native_row["StartTime"], run_id=case["id"],
-             attempt=index+1, role="train", run_title="Whisper · LibriSpeech 6k/20k 顺序等剂量对照")
+    start = native_row["StartTime"]
+    binding = project / ".workbench-training" / (row["step"] + ".json")
+    archive = None
+    if binding.is_file():
+        previous = load(binding)
+        if previous["started"] != start:
+            if (previous["step"], previous["job_name"], previous["run_dir"]) != (row["step"], row["label"], relative):
+                raise ValueError("Existing binding belongs to a different job")
+            old_local = datetime.fromisoformat(previous["started"])
+            current_utc = datetime.fromisoformat(start).replace(tzinfo=timezone.utc)
+            if old_local.tzinfo is not None or old_local.replace(tzinfo=ZoneInfo("Asia/Shanghai")) != current_utc:
+                raise ValueError("The old timestamp is not the same start in Beijing time")
+            archived = home / "prior-board-bindings"
+            archived.mkdir(exist_ok=True)
+            archive = archived / f'{row["step"]}-{digest(binding)}.json'
+            if archive.exists():
+                raise ValueError("Reconcile the previous binding repair before replacing it")
+            binding.rename(archive)
+    try:
+        register(project, relative, row["step"], row["label"], start, run_id=case["id"],
+                 attempt=index+1, role="train", run_title="Whisper · LibriSpeech 6k/20k 顺序等剂量对照")
+    except Exception:
+        if archive and not binding.exists():
+            archive.rename(binding)
+        raise
     proof = details(project, relative)
     return dict(arm=arm, order=index+1, metrics=proof.get("metricPath") or proof["metrics"]["path"],
-                target_steps=case["steps"])
+                target_steps=case["steps"], started_utc=start, prior_binding=str(archive.relative_to(project)) if archive else None)
 
 
 def reconcile(project, home, spec):
@@ -63,8 +88,7 @@ def reconcile(project, home, spec):
             for item in matches:
                 entry = dict(id=case["id"], **item, requested_cards=case["cards"], **requested_layout(case))
                 if item["state"] == "RUNNING":
-                    candidates = (slurm_fields(line) for line in
-                                  command("scontrol", "show", "step", "-o", item["step"]).splitlines())
+                    candidates = (fields(line) for line in read("scontrol", "show", "step", "-o", item["step"]))
                     rows = [row for row in candidates if row.get("StepId") == item["step"]]
                     if len(rows) != 1 or rows[0]["Name"] != item["label"]:
                         raise ValueError("Native Slurm step changed during reconciliation")

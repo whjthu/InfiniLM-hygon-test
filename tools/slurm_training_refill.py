@@ -184,19 +184,19 @@ def accept_reviewed(project, home, plan, plan_sha, approvals, approval_sha, appr
     return dict(schema="infiniops.slurm-training-acceptance/v1", observed_at=now.isoformat(), entries=results)
 
 
-def board_acceptance(current, plan, accepted):
+def board_acceptance(current, plan, accepted, project, home):
     received = accepted["entries"]
     entries = [row for row in current["entries"] if row["id"] not in received]
     for key, ticket in received.items():
         case = plan["jobs"][key]
-        entries.append(dict(id=key, title=case["title"], state="approved_waiting", kind="training",
+        receipt = home / "accepted" / (ticket["acceptance_id"] + ".json")
+        evidence = dict(request_id=ticket["acceptance_id"], accepted_at=ticket["accepted_at"],
+                        recipe_sha256=ticket["recipe_sha256"], receipt_sha256=digest(receipt),
+                        evidence=receipt.relative_to(project).as_posix())
+        entries.append(dict(id=key, title=case["title"], state="accepted", kind="training",
                             requested_cards=case["cards"], priority=case["priority"], **requested_layout(case),
-                            acceptance_id=ticket["acceptance_id"], observed_at=ticket["accepted_at"],
-                            reason="执行器已接单，等待所需节点和原作业锁释放。",
-                            readiness=dict(inputs_sha256=ticket["input_sha256"], recipe_sha256=ticket["recipe_sha256"],
-                                           pilot_sha256=ticket["pilot_sha256"], approval_sha256=ticket["approval_sha256"],
-                                           evidence=ticket["preflight_reference"], expected_result=case["goal"],
-                                           max_runtime_seconds=case["minutes"] * 60, valid_until=ticket["valid_until"])))
+                            acceptance=evidence, observed_at=accepted["observed_at"],
+                            reason="执行器已接单，等待所需节点和原作业锁释放。"))
     return dict(current, observed_at=accepted["observed_at"], entries=entries)
 
 
@@ -243,6 +243,7 @@ def inventory(plan, snapshot):
 
 def board_projection(current, plan, snapshot, approval_sha256=None, approval_end=None):
     covered = snapshot['entries']
+    existing = {item['id']: item for item in current['entries']}
     projected = [item for item in current['entries'] if item['id'] not in covered]
     for key, outcome in covered.items():
         state = outcome['status']
@@ -252,8 +253,15 @@ def board_projection(current, plan, snapshot, approval_sha256=None, approval_end
         case = plan['jobs'][key]
         row = dict(id=key, title=case['title'], requested_cards=case['cards'], priority=case['priority'],
                    **requested_layout(case))
+        acceptance = existing.get(key, {}).get('acceptance')
         if native:
             row.update(state='submitted', workload_id=native['step'], reason='原生步骤已提交，等待启动。')
+            if acceptance:
+                row['acceptance'] = acceptance
+        elif acceptance:
+            row.update(state='accepted', kind='training', acceptance=acceptance,
+                       observed_at=snapshot['observed_at'],
+                       reason=outcome.get('reason') or '执行器已接单，等待原生步骤。')
         elif state == 'READY':
             if outcome['review_passed'] and approval_sha256 and case['production_inventory']:
                 row.update(state='ready', kind='training', observed_at=snapshot['observed_at'],
@@ -327,7 +335,7 @@ def main():
                 accepted = accept_reviewed(project, home, plan, args.sha256, approvals, approval_sha256, approval_end)
                 if args.publish_board:
                     board = control / 'latest.json'
-                    publish(board, board_acceptance(read(board), plan, accepted))
+                    publish(board, board_acceptance(read(board), plan, accepted, project, home))
                 print(json.dumps(accepted, ensure_ascii=False, allow_nan=False), flush=True)
                 return
             tickets = {}
@@ -343,7 +351,8 @@ def main():
                 waiting = {key: ticket for key, ticket in tickets.items()
                            if snapshot["entries"][key]["status"] == "WAITING_RESOURCES"}
                 if waiting:
-                    projected = board_acceptance(projected, plan, dict(observed_at=snapshot["observed_at"], entries=waiting))
+                    projected = board_acceptance(projected, plan, dict(observed_at=snapshot["observed_at"], entries=waiting),
+                                                 project, home)
                 publish(board, projected)
         print(json.dumps(snapshot, ensure_ascii=False, allow_nan=False), flush=True)
         if not args.watch_seconds:

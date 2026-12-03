@@ -101,9 +101,11 @@ class RefillTests(TestCase):
                 two = refill.accept_reviewed(root, home, plan, "p"*64, approvals, "a"*64, expiry)
                 self.assertEqual(one["entries"], two["entries"])
                 self.assertEqual(len(list((home / "accepted").glob("*.json"))), 1)
-                waiting, = refill.board_acceptance(dict(entries=[]), plan, two)["entries"]
-                self.assertEqual(waiting["state"], "approved_waiting")
+                waiting, = refill.board_acceptance(dict(entries=[]), plan, two, root, home)["entries"]
+                self.assertEqual(waiting["state"], "accepted")
                 self.assertEqual(waiting["requested_nodes"], 1)
+                self.assertEqual(waiting["acceptance"]["request_id"], one["entries"]["job"]["acceptance_id"])
+                self.assertEqual(waiting["acceptance"]["receipt_sha256"], refill.digest(root / waiting["acceptance"]["evidence"]))
                 self.assertNotIn("workload_id", waiting)
                 scheduler.assert_not_called()
                 admit.assert_not_called()
