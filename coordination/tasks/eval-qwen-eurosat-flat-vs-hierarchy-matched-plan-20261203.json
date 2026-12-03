@@ -1,0 +1,56 @@
+{
+  "bootstrap_repetitions": 2000,
+  "frozen_files": {
+    "assets.private.jsonl": "f2640b39ae335a58b6f29439378e6e3643a0ec279fec0d87137a3460a3d50fd8",
+    "gold.private.jsonl": "6f7ab67dbb68eb030f1ee6effb4f6821f0f88fd774c70b659542f86310f31e6e",
+    "test.jsonl": "621c945b9b3345de34e4291c4fef17e54b7d376f54e907643f8bff33411d8f75"
+  },
+  "groups": 104,
+  "max_recall_drop": 0.05,
+  "release": "datasets/multimodal-releases/eurosat-v2-spatial-rgb-multispectral-v1",
+  "release_sha256": "030a13c33d8fefb61c76b2fae1bb17cc6050c680e7946b587e935d650f2db38f",
+  "required_macro_f1_gain": 0.02,
+  "rows": 2426,
+  "seed": 20261203,
+  "status": "PREREGISTERED_RESEARCH_COMPARISON",
+  "taxonomy": {
+    "annual crop": "agriculture",
+    "forest": "natural vegetation",
+    "herbaceous vegetation": "natural vegetation",
+    "highway": "built environment",
+    "industrial": "built environment",
+    "pasture": "agriculture",
+    "permanent crop": "agriculture",
+    "residential": "built environment",
+    "river": "water",
+    "sea or lake": "water"
+  },
+  "training_recipe": {
+    "adapter_alpha": 32,
+    "adapter_dropout": 0.05,
+    "adapter_rank": 16,
+    "data_seed": 42,
+    "effective_batch": 128,
+    "image_exposures": 65536,
+    "learning_rate": 0.00005,
+    "model": "Qwen3-VL-8B-Instruct",
+    "optimizer": "AdamW",
+    "optimizer_updates": 512,
+    "precision": "BF16",
+    "scheduler": "cosine",
+    "train_seed": 42,
+    "warmup_updates": 16
+  },
+  "training_runs": {
+    "flat": "results/qwen-eurosat-rgb-qwen3vl512-64-v1",
+    "hierarchy": "results/qwen-eurosat-rgb-hierarchy512-64-v1"
+  },
+  "rules": [
+    "Freeze both step-512 adapters and the exact base manifest before inference. Choose no checkpoint or inference setting using this holdout.",
+    "Use the same verified Qwen processor, single-image chat template, ten letter token IDs, BF16 SDPA, and input tensor identities in both arms. Record the complete normalized ten-way conditional log probabilities before scoring.",
+    "For every attempted row retain its status and adapter SHA. A tie or processing error is failed. A missing row remains in the denominator. Neither prediction process reads the gold file.",
+    "Report accuracy, macro F1, per-class recall, coarse accuracy derived from the predicted fine class, and paired geographic-block bootstrap intervals. Require fine macro F1 +0.02, each recall drop at most 0.05, and no coarse accuracy drop.",
+    "Both arms are research runs over the same EuroSAT images and order. Report supervised token counts and real timing separately because the hierarchy target adds tokens.",
+    "Use results from this already registered EuroSAT reference holdout as a controlled method comparison. Generalization to other image sources and production acceptance require separate data."
+  ]
+}
