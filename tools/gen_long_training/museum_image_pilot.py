@@ -2,7 +2,7 @@
 
 from argparse import ArgumentParser
 from collections import Counter
-from hashlib import file_digest
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -10,9 +10,12 @@ import unicodedata
 
 
 def pin(path, expected):
+    digest = sha256()
     with path.open('rb') as stream:
-        if file_digest(stream, 'sha256').hexdigest() != expected:
-            raise ValueError(f'Frozen bytes changed: {path.name}')
+        for block in iter(lambda:stream.read(1 << 20),b''):
+            digest.update(block)
+    if digest.hexdigest() != expected:
+        raise ValueError(f'Frozen bytes changed: {path.name}')
     return path
 
 

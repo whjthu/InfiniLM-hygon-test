@@ -1,7 +1,7 @@
 """Independently reload a completed two-update Swift checkpoint on a zero-DCU step."""
 
 from argparse import ArgumentParser
-from hashlib import file_digest
+from hashlib import sha256
 import json
 import math
 import os
@@ -9,8 +9,11 @@ from pathlib import Path
 
 
 def digest(path):
+    value = sha256()
     with path.open('rb') as f:
-        return file_digest(f, 'sha256').hexdigest()
+        for chunk in iter(lambda:f.read(1 << 20),b''):
+            value.update(chunk)
+    return value.hexdigest()
 
 
 def verify(run, spec, plan_sha256, work):
