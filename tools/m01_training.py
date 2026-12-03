@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 from cluster_node_heartbeat import write_snapshot
-from cluster_workbench_training import register_current
+from cluster_workbench_training import register
 from prepare_m01_textvqa import file_hash, shared
 from run_training_flow import run_flow
 
@@ -182,8 +182,10 @@ def worker(run, project, nodes, master, total_steps, port, resume, data_run, *, 
         handle = os.environ["SLURM_JOB_ID"] + "." + os.environ["SLURM_STEP_ID"]
         found = [fields(row) for row in scheduler("scontrol", "show", "step", "-o", handle)]
         record, = [row for row in found if row.get("StepId") == handle]
+        if record.get("State") != "RUNNING" or not record.get("StartTime") or not record.get("Name"):
+            raise ValueError("Expected the exact running Slurm step with a registered name and start time")
         write_snapshot(run / "submission.json", {"step": handle, "started": record["StartTime"]})
-        register_current(project, run.relative_to(project).as_posix())
+        register(project, run.relative_to(project).as_posix(), handle, record["Name"], record["StartTime"])
     model, swift, processor, vision, framework, sandbox = runtime_paths(project)
     home = run / "cache" / f"node-{rank}"
     home.mkdir(parents=True, exist_ok=True)
