@@ -1,0 +1,84 @@
+{
+  "build_argv": [
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/art02-classroom-geometry-v1/tools/sdxl_long_training/art02_geometry.py",
+    "build",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/art02-classroom-geometry-original-v1",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/control/multimodal-data-observation/art02-classroom-geometry-original-private-v1",
+    "--seed",
+    "271204"
+  ],
+  "cpu_acceptance": "生成后逐图读回 PNG 并验 SHA、唯一样本、训练≥300组、各集至少128测试图、明确权限和真实共享盘，原发布数据与模型训练分开认定。仅在原生0卡阶段真实终态后登记数据已准备。",
+  "data": {
+    "coordinate_system": "左/右及上/下由图像中点定义。固定色标、稳定背景，避免紧邻形状。",
+    "dev": 512,
+    "isolated_by": "独立布局种子和互斥的平移类；同一教学形状词表及配色各划分共享。",
+    "layout_families": [
+      320,
+      32,
+      32
+    ],
+    "objective_limits": "颜色连通域可判定已定义调色板的数量和半屏方位，不能独立判定轮廓语义或对任意图复杂重叠的语义；用开发集校准成像误差，再固定完整盲评。",
+    "private": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/control/multimodal-data-observation/art02-classroom-geometry-original-private-v1",
+    "public": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/art02-classroom-geometry-original-v1",
+    "test": 512,
+    "train": 6400,
+    "use": "项目原创内部研究，无第三方资产。"
+  },
+  "host": {
+    "dcu": 0,
+    "explicit_cpu": false,
+    "interpreter": "/usr/local/python3.12/bin/python3",
+    "label": "art02-classroom-geometry-v1",
+    "mem_mib": 8192,
+    "nodes": 1,
+    "parent_preferred": "1103606",
+    "slurm_time_minutes": 20,
+    "stage": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/art02-classroom-geometry-v1/tools"
+  },
+  "id": "prepare-art02-classroom-geometry-v1",
+  "local_evidence": {
+    "all_reference_geometry_correct": true,
+    "fixture_images": 16,
+    "frozen_scoring_kept_missing_and_error": true,
+    "gpu_training": false,
+    "native_diffsynth_csv_code_exercised": true,
+    "removed_object_rejected": true,
+    "stable_second_generation": true
+  },
+  "model": "Z-Image-Turbo 原尺寸底座",
+  "next_training": {
+    "mechanism": "全量物化后先用既有完成训练和恢复的 Z-Image LoRA 入口跑同输入单机小门，验证512形状及全量CSV派生视图。然后检查双机16卡实训、同起点同剂量SFT对照。几何奖励 Flow GRPO 是后续独立阶段。",
+    "prior_scope": "coordination/tasks/training-zimage-style18-native25-resume20-v3.json",
+    "remaining": [
+      "实际NFS全量",
+      "正式训练并行入口与恢复验证",
+      "同输入LoRA SFT",
+      "Flow GRPO rollout、ratio/kl/策略更新与实际奖励接线"
+    ],
+    "training_ready": false
+  },
+  "owner": "bw1000",
+  "schema": 1,
+  "scope": "配合 ART-02 教材视觉题，先构建独立原创512像素图像、数量和半屏方位条件、训练清单、测试金标及可读 DiffSynth CSV。图像是有色物体的数量和方位场景。",
+  "source_files": {
+    "sdxl_long_training/art02_geometry.py": "73122dbf3489fc2acdd6e08769ba58853a355d91bf9e4819d1b6b95cc5333291",
+    "sdxl_long_training/data.py": "54fdfbc8246fbdeab29d80b3381c6e0ddb3c8cafc866d0ba38dd6b3d65004e05",
+    "sdxl_long_training/zimage_csv.py": "fc293b04068a608e4121fbc36ef2afba45e00939ada9ebaa9068a65d065718ec",
+    "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058"
+  },
+  "state": "CODE_CPU_FIXTURE_CHECKED_AWAITING_NFS_MATERIALIZATION",
+  "verified_csv_argv": [
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/art02-classroom-geometry-v1/tools/sdxl_long_training/zimage_csv.py",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/art02-classroom-geometry-original-v1",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/art02-classroom-geometry-original-v1/manifest.jsonl",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/art02-classroom-geometry-original-zimage-csv-v1",
+    "--manifest-sha",
+    "$ACTUAL_BUILDER_MANIFEST_SHA256",
+    "--scope",
+    "long"
+  ]
+}

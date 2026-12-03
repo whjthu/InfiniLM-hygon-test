@@ -2,7 +2,7 @@
 
 from argparse import ArgumentParser
 import ast
-from hashlib import file_digest
+from hashlib import sha256
 import json
 from math import isfinite
 import os
@@ -24,8 +24,11 @@ def pinned(path, expected):
 
 
 def sha(path):
+    digest = sha256()
     with path.open("rb") as stream:
-        return file_digest(stream, "sha256").hexdigest()
+        for block in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def read(path):
