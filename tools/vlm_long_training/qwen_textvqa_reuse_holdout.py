@@ -1,4 +1,4 @@
-"""Compare a new Qwen TextVQA checkpoint against sealed bare and CP960 predictions."""
+"""Compare a Qwen adapter against sealed base and TextVQA checkpoint predictions."""
 
 from argparse import ArgumentParser
 from collections import defaultdict
@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import random
+import re
 
 from qwen_textocr_eval import digest, emit, load_engine, pin
 from textvqa_effect import ANNOTATIONS_SHA256, annotations, official_evaluator, score_arm
@@ -52,12 +53,19 @@ def run(project, c):
             raise ValueError("Holdout image leaves the shared workspace")
         pin(media, row["image_sha256"])
     cp = project / c["checkpoint"]
+    candidate = c.get("candidate_label", "cp240")
+    if not isinstance(candidate, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,39}", candidate) or candidate in frozen:
+        raise ValueError("Invalid candidate label for this holdout")
     for name, value in c["adapter"].items():
         pin(cp / name, value)
+    if "training_result_sha256" in c:
+        training_result = json.loads(pin(cp.parents[1] / "train-result.json", c["training_result_sha256"]).read_bytes())
+        if training_result["slurm"] != c["training_step"] or Path(training_result["checkpoint"]).resolve() != cp.resolve():
+            raise ValueError("Candidate checkpoint does not belong to the frozen training attempt")
     engine, options = load_engine(project / c["model"], 0, 128)
-    selected = AdapterRequest(name="textvqa_240_eval", path=str(cp))
+    selected = AdapterRequest(name=f"textvqa_{candidate}_eval", path=str(cp))
     output = project / c["output"]
-    pred = output / "cp240.jsonl"
+    pred = output / f"{candidate}.jsonl"
     emit(output / "evaluation-step.json", dict(slurm=c["parent"] + "." + number, planned=len(prompts),
                                                prior_evaluation=original["slurm"]))
     with pred.open("x", encoding="utf-8", newline="\n") as stream:
@@ -71,9 +79,10 @@ def run(project, c):
                 if isinstance(result, BaseException):
                     raise result
                 choice, = result.choices
-                if "textvqa_240_eval" not in getattr(engine.model, "peft_config", {}):
+                if f"textvqa_{candidate}_eval" not in getattr(engine.model, "peft_config", {}):
                     raise ValueError("The exact candidate adapter did not load")
-                if not choice.message.content or not isinstance(choice.message.content, str) or choice.finish_reason == "length":
+                if (not isinstance(choice.message.content, str) or not choice.message.content.strip()
+                        or choice.finish_reason == "length"):
                     raise ValueError("Empty or capped response")
                 value.update(status="scored", answer=choice.message.content)
             except (OSError, RuntimeError, ValueError, TypeError, AttributeError) as err:
@@ -86,17 +95,18 @@ def run(project, c):
     scorer = official_evaluator(framework)
     order = [str(r["question_id"]) for r in prompts]
     credits, scores = {}, {}
-    for arm, path in {**frozen, "cp240": pred}.items():
+    for arm, path in {**frozen, candidate: pred}.items():
         samples = score_arm(path.read_bytes(), path.name, order, gold, scorer, "raw")
         credits[arm] = samples
         scores[arm] = dict(accuracy=sum(r["textvqa_credit_x30"] for r in samples) / (30 * len(samples)),
                            failed=sum(r["status"] != "scored" for r in samples), planned=len(samples),
                            predictions_sha256=digest(path))
     emit(output / "scores-per-question.json", credits)
-    emit(output / "result.json", dict(slurm=c["parent"]+"."+number, training_step=c["training_step"],
-          previous_evaluation=c["previous_evaluation"], prompts_sha256=c["prompts_sha256"], scores=scores,
-          intervals_95_vs_cp240={arm: interval(prompts, credits["cp240"], credits[arm]) for arm in frozen},
-          per_question_sha256=digest(output / "scores-per-question.json")))
+    result = dict(slurm=c["parent"]+"."+number, training_step=c["training_step"],
+                  previous_evaluation=c["previous_evaluation"], prompts_sha256=c["prompts_sha256"],
+                  scores=scores, per_question_sha256=digest(output / "scores-per-question.json"))
+    result[f"intervals_95_vs_{candidate}"] = {arm: interval(prompts, credits[candidate], credits[arm]) for arm in frozen}
+    emit(output / "result.json", result)
 
 
 def main():
