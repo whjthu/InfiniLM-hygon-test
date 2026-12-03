@@ -178,9 +178,9 @@ def worker(run, project, nodes, master, total_steps, port, resume, data_run, *, 
             raise ValueError("Slurm 实际节点数与训练规模不符")
         master = roster[0]
     if rank == 0:
-        from collect_cluster_workbench_slurm import fields
+        from collect_cluster_workbench_slurm import fields, read
         handle = os.environ["SLURM_JOB_ID"] + "." + os.environ["SLURM_STEP_ID"]
-        found = [fields(row) for row in scheduler("scontrol", "show", "step", "-o", handle)]
+        found = [fields(row) for row in read("scontrol", "show", "step", "-o", handle)]
         record, = [row for row in found if row.get("StepId") == handle]
         if record.get("State") != "RUNNING" or not record.get("StartTime") or not record.get("Name"):
             raise ValueError("Expected the exact running Slurm step with a registered name and start time")
