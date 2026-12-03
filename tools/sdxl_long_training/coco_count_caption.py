@@ -55,15 +55,26 @@ def clear_count(raw, width, height):
     return max(options) if options else None
 
 
-def derive(manifest, manifest_sha, annotations, annotations_sha, minimum_changed, output=None):
+def derive(manifest, manifest_sha, annotations, annotations_sha, minimum_changed, output=None, *,
+           author_sidecar=None, author_receipt_sha=None):
     pinned(manifest, manifest_sha)
     pinned(annotations, annotations_sha)
     photos = [json.loads(line) for line in manifest.read_bytes().splitlines() if line.strip()]
     split_counts = Counter(row["split"] for row in photos)
-    if (split_counts != PHOTO_COUNTS or len({row["official_image_id"] for row in photos}) != len(photos)
+    expected_counts = PHOTO_COUNTS
+    if author_sidecar is not None:
+        from coco_original_author_index import COCO_PINS, COUNTS, require_complete_author_sidecar
+
+        if manifest_sha != COCO_PINS["manifest.jsonl"] or not author_receipt_sha:
+            raise ValueError("Select the exact frozen COCO6000 input and its complete author receipt")
+        require_complete_author_sidecar(author_sidecar, author_receipt_sha, photos)
+        expected_counts = COUNTS
+    elif author_receipt_sha is not None:
+        raise ValueError("The author receipt requires its original sidecar directory")
+    if (split_counts != expected_counts or len({row["official_image_id"] for row in photos}) != len(photos)
             or len({row["sha256"] for row in photos}) != len(photos)
             or any(row["license"] != "CC-BY-2.0" or not row["attribution"]["photo_page"] for row in photos)):
-        raise ValueError("Expected the original admitted COCO4000 photo pilot")
+        raise ValueError("The frozen COCO photo roster differs")
     train_ids = {row["official_image_id"] for row in photos if row["split"] == "train"}
     by_image = defaultdict(list)
     with ZipFile(annotations) as archive:
@@ -112,7 +123,8 @@ def derive(manifest, manifest_sha, annotations, annotations_sha, minimum_changed
             "derived_manifest_sha256": sha256(payload).hexdigest(), "resolution": RESOLUTION,
             "counts": dict(split_counts), "rewritten_train": sum(changed.values()),
             "rewritten_by_count": dict(changed), "distinct_categories": len(categories),
-            "photo_bytes_changed": False, "heldout_rows_unchanged": True}
+            "photo_bytes_changed": False, "heldout_rows_unchanged": True,
+            **({"author_receipt_sha256": author_receipt_sha} if author_sidecar is not None else {})}
 
 
 def main():
@@ -123,11 +135,14 @@ def main():
     parser.add_argument("--annotations-sha", required=True)
     parser.add_argument("--min-changed", type=int, default=200)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--author-sidecar", type=Path)
+    parser.add_argument("--author-receipt-sha")
     args = parser.parse_args()
     if args.min_changed < 1:
         parser.error("Expected positive count coverage")
     result = derive(args.manifest, args.manifest_sha, args.annotations, args.annotations_sha,
-                    args.min_changed, args.output)
+                    args.min_changed, args.output, author_sidecar=args.author_sidecar,
+                    author_receipt_sha=args.author_receipt_sha)
     print(json.dumps(result, sort_keys=True, allow_nan=False))
 
 

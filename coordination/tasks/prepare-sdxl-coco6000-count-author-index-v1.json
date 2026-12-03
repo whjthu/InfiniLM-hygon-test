@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "id": "prepare-sdxl-coco6000-count-author-index-v1",
+  "goal": "使用完整 SDXL Base 1.0 训练准确表达二、三、四个同类物体的 Attention LoRA。",
+  "state": "LOCAL_JOIN_VERIFIED_6000_PHOTO_AUTHOR_COVERAGE_NOT_MEASURED",
+  "model_and_data": {
+    "release": "datasets/multimodal-releases/gen02-coco2017-captions-6000-256-fixed-holdouts-v2",
+    "training_development_test": [6000, 256, 256],
+    "exact_manifest_sha256": "4ec3fc6f086ab29c186efaa6989f2e6244e2ff4a0f5e0ce2b6d1f699702da45d",
+    "exclusion": "数据交接已记录 6,512 张与 500 张 POPE 原图经 SHA 与 dHash 距离不超过 4 零冲突。作者逐图核验仍需实跑。",
+    "published_pipeline_sha256": "b0a2515ad9a6422d83991788f6af7749bc50812ad0b4e028e52b86350c519175",
+    "references": {
+      "data": "results/bw1000/2026-12-03/two-64-card-training-admissions-and-coco6000-review.json",
+      "exclusion": "coordination/training/datasets/domain-longrun-data-handoff-20261203.zh-CN.md",
+      "licensed_archive": "coordination/tasks/open-images-geometry-license-cpu-20261203.json",
+      "pilot": "coordination/tasks/training-sdxl-coco4000-count-caption-ddp16-96-v1.json"
+    }
+  },
+  "sources": {
+    "tools/sdxl_long_training/coco_original_author_index.py": "1d79b32e5700e19120ff6360611eddccfd973345f422e15772721a3a8d7916ca",
+    "tools/sdxl_long_training/coco_count_caption.py": "72f4b0a3fd8e6169f17508b59c5e61279de027bbcfe5b089b3e92e062d3c5ff8",
+    "tools/sdxl_long_training/coco_spatial_caption.py": "31190e0043b5e69a48dabff94536cb22bc9efc4e7e1c9fd0d9e70dd9668b4aae",
+    "tools/sdxl_long_training/data.py": "54fdfbc8246fbdeab29d80b3381c6e0ddb3c8cafc866d0ba38dd6b3d65004e05",
+    "tools/open_images_yfcc_index.py": "46c22200ff68b5f7565d8aa6bb28e40d60911ab8c17d92caa88e04bd2ca6213e"
+  },
+  "zero_device": {
+    "output": "control/multimodal-data-observation/sdxl-coco6000-yfcc-author-index-v1",
+    "minutes_bound": 75,
+    "memory_mib": 12288,
+    "gpu_count": 0,
+    "assets": "在同一共享盘顺序解压已验收的 YFCC 16,126,080,994 字节原档案，只保留 COCO 命中；不读原照片内容、不下载、不复制档案。",
+    "argv": [
+      "/usr/local/python3.12/bin/python3", "-B",
+      "$STAGED/tools/sdxl_long_training/coco_original_author_index.py", "$R",
+      "$R/control/multimodal-data-observation/sdxl-coco6000-yfcc-author-index-v1"
+    ],
+    "require": "固化并校验已发布脚本后择一台非保留 Slurm 计算节点。输出分别给出已核和未核的 Flickr 照片标识、原因和原索引行摘要。仅 YFCC 能证实的部分计入。"
+  },
+  "formal_materialization": {
+    "require": "逐图归因完整且数据使用范围经现有流程认可；如果 YFCC 缺项，按未核清单补合法逐图来源。禁止使用未核项或以抽查冒充完整。",
+    "argv": [
+      "/usr/local/python3.12/bin/python3", "-B", "$STAGED/tools/sdxl_long_training/coco_count_caption.py",
+      "$R/datasets/multimodal-releases/gen02-coco2017-captions-6000-256-fixed-holdouts-v2/manifest.jsonl",
+      "$R/datasets/domain-public-v1/coco-2017-annotations/annotations_trainval2017.zip",
+      "--manifest-sha", "4ec3fc6f086ab29c186efaa6989f2e6244e2ff4a0f5e0ce2b6d1f699702da45d",
+      "--annotations-sha", "113a836d90195ee1f884e704da6304dfaaecff1f023f49b6ca93c4aaae470268",
+      "--author-sidecar", "$R/control/multimodal-data-observation/sdxl-coco6000-yfcc-author-index-v1",
+      "--author-receipt-sha", "$ACTUAL_AUTHOR_RECEIPT_SHA",
+      "--min-changed", "500", "--output",
+      "$R/datasets/multimodal-releases/gen02-coco2017-count-captions6000-v1.jsonl"
+    ]
+  },
+  "paired_training": {
+    "launcher": "incoming/sdxl-configurable-resolution-945f17eaff4b8eb2/tools/sdxl_long_training/launch.py",
+    "launcher_sha256": "945f17eaff4b8eb2a068639f4f58bf3c441915df2efe94f6e4c76ba3ec5ef0e0",
+    "control_output": "results/sdxl-coco6000-originalcaption-ddp64-240-v1",
+    "candidate_output": "results/sdxl-coco6000-countcaption-ddp64-240-v1",
+    "nodes_and_cards_per_arm": [8, 64],
+    "scope": "long",
+    "resolution": 512,
+    "precision": "BF16",
+    "steps": 240,
+    "save_steps": 40,
+    "seed": 20260911,
+    "learning_rate": 0.0001,
+    "exposures_each": 30720,
+    "global_batch": 128,
+    "gradient_accumulation": 2,
+    "initial_adapter_sha256": "8784eab675398e9be2eb382d21e3765f0f7973d77a23ba234f5b64051187ba78",
+    "minutes_limit": 420,
+    "runtime_evidence": "相同 512/128 配方原16卡 .4214 的80步实测 96分58秒。不能据此宣称实际64卡吞吐。两个臂都从同一 LoRA 初始化、相同逐槽噪声和时间步，各用独立输出及实际新节点。原照片与原图注作对照，只在候选中加入计数句。",
+    "quality": "训练前另冻结独立 96 个类别与背景组合及种子，按三种物体数量分层。CP240 同剂量盲评，原 4000 图 CP80/96 作为历史参考。计数精确率至少提升5个百分点、配对组95%下界大于零，通用图文 CLIP 相对下降不超过2%。生成失败留在分母。"
+  },
+  "local_verification": "11张构造原件形状的图片行核对及9条异常保全。另用小型归因 sidecar 经真实计数导出跑通两种计数，逐行保留开发及盲测，拒绝篡改、错图和缺行。没有在集群运行核验或提交训练。"
+}
