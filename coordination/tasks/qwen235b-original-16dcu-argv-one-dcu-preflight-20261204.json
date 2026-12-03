@@ -1,0 +1,34 @@
+{
+  "schema": "infinilm.training-component-claim/v1",
+  "scope": "qwen235b-native-16dcu-argv-one-dcu-preflight-v1",
+  "state": "SOURCE_PREPARED_DEVICE_ADMISSION_PENDING",
+  "description": "Call the actual pinned Megatron parser and configuration constructors once against the frozen 16-DCU original Qwen plan. One physical device is needed for the hardware capability query; do not initialize any distributed workers, load weight bytes or run an update.",
+  "technical_plan": "coordination/tasks/qwen235b-original-megatron-16dcu-one-update-technical-20261204.json",
+  "technical_plan_sha256": "bbd9205e09900d8a70b6af1ce39aa2943a27f7445b7c3ef07d43b99da80f76c5",
+  "original_zero_gres_check": {
+    "step": "1194900.4456",
+    "state": "FAILED",
+    "exit": "1:0",
+    "sha256": "30d41e2859022cee2bf07826070172e0380d0abb0abe9718613398c367193482",
+    "reason": "Reached native validate_args and failed in CUDA/HIP capability discovery; it did not reject an option as unrecognized."
+  },
+  "worker": "tools/check_qwen235b_native_launch_arguments.py",
+  "worker_sha256": "c789ce26cf8d5f01dfa34261a5b6fc377598d29717f8117f4f30a7b2755cbf2a",
+  "runtime": {
+    "megatron_lm_revision": "4b4acac9a1d28ea6829c8d4f566d75698a21249d",
+    "megatron_lm_source_receipt_sha256": "ea5ef1794b2159612bd02e17328789d222fb1e47acfed8d1a55429ea96a1f427",
+    "container_relative_path": "containers/dtk26-sandbox-r1",
+    "args_suffix": ["--device", "cuda"],
+    "environment": {"CUDA_DEVICE_MAX_CONNECTIONS": "1", "PYTHONNOUSERSITE": "1", "OMP_NUM_THREADS": "1"}
+  },
+  "resources": {"nodes": 1, "devices": 1, "memory_mib": 8192, "slurm_walltime_s": 120},
+  "acceptance": [
+    "One actual visible Hygon DCU and no fake or substituted GPU capability attributes.",
+    "Configured virtual world size 16 is separate from actual distributed ranks, which stay zero.",
+    "Actual pinned Megatron must accept and validate every model/runtime argument and construct GPTModelConfig and PretrainConfigContainer without loading any weights.",
+    "Save and consume original native accounting and the parser outcome. On failure, preserve the exact option or backend reason and fix that source before applying the 16-card plan."
+  ],
+  "original_model_weights_read": 0,
+  "original_model_updates": 0,
+  "training_ready": false
+}
