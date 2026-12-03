@@ -1,0 +1,105 @@
+{
+  "dataset": {
+    "data_sha256": "86ffd461ce09ede2a3ee8613042bd5b73511b6a5d1ef80abf34690a781de2cf9",
+    "dev_photos": 512,
+    "dev_rows": 1024,
+    "dev_sha256": "d09e191441cf894e4cbebb7317135ea7ffcee0532e8764d6f0fea0d4f30f4b6f",
+    "dev_unchanged": true,
+    "independent_readback_request": "64a9c8199b9e41d4b57bdb9f6a2f63da",
+    "path": "datasets/multimodal-releases/vizwiz-gemma-joint-12000-512-v1",
+    "receipt_sha256": "a1abd0347471da916549210a1d4b6a702ecfd2f86aabdbcb1d97f015446c87ba",
+    "train_photos": 12000,
+    "train_rows": 24000,
+    "train_sha256": "ece74da4e3f9bfc424205d81d7e27b489f057236e9bbe1228876497d91505dee",
+    "unique_extra_photos": 6000
+  },
+  "evaluation": {
+    "fresh_blind": {
+      "answerable": 128,
+      "gold_sha256": "300eb1f8c1feec93defed7ec9aa7064d3c93374aca7dad4d53c8971c65abf53b",
+      "groups": 256,
+      "prompts_sha256": "a20db42216c905154fd8c379e284b53948604a1520ca5340a539643e12891eb7",
+      "readback_request": "3127195209414dc2b6c8dbe16a4c0609",
+      "receipt_sha256": "bdb5d5dac72458022bf1c66c89f5cb2795de0189717ae02cf5914d1aa5504a90",
+      "release": "datasets/multimodal-releases/vizwiz-gemma-fresh-blind-256-v2",
+      "unanswerable": 128
+    },
+    "fresh_blind_required_for_promotion": true,
+    "fresh_target": "独立 256 图，可答和不可答各128；对历史及新增训练、开发、留出按原 ID、SHA、近重复核验。",
+    "old_256_use": "保持性评估，训练和开发清单均与其照片文件名零交叉。",
+    "old_blind_inputs_sha256": "ed5ac4ef4f222859c491a24ea2e2818f0ba4738d2a3433227482bb0d62bbcd38",
+    "report": [
+      "可答 VQA 准确率",
+      "可答误拒率",
+      "不可答召回",
+      "失败分母"
+    ]
+  },
+  "id": "gemma-vizwiz-joint12000-base64-match384-v1",
+  "objective": "提高可答低质量照片的正确率，同时保持不可答照片的拒答能力。",
+  "one_change": "相对底座起训的 6000 图对照，只将训练数据换成 12000 图。模型初始化、优化器、全局批量、学习率调度、更新数、检查点位置与开发集保持一致。",
+  "pilot": {
+    "checkpoint_every": 96,
+    "formal_training_authorized": false,
+    "label": "vlm-gemma-vizwiz12000-horizon384-two-update-v1",
+    "lr": "5e-5",
+    "minutes": 90,
+    "node_observation_request": "8f4ce1cbd4984aab9d28fa46b0d47532",
+    "nodes": [
+      "f13r1n01",
+      "f13r1n02",
+      "f13r1n03",
+      "f13r1n04",
+      "f13r1n05",
+      "f13r1n07",
+      "f13r1n08",
+      "f13r1n09"
+    ],
+    "output": "results/gemma-vizwiz12000-horizon384-two-update-v1",
+    "parent": "1103606",
+    "port": 47363,
+    "research_only": true,
+    "runtime": "results/gemma-vizwiz6000-base-lrhalf-64-v1/runtime.json",
+    "runtime_sha256": "952ff1edb09a284cd43582007443c142c36c12917e18a4ac8753a6369171ef11",
+    "source": "incoming/gemma-eurosat-full-horizon-pilot-7cb1fc0c89e5",
+    "source_pins": {
+      "launch.py": "084b9d7aee4fede479ca0b6bdcb56e65572ad9ac39a48d734a8dcca6163aaff8",
+      "progress.py": "70c5276335c706570aa102ccf4ebc7e68458cfc4bb8b818e4c63ddd67fecb881",
+      "warm_start.py": "f40c56d42660da6733d672560fd1e1e63e2157c85364f1feae3775b7b067e870"
+    },
+    "steps": 384,
+    "stops_at": 2
+  },
+  "readiness_remaining": [
+    "只执行两步同拓扑隔离试训，按真实步骤验证 CP2",
+    "获得完整 384 步研究训练的独立审核和新节点预检"
+  ],
+  "ready": false,
+  "references": {
+    "base_claim": "coordination/tasks/training-gemma-vizwiz6000-base64-20261203.json",
+    "fresh_reference_terminal_and_full_recipe_revalidation_required": true,
+    "inspection_request": "8f4ce1cbd4984aab9d28fa46b0d47532",
+    "reference_state": "1103606.7251 COMPLETED 0:0 02:17:36",
+    "reference_step": "1103606.7251"
+  },
+  "schema": 1,
+  "state": "DATA_AND_FRESH_BLIND_VERIFIED_AWAITING_SAME_TOPOLOGY_TWO_UPDATE_PILOT",
+  "training": {
+    "baseline_epochs_nominal": 4.096,
+    "cards": 64,
+    "checkpoint_steps": [
+      96,
+      192,
+      288,
+      384
+    ],
+    "conservative_wall_limit_minutes": 720,
+    "epochs_nominal": 2.048,
+    "exposures": 49152,
+    "global_batch": 128,
+    "launcher": "tools/vlm_long_training/launch.py",
+    "nodes": 8,
+    "optimizer_updates": 384,
+    "qualification": "在相同 64 卡拓扑用实际新数据做有界更新，保留 384 步 scheduler、真实样本剂量与独立检查点读回。由现有调度器选同父分配空闲八台并复核放行。"
+  }
+}
