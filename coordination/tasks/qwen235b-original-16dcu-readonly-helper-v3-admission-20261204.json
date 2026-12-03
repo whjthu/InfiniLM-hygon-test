@@ -1,0 +1,79 @@
+{
+  "schema": "infinilm.qwen235b-16dcu-native-helper-recovery/v1",
+  "scope": "qwen235b-instruct-2507-local-bf16-tp4-pp4-ep4-16dcu-readonly-helper-v3",
+  "state": "NATIVE_DRY_PASSED_PENDING_ONE_UNIQUE_GPU_DISPATCH",
+  "original_attempt": {
+    "step": "1194900.4465",
+    "state": "FAILED",
+    "exit_code": "1:0",
+    "elapsed_seconds": 241,
+    "stdout_sha256": "663fae62788f52a865bd9d62daf7318ec786ce0082ec9eeecdb83747427b9265",
+    "stderr_sha256": "043a2b228ea97a6bcdd9475f5e1c197a94fbcf3a1a050dd7db9e5382ce009631",
+    "provider_rank_receipts": 0,
+    "full_weight_loads_verified": 0,
+    "optimizer_update_receipts": 0,
+    "cause": "ld could not create the dataset helper under original read-only source. The other ranks subsequently failed at the initialization barrier or rendezvous."
+  },
+  "change": {
+    "description": "复用原 Megatron 源码、独立 DTK 编译的同一数据处理扩展和新的只读训练 provider，停止在训练容器写依赖。原训练权重与训练参数完全不变。",
+    "launcher": "tools/launch_qwen235b_original_megatron_technical.py",
+    "launcher_sha256": "5273834e5e13a4206dcc16f40d39d67f163d34b29cff4bb9fad3d4db0ddd1369",
+    "helper_source": "tools/prepare_qwen235b_megatron_dataset_helper.py",
+    "helper_source_sha256": "adcc60f61ccba8bb7f4aeea03d43de0d9215ba7bfe7786c7b72ca08156544dbd",
+    "prior_plan_sha256": "4e7e212d834f35aec10e228f5864fc4f4b565cf438b81a67c10547103e02f672",
+    "plan": "coordination/tasks/qwen235b-original-megatron-16dcu-one-update-prebuilt-helper-v3-20261204.json",
+    "plan_sha256": "c79186e86de0acad95fbdbb454db1d7f251af3048b016b54d9b942bc3526736e",
+    "verified_original_megatron_argv_sha256": "a52fba22e882b444ed64e8a940e34df998a79f0c95680fd800ddad0ce81617c6"
+  },
+  "provider": {
+    "build_step": "1194900.4470",
+    "build_phase_passed": true,
+    "whole_build_step_state": "FAILED",
+    "failed_later_phase_reason": "The nested Apptainer mount hid the prebuilt binary; the original native build succeeded and was retained.",
+    "helper_bytes": 290008,
+    "helper_sha256": "1a09c475d7698a466aaa006dcdd8cbb30f139f5334ea8018a3d050a2d9dd08bf",
+    "build_receipt_sha256": "64fa23ee581c29b6ef9f7fcb05c2eba24de86835687efc8c289771f2ea1fe129",
+    "original_runtime_files_preserved": 619,
+    "runtime_source_bytes": 9983781,
+    "install_receipt_sha256": "7e31f937d157e6c31bc1d6aaa2dfda3ee9d661715e5a1db9cd210d3a89376202",
+    "qualified_step": "1194900.4471",
+    "qualification_state": "COMPLETED",
+    "qualification_exit_code": "0:0",
+    "qualification_cards": 0,
+    "native_original_compile_helper_rc": 0,
+    "native_import_callable_exports": 6,
+    "native_qualification_receipt": "incoming/qwen235b-megatron-provider-plus-prebuilt-helper-v1/qualification-receipt.json",
+    "native_qualification_receipt_sha256": "8bbca141ed32c90a45177ee564ef97fab0a51f161d78a4945977b13643dd8694"
+  },
+  "host_dry": {
+    "request": "c1cf43af33814c99a8984d1b86c5f4b1",
+    "result": "PASS",
+    "observed_at_utc": "2026-12-03T22:32:30.868996+00:00",
+    "installed_bundle": "incoming/qwen235b-native-megatron-16dcu-readonly-helper-v3",
+    "shared_receipt": "incoming/qwen235b-native-megatron-16dcu-readonly-helper-v3/preflight-receipt.json",
+    "shared_receipt_sha256": "a42c987259fe424c3684cec2308a928b890b89afb123909f521aa26e822d56b4",
+    "planned_native_argv_sha256": "b8ca7a7418eea359030761ec32ee0d21013eb6a9f447c4866f450dd7f44000ed",
+    "launcher_argv_json_key": "exact_launcher_argv",
+    "execute_flag": "--execute",
+    "old_same_dtk_tcp_step": "1194900.4463",
+    "old_same_dtk_tcp_receipt_sha256": "7834a27152e48f80dd70754725ea02f8c8b10ae06f6032c98b2dea8819373552"
+  },
+  "resources": {
+    "parent": "1194900",
+    "nodes": [
+      "f13r4n14",
+      "f13r4n15"
+    ],
+    "cards": 16,
+    "per_node_cpu_memory_mib": 128000,
+    "wall_minutes": 45,
+    "preset": "TP4,PP4,EP4,ETP1,DP1,CP1,SP; BF16 original; four original GSM8K rows; 512 tokens; one optimizer update"
+  },
+  "attempts": {
+    "max_gpu_attempts": 1,
+    "native_gpu_step": null,
+    "weight_bytes_loaded_in_v3": 0,
+    "whole_model_optimizer_updates": 0
+  },
+  "stop_and_verify": "始终在派发前核对两台设备放置。隔离输出目录以排它创建，写 intent 之后只发一次。一次从原权重切片加载，本次没有检查点，45分钟无重试。任何 rank 缺失完整拓扑、真实分片回执、有限损失或真实非零LoRA B更新，均不能验收。"
+}

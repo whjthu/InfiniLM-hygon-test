@@ -20,6 +20,9 @@ RUNNER_DEPENDENCIES = {
     "primus_qwen235b_local_tp_lora.py": "44ff3bee38666dbb1384770337ada1028196719f7bb6a88e45debd99bf85575a",
     "qwen235b_megatron_rank_preflight.py": "c68aeec6ea93bf39346b784b5721033b8761322ecde2d3cda31a169b3c8a7452",
 }
+ORIGINAL_SCOPE = "qwen235b-instruct-2507-local-bf16-tp4-pp4-ep4-16dcu-one-update-v1"
+ORIGINAL_PLAN_SHA256 = "4e7e212d834f35aec10e228f5864fc4f4b565cf438b81a67c10547103e02f672"
+HELPER_SCOPE = "qwen235b-instruct-2507-local-bf16-tp4-pp4-ep4-16dcu-readonly-helper-v3"
 
 
 def verified_cli_report(raw: bytes, plan_sha: str, argv_sha: str) -> dict:
@@ -81,12 +84,64 @@ def verify_nodes(parent: str, nodes: tuple[str, str], label: str) -> list[dict]:
     return selected
 
 
+def verify_native_dataset_provider(opts, plan, project):
+    if not (opts.original_plan and opts.dataset_qualification and opts.dataset_qualification_sha256):
+        raise ValueError("The read-only helper scope requires its original plan and real CPU qualification")
+    original = json.loads(read_pinned(opts.original_plan, ORIGINAL_PLAN_SHA256))
+    permitted = {**original, "scope": HELPER_SCOPE,
+                 "rank_receipt_directory": str(project / "results" / HELPER_SCOPE / "ranks")}
+    if plan != permitted:
+        raise ValueError("Only the scope and output identity may change for this original one-step rerun")
+    previous = slurm("sacct", "-j", "1194900.4465", "--duplicates", "-n", "-P", "-o", "JobIDRaw,State,ExitCode")
+    if [row for row in previous if row.startswith("1194900.4465|")] != ["1194900.4465|FAILED|1:0"]:
+        raise ValueError("The original attempt has not closed with the exact native terminal record")
+    old_output = project / "results" / ORIGINAL_SCOPE
+    raw_error = read_pinned(old_output / "stderr", "043a2b228ea97a6bcdd9475f5e1c197a94fbcf3a1a050dd7db9e5382ce009631")
+    if b"cannot open output file helpers_cpp.cpython-310-x86_64-linux-gnu.so: Read-only file system" not in raw_error:
+        raise ValueError("The original attempt failed for a different reason")
+    qualification = opts.dataset_qualification.resolve(strict=True)
+    if qualification != project / "incoming/qwen235b-megatron-provider-plus-prebuilt-helper-v1/qualification-receipt.json":
+        raise ValueError("Use the independently qualified immutable provider package")
+    report = json.loads(read_pinned(qualification, opts.dataset_qualification_sha256))
+    if report.get("rc") != 0 or report.get("no_recompile") is not True or len(report.get("native", [])) != 1:
+        raise ValueError("No passing original compile-helper and native import receipt")
+    native = report["native"][0]
+    step, *_ = report["actual"][0].split("|")
+    if not re.fullmatch(r"1194900\.\d+", step):
+        raise ValueError("Missing the real zero-GRES provider qualification step")
+    records = slurm("sacct", "-j", step, "--duplicates", "-n", "-P", "-o", "JobIDRaw,State,ExitCode,AllocTRES%96")
+    terminal = [row.split("|") for row in records if row.startswith(step + "|")]
+    if (len(terminal) != 1 or terminal[0][1:3] != ["COMPLETED", "0:0"]
+            or "gres/" in terminal[0][3]):
+        raise ValueError("The provider qualification has not reached its original successful terminal")
+    provider = qualification.parent / "provider"
+    expected_mount = provider / "megatron/core/datasets"
+    if (native.get("original_mcore_path") != str(expected_mount)
+            or native.get("mounted_read_only") is not True or native.get("make_up_to_date") is not True
+            or native.get("original_compile_helpers_rc") != 0 or not native.get("exported_functions")
+            or native.get("native_import") != "megatron.core.datasets.helpers_cpp"):
+        raise ValueError("Native import did not exercise the same read-only training provider")
+    receipt = json.loads(read_pinned(provider / "provider-install-receipt.json", report["install_receipt_sha256"]))
+    if native["artifact_sha256"] != receipt["artifact_sha256"]:
+        raise ValueError("The installed provider artifact differs from its native CPU verification")
+    read_pinned(expected_mount / "helpers_cpp.cpython-310-x86_64-linux-gnu.so", receipt["artifact_sha256"])
+    for name, sha in receipt["source_tree"].items():
+        source = (provider / name).resolve(strict=True)
+        if not source.is_relative_to(provider):
+            raise ValueError("The verified provider must be fully contained in its immutable package")
+        read_pinned(source, sha)
+    return provider, step
+
+
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--plan-sha256", required=True)
     parser.add_argument("--verified-cli", type=Path, required=True)
     parser.add_argument("--verified-cli-sha256", required=True)
+    parser.add_argument("--original-plan", type=Path)
+    parser.add_argument("--dataset-qualification", type=Path)
+    parser.add_argument("--dataset-qualification-sha256")
     parser.add_argument("--parent", required=True)
     parser.add_argument("--node", action="append", required=True)
     parser.add_argument("--port", required=True, type=int)
@@ -100,11 +155,12 @@ def main() -> None:
         raise ValueError("Provide the actual Slurm parent and rendezvous port")
     plan = json.loads(read_pinned(opts.plan, opts.plan_sha256))
     label = plan["scope"]
-    if label != "qwen235b-instruct-2507-local-bf16-tp4-pp4-ep4-16dcu-one-update-v1":
+    if label not in (ORIGINAL_SCOPE, HELPER_SCOPE):
         raise ValueError("This entry admits only the exact 16-DCU original-model technical scope")
     project = Path(plan["shared_root"]).resolve(strict=True)
     argv_sha = sha256(json.dumps(plan["megatron_argv_candidate"], separators=(",", ":")).encode()).hexdigest()
-    cli = verified_cli_report(read_pinned(opts.verified_cli, opts.verified_cli_sha256), opts.plan_sha256, argv_sha)
+    cli_plan_sha = ORIGINAL_PLAN_SHA256 if label == HELPER_SCOPE else opts.plan_sha256
+    cli = verified_cli_report(read_pinned(opts.verified_cli, opts.verified_cli_sha256), cli_plan_sha, argv_sha)
     required_holds = {"user-slurm-node-holds.json", "infiniops-slurm-node-hold.json"}
     if len(opts.hold) != 2 or {p.name for p in opts.hold} != required_holds:
         raise ValueError("Provide both current node hold records")
@@ -114,6 +170,11 @@ def main() -> None:
             raise ValueError("A current hold reserves a selected node")
     native_packages = project / "incoming/primus-v26.10.0-megatron-lm-4b4acac9-source-v1"
     read_pinned(native_packages / "source-receipt.json", "ea5ef1794b2159612bd02e17328789d222fb1e47acfed8d1a55429ea96a1f427")
+    qualifier = None
+    if label == HELPER_SCOPE:
+        native_packages, qualifier = verify_native_dataset_provider(opts, plan, project)
+    elif opts.original_plan or opts.dataset_qualification or opts.dataset_qualification_sha256:
+        raise ValueError("The original scope does not accept a changed dataset provider")
     primus = project / "incoming/amd-primus-v26.10.0-b66e63e1-source-v1"
     read_pinned(primus / "source-receipt.json", "9e752119650fa28c6c3d2ff7cd07e07886767fa8b02a7a74772701a49b3f14ce")
     plan_path = opts.plan.resolve(strict=True)
@@ -156,12 +217,14 @@ def main() -> None:
         *plan["megatron_argv_candidate"],
     ]
     if not opts.execute:
-        print(json.dumps({"scope": label, "argv": cmd, "nodes": admission, "validated_cli_step": cli["slurm_step"]}))
+        print(json.dumps({"scope": label, "argv": cmd, "nodes": admission, "validated_cli_step": cli["slurm_step"],
+                          "dataset_helper_qualifier": qualifier}))
         return
     output.mkdir(mode=0o700)
     with (output / "intent.json").open("x", encoding="utf-8") as handle:
         json.dump({"scope": label, "argv": cmd, "nodes": admission, "plan_sha256": opts.plan_sha256,
                    "cli_sha256": opts.verified_cli_sha256, "validated_cli_step": cli["slurm_step"],
+                   "dataset_helper_qualifier": qualifier, "dataset_qualification_sha256": opts.dataset_qualification_sha256,
                    "utc": datetime.now(timezone.utc).isoformat()}, handle)
         handle.flush()
         os.fsync(handle.fileno())
