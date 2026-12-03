@@ -10,6 +10,7 @@ import typing
 from check_primus_dtk_provider import read_pinned
 from primus_qwen235b_hf_partition import layer_bounds, load_megatron_rank
 from qwen235b_frozen_megatron_data import FrozenTokenDataset
+from qwen235b_megatron_rank_preflight import verify_live_groups
 
 
 def verify_runtime_args(args, plan) -> None:
@@ -23,6 +24,7 @@ def verify_runtime_args(args, plan) -> None:
         "global_batch_size": plan["global_batch"], "micro_batch_size": plan["micro_batch"],
         "seq_length": plan["sequence_length"], "max_position_embeddings": 262144,
         "calculate_per_token_loss": True, "sequence_parallel": plan["tp"] > 1, "transformer_impl": "local",
+        "apply_rope_fusion": False,
         "moe_grouped_gemm": False, "moe_router_pre_softmax": False, "moe_aux_loss_coeff": 0.0,
         "moe_router_load_balancing_type": "none", "attention_dropout": 0.0, "hidden_dropout": 0.0,
         "dataloader_type": "single",
@@ -102,6 +104,9 @@ def main() -> None:
         from megatron.core import parallel_state
 
         before = read_device("provider entry")
+        topology = verify_live_groups(tp=plan["tp"], pp=plan["pp"], ep=plan["ep"], ranks_per_node=8)
+        if plan["pp"] > 1 and not topology["pipeline_spans_hosts"]:
+            raise RuntimeError("This scope requires physical inter-host pipeline communication")
         model = model_provider(gpt_builder, *args, **kwargs)
         if start_step:
             pp_rank = parallel_state.get_pipeline_model_parallel_rank()
@@ -116,6 +121,7 @@ def main() -> None:
             rank=plan["lora_rank"], alpha=plan["lora_alpha"], seed=plan["seed"],
         )
         evidence["trainable_names"] = trainable
+        evidence["native_topology"] = topology
         evidence["memory_before_provider"] = before
         evidence["memory_after_weight_load_and_lora"] = read_device("after local weight load and LoRA")
         if plan.get("technical_no_checkpoint", False):

@@ -53,6 +53,10 @@ def main():
         "slurm_step": f"{parent}.{step}", "native_cli_accepted": True, "configured_rank_count": rank_count,
         "visible_device_count": observed_cards, "actual_distributed_ranks": 0,
         "checkpoint_payload_bytes_read": 0, "optimizer_updates": 0,
+        "validated_megatron_argv_sha256": sha256(
+            json.dumps(plan["megatron_argv_candidate"], separators=(",", ":")).encode()
+        ).hexdigest(),
+        "plan_sha256": opts.plan_sha256,
         "native_model_config": type(model_cfg).__name__, "native_run_config": type(runner).__name__,
         "native_cli_stdout_sha256": sha256(recorded.getvalue().encode()).hexdigest(),
     }, sort_keys=True))

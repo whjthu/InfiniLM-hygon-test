@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "id": "qwen-dtd-joint-texture-attributes-sft320-v1",
+  "state": "PREPARED_SOURCE_PENDING_NATIVE_DATA_AND_SCOPED_USE",
+  "goal": "对一张自然纹理图输出词表中的多个视觉属性。用原始 Qwen3-VL-8B 和同图词频基线比较，验看多标签检出和错误。",
+  "source": {
+    "official": "https://www.robots.ox.ac.uk/~vgg/data/dtd/",
+    "paper": "https://www.cv-foundation.org/openaccess/content_cvpr_2014/html/Cimpoi_Describing_Textures_in_2014_CVPR_paper.html",
+    "data": "datasets/multimodal-releases/dtd-joint-texture-attributes-v1",
+    "receipt_sha256": "afc2dbf28e1bcf2a0e3f6c22a49615c93404a17dd2e2e37621d6d50de0077b34",
+    "official_partition": 1,
+    "partition_rule": "官方第一划分；按内容 SHA 去重；固定保留 train 1874/dev 1872/test 1877。",
+    "rows": {
+      "train": 1874,
+      "dev": 1872,
+      "test": 1877
+    },
+    "attributes": 47,
+    "multi_label_images": 892,
+    "scope": "Oxford 发布面向研究。逐图保留原归档成员和 SHA 的私有索引，单图授权尚未独立验证。正式训练与发布范围不得由 pilot 标签推定。",
+    "formal_training_authorized": false,
+    "derivative_checkpoints_release_reviewed": false
+  },
+  "prepare": {
+    "kind": "zero-DCU host readback of immutable original input",
+    "source_root": "incoming/qwen-dtd-joint-texture-contract-v1",
+    "exact_source_files": {
+      "tools/vlm_long_training/dtd_texture_contract.py": "0dd0a8bcd890a7c68b6157df1a723312f9d2bd654a91a4d379215050a31fee0f",
+      "tools/vlm_long_training/predict_dtd_qwen_texture.py": "bf7ce7c37f3ae88e34fca8144161d1655bd9740cb50417f90f688d141da4b3ff",
+      "tools/vlm_long_training/predict_eurosat_closed10_v2.py": "5f195d21c3e1b1a25b4b0268f206a612b7afe2a5ba0bb2a35838a93ad3d3629d",
+      "tools/vlm_long_training/score_eurosat_hierarchy_pair.py": "c36590f02e8388b677aa48ae59c65f03cbb945d3bca880924494b85863b197ce"
+    },
+    "argv": [
+      "/usr/local/python3.12/bin/python3",
+      "-B",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/qwen-dtd-joint-texture-contract-v1/tools/vlm_long_training/dtd_texture_contract.py",
+      "prepare",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/dtd-joint-texture-attributes-v1",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/qwen-dtd-joint-texture-frozen-input-v1"
+    ],
+    "output": "results/qwen-dtd-joint-texture-frozen-input-v1",
+    "run_on_shared_storage": true,
+    "writes": [
+      "input-receipt.json",
+      "train.jsonl",
+      "dev.jsonl",
+      "dev-prompts.jsonl",
+      "test-prompts.jsonl"
+    ],
+    "evidence": "本机独立 47 标签合成数据过全流程处理和评分，尚未在实际冻结共享数据上执行。准备和开发验证均不打开盲集答案与原归档私有索引。"
+  },
+  "recipe": {
+    "base": "Qwen3-VL-8B-Instruct",
+    "method": "语言层 LoRA SFT，冻结视觉与对齐层。训练目标为按词表排序的多个已标正标签 JSON 数组。",
+    "precision": "BF16",
+    "attention": "sdpa",
+    "sequence_limit": 4096,
+    "max_pixels": 262144,
+    "rank": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "learning_rate": 5e-05,
+    "scheduler": "AdamW / cosine",
+    "seed": 42,
+    "updates": 320,
+    "save_every": 40,
+    "global_batch": 64,
+    "nominal_image_exposures": 20480,
+    "bases_compared": [
+      "same input native Qwen",
+      "deterministic train-label frequency prior"
+    ],
+    "proposed_native_qualification": {
+      "nodes": 1,
+      "cards": 8,
+      "grad_accumulation": 8,
+      "updates": 2,
+      "optimizer_horizon": 320,
+      "real_update_and_reload_required": true
+    },
+    "proposed_full": {
+      "nodes": 8,
+      "cards": 64,
+      "grad_accumulation": 1,
+      "each_rank_batch": 1,
+      "time_bound": "两步真实量测与首个完整重载通过后按测得单步与保存时间冻结预算。当前没有 Slurm 分配或提交句柄。"
+    },
+    "scoped_use": "预期仅内部研究；两步与320步需核对实际数据用途范围，尚未声称已批准。"
+  },
+  "evaluation": {
+    "selection": "只用固定 dev，根据 recorded-label F1 选择正式检查点；盲测只评分冻结版。",
+    "same_image": "对所有 1877 张独立盲图比较基座与冻结 adapter。单卡只加载一次原版 BF16/SDPA，按每个相同输入张量摘要对照；每臂 greedy、单 beam、128上限，保留缺失/失败/非法/cap。",
+    "blind_isolation": "预测容器只挂相关媒体、无答案 prompts、准备回执与模型，排除 train/dev监督、原测试原件、原归档索引和金标。评分器接收落盘预测 SHA 后才开独立金标。",
+    "prior": "训练集中各词频率排序；开发集 k=1..5 最大样本F1，平局取较小 k；冻结后对同一盲测分数。无需图或模型。",
+    "quality_gate": {
+      "candidate_vs_native_base_abs_sample_recorded_f1_gain": 0.03,
+      "candidate_vs_train_prior_positive_gain": true,
+      "base_delta_bootstrap_lower_bound_gt": 0,
+      "missing_or_failed_rate_at_most": 0.02
+    },
+    "report": "逐图 recorded-label F1，宏/微 F1、已标阳性召回、多标签切片、47词支持数、失败分母。缺省未标属性仍未知。按去重的图配对 bootstrap 2000 次；源无摄影者组，不能声称按摄影者独立。",
+    "scope": "官方 split1 上的纹理描述研究对照，结果只验证域内属性标注的一致性。"
+  },
+  "needed_next": [
+    "在共享盘按冻结 SHA 运行真实 zero-DCU 输入准备，确认实际分母和数据用量范围。",
+    "用实际预处理验证一臂两步和 checkpoint 读取，再固定资源启动同版320步。当前无 GPU 提交、无权重或效果交付。"
+  ]
+}
