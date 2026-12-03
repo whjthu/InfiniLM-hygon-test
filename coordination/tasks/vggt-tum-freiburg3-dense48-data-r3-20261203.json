@@ -1,0 +1,135 @@
+{
+  "calibration_source": "https://cvg.cit.tum.de/data/datasets/rgbd-dataset/file_formats#calibration_of_the_color_camera",
+  "cards": 0,
+  "cpus_per_task": 1,
+  "data_request": {
+    "outputs": [
+      "original archive URL/SHA256 and license",
+      "at least 12 calibrated RGB-D pairs per recording, frame identities and disjointness report",
+      "bidirectional reprojection and paired NPZ manifest supported by tools/score_vggt_tum_saved_head.py"
+    ],
+    "proposal": "At least two unused official TUM RGB-D recordings from distinct scenes. Audit against every historical train, development and scored recording before freezing any selection.",
+    "state": "NEW_HOLDOUT_NEEDED"
+  },
+  "evidence": {
+    "assets_local_receipt_sha256": "09f2fb3b29a27d4f747581762b7f3db3d4d518864e69390c082d2f0b0d89d9cb",
+    "local_verification": {
+      "default_windows": 12,
+      "dense_windows": 48,
+      "invalid_windows_rejected": 5,
+      "rejected_inadequate_novelty_before_publish": true,
+      "verified_uneven_two_epoch_order": true
+    },
+    "node_in_allocation": true,
+    "original_data_and_first_update": "results/bw1000/2026-12-03/vggt-tum-freiburg3-update4243-paired-development.json",
+    "original_epoch": "results/bw1000/2026-12-03/qwen4200-evaluations-and-vggt-freiburg3-24-updates.json",
+    "original_independent_test": "results/bw1000/2026-12-03/occupied-cards-minicpm-cp400-warm128-and-vggt-blind23.json",
+    "parent_local_receipt_sha256": "bfc7ba3207f8a8672ddcdd38e0d2ae14277a8a0a8ba57c39f66853e161c1c7de",
+    "parent_observed_at": "2026-12-03T07:51:47.385048+00:00",
+    "parent_running": true
+  },
+  "holdout_manifest": "datasets/multimodal-releases/tum-vggt-freiburg1-xyz-fr2-desk-eval23-v1/manifest.jsonl",
+  "holdout_sha256": "183c2358602c492985d691362110cf32be9eaf34fafbe824fea5850077c5b02f",
+  "label": "vggt-tum-freiburg3-dense48-data-v1-r3",
+  "license": {
+    "id": "CC-BY-4.0",
+    "source": "https://cvg.cit.tum.de/data/datasets/rgbd-dataset#license"
+  },
+  "memory_MiB": 6144,
+  "minutes": 10,
+  "nodes": [
+    "f14r3n02"
+  ],
+  "ntasks": 3,
+  "output": "datasets/multimodal-releases/vggt-tum-freiburg3-dense48-data-v1-r3",
+  "owner": "whjthu",
+  "parent": "1194900",
+  "preparation": {
+    "arguments": [
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/attempts/vggt-tum-freiburg3-dense48-data-v1-r3/coordination/tasks/vggt-tum-freiburg3-dense48-data-r3-20261203.json",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/vggt-tum-freiburg3-dense48-data-v1-r3"
+    ],
+    "entry": "tools/prepare_vggt_fr3_train_dev.py",
+    "env": "Reuse the CPU interpreter and NumPy/Pillow from original 1194900.4241. Place the pinned pilot module on PYTHONPATH. Stage the exact source bundle and create a new output directory exclusively before invoking srun.",
+    "prior_cli_failure": "1194900.4265 FAILED 2:0. argparse exited before reading data. Pass the three positional arguments accepted by the actual entry.",
+    "prior_rank_failure": "1194900.4269 FAILED 1:0 before archive reads: the entry requires exactly one rank per recording; require three Slurm ranks with one CPU each.",
+    "prior_step": "1194900.4241",
+    "state": "LOCAL_VERIFIED_AWAITING_REMOTE_DATA_BUILD",
+    "submitted": false
+  },
+  "prior_training_release": {
+    "manifest": "datasets/multimodal-releases/tum-vggt-freiburg3-train-development-v1/manifest.jsonl",
+    "min_fully_new_training_pairs": 24,
+    "sha256": "8fa10be437655ef33d415d24779f89d05a42656297ece3d90ef99ac624289b18"
+  },
+  "recordings": [
+    {
+      "bytes": 781054296,
+      "file": "datasets/domain-public-v1/tum-fr3-nostructure-texture-near-withloop/rgbd_dataset_freiburg3_nostructure_texture_near_withloop.tgz",
+      "min_accepted": 24,
+      "sequence": "freiburg3_nostructure_texture_near_withloop",
+      "sha256": "a06ea57c70e8ea1b2c1b6eb2e5e97066d39c8eba3a78d1f0d544418e0206ef3a",
+      "split": "train",
+      "windows": 48
+    },
+    {
+      "bytes": 520806553,
+      "file": "datasets/domain-public-v1/tum-fr3-structure-texture-far/rgbd_dataset_freiburg3_structure_texture_far.tgz",
+      "min_accepted": 24,
+      "sequence": "freiburg3_structure_texture_far",
+      "sha256": "3f58c707f54c93b68fecd77293630e96a76d7b0f2703eb8ad9cff45ba4bbb81a",
+      "split": "train",
+      "windows": 48
+    },
+    {
+      "bytes": 497551823,
+      "file": "datasets/domain-public-v1/tum-fr3-large-cabinet/rgbd_dataset_freiburg3_large_cabinet.tgz",
+      "min_accepted": 12,
+      "sequence": "freiburg3_large_cabinet",
+      "sha256": "0afb48b9c437f2a63bda261cdb0f8bd2ed600771c50774dcb3dc393ba1047cd9",
+      "split": "development"
+    }
+  ],
+  "schema": 1,
+  "scope": "Data preparation only. Sample up to 48 time windows on each of two training recordings, require bidirectional reprojection and at least 24 training pairs per recording, and retain the existing 12-pair development recording.",
+  "source_download_receipt_sha256": "57759759fbc0bc29d9e9cb7f808736f4329af6d42da1d5547a77fac4ab7b1838",
+  "source_files": {
+    "code/bw1000/training-domain-pilot-v1/tum_vggt_pair.py": "c453a9c561c6411b8c2f25652f5c004c928db423c03ca0a45eba7d47ed9e3962",
+    "tools/audit_vggt_tum_scale_archives.py": "869ae7f2c0413589b72021ea6179ffa7e57509d8c8cbfcff395b2b12c31f11cf",
+    "tools/bind_vggt_tum_dev_rgb.py": "8cac4f480f6e2229f08dc9542e2ca3a79d84744fee2f116a3487a0da62e6b1f2",
+    "tools/plan_vggt_tum_public_dev_trajectories.py": "20f7112c7f71043c0efa9ee4fb3fb9d25cd8aff573fe2c81c642a71039b1eaf6",
+    "tools/prepare_vggt_fr3_train_dev.py": "c7bf74751b1a23b3ea0a3e7062c13708b557c0018322ac6af71a2c9c4833dac3",
+    "tools/prepare_vggt_tum_cross_camera_dev.py": "bcbb8946257f80c3114519f092d0fb5e0f5379aa8ffa49032ddaa805129d558f",
+    "tools/qualify_tum_scale_reprojection.py": "1210a9611a77e2f3fec937a3a1c7aafe2d751cfc87b22ccde5494d6c9785fab5"
+  },
+  "training": {
+    "acceptance": "AUC@30 +3 absolute percentage points versus original on at least two new independent recordings, neither recording more than 2 points worse. Report AUC@5/15, rotation and translation error, denominator and failed predictions. Score prior CP24 side by side. The already scored 23-pair corpus is a fixed regression, never a selection metric. If improved, run a separate equal-update 24-pair control to attribute the effect to data rather than exposure.",
+    "artifact": "VGGT camera head for calibrated static-indoor RGB pose estimation",
+    "batch_pairs": 1,
+    "cards": 1,
+    "entry": "tools/train_vggt_fr3_camera_epoch.py",
+    "learning_rate": 2e-05,
+    "method": "Native BF16 camera-head AdamW from original weights; aggregator frozen. Same loss and optimizer as original 24 update run.",
+    "planned_update_range": [
+      192,
+      384
+    ],
+    "remaining_claim_inputs": [
+      "data_step",
+      "manifest_sha256",
+      "receipt_sha256",
+      "expected_data_counts",
+      "expected_training_recordings",
+      "update_pair",
+      "expected_optimizer_updates"
+    ],
+    "runtime_and_weight_claim": "coordination/tasks/training-vggt-tum-freiburg3-camera-epoch-20261203.json",
+    "source_sha256": {
+      "tools/train_vggt_fr3_camera_epoch.py": "29fc3df0dadcc368a1e71f6a89511bc507b12fc0349db8a523c42bd1113a401f",
+      "tools/train_vggt_fr3_camera_step.py": "82a7cb1b134d2b60c7723a4a30721406a77d7dcc2b26819d42427baea36fc50d"
+    },
+    "state": "PREPARING",
+    "training_epochs": 4
+  }
+}
