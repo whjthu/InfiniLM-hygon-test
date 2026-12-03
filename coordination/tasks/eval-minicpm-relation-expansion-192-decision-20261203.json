@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "registered_on": "2026-12-03",
+  "parent_plan_sha256": "1a5304057cadefe32688ee3814120cf45021eb628c1e3a223b6f958e93feaac7",
+  "pilot_and_independent_readback": ["1103606.7385", "1103606.7387"],
+  "independent_readback_sha256": "c609a0e4e86fcfb09fba90db801871ac89898096ec1efd7cbb85dae250b19dcf",
+  "host_preflight_sha256": "25230da6cfc78d6a523cf317050bed7b5ac2be33458f2b058249c28d65bb7efe",
+  "full_worker_sha256": "191b2e54ecc733238460995599ab18539a5869fcf580b8225037c3d508ea6257",
+  "before_evaluation": {
+    "candidate_native_step": null,
+    "fixed_open_images_questions": 358,
+    "fixed_open_images_photo_groups": 91,
+    "fixed_open_images_receipt_sha256": "b5f45c4208e36b3d102ab2b7cc803975d7c02912642b9356bc3544a6ddb2ac8e",
+    "reference_native_step": "1103606.7219"
+  },
+  "decision": {
+    "benefit_metric": "Absolute candidate-minus-reference accuracy on the same 358 questions, both using the fixed short-answer template and decode policy. A missing, capped or invalid response receives zero.",
+    "minimum_useful_gain_absolute": 0.05,
+    "minimum_absolute_gain_rationale": "At this fixed denominator a five-point difference takes at least 18 extra correct answers and justifies the next stage of cross-domain training.",
+    "paired_interval": "Resample the same 91 photo groups with replacement in paired fashion, 5000 draws, seed 20261203. Calculate question-weighted accuracy difference in every resample and report the percentile 95% interval. Require its lower bound to exceed zero before expanding.",
+    "retention": "At least 185 correct answers out of the same 210 COCO questions, compared with the original 194. No new capped or missing responses relative to the fixed reference.",
+    "if_inconclusive": "Keep the original adapter. Archive per-direction scores and uncertainty. Use a separate development release to design the next candidate and leave the blind set frozen.",
+    "claim_limit": "Source-generalization research only. Cross-source author identity cannot be completely recovered from the original COCO source."
+  }
+}
