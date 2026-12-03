@@ -1,0 +1,44 @@
+{
+  "base_gpu_preflight": false,
+  "candidate_method": "Freeze the native VGGT aggregator and DPT depth head; calibrate prediction to metres using only sparse observed input, then learn the residual only at unobserved valid pixels.",
+  "cards": 0,
+  "current_authority": "Data-stage preflight only; existing receipt has formal_training_authorized=false.",
+  "dataset": "datasets/multimodal-releases/tum-rgb-sparse-dense-metric-depth-v1",
+  "dataset_sha256": "739fd876b486f0ea08d3f9a16e8d3dc76f794d479c3db0d7560681223c41ba54",
+  "entry": "tools/geometry_long_training/vggt_metric_depth.py",
+  "entry_sha256": "04e5c7b857471edaa2ed186d192e5964412eeb8a608f8a8f319b11a30a1017bd",
+  "id": "vggt-tum-metric-depth-frozen-inputs-cpu-v1",
+  "known_dev_controls": {
+    "nearest_sparse_interpolation": {
+      "MAE_m": 0.024,
+      "RMSE_m": 0.0971,
+      "dev_samples": 24
+    },
+    "receipt_sha256": "2a6f44f0e3e49731524597e5fc775157825be9abae74d801d3949a6c6bae391a"
+  },
+  "label": "vggt-metric-depth-native-input-cpu-v1",
+  "memory_mib": 8192,
+  "minutes": 10,
+  "node": "f13r2n01",
+  "parent": "1103606",
+  "planned_comparison": "Nearest sparse interpolation, frozen native sparsely calibrated DPT, and the fitted residual head. Evaluate identical frames and preserve invalid/missing predictions and sparse-anchor error. Freeze test targets separately.",
+  "purpose": "Control the separate VGGT metric-depth completion experiment. A target CPU input check must verify all small manifest bytes, then decode representative exact RGB and metric depth payloads.",
+  "raw_receipts": {
+    "data_contract": "800534dd1ddf4892913dc656bffe0314",
+    "native_source": "ccfa0b200887406d9f0c7288e2e14015"
+  },
+  "recording_groups": {
+    "dev": 1,
+    "test": 1,
+    "train": 3
+  },
+  "runtime": "results/gemma-vizwiz6000-base-lrhalf-64-v1/runtime.json",
+  "runtime_sha256": "952ff1edb09a284cd43582007443c142c36c12917e18a4ac8753a6369171ef11",
+  "scaling": "1-DCU forward/backward and checkpoint after CPU and use approval. Measure repeated steps and recovery before fixing duration or larger topology. No deployment claim from one blind trajectory.",
+  "schema": 1,
+  "split_rows": {
+    "dev": 720,
+    "test": 1120,
+    "train": 4800
+  }
+}
