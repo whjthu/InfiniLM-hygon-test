@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "id": "sdxl-coco4000-foreground-mask-preparation-v1",
+  "owner": "bw1000",
+  "state": "EXACT_ZERO_DCU_MATERIALIZATION_PENDING",
+  "purpose": "物化可核权COCO4000中真实前景实例掩码，在一个零卡步骤中验证原照片文件、掩码、覆盖和冻结切分。",
+  "scope": "仅为独立SDXL同数据原MSE与前景加权对照准备数据。0设备、0模型加载、0优化器更新，与计数4343数据和效果独立。集合沿用已准入COCO4000用途。",
+  "resource": {
+    "parent": "1194900",
+    "node": "f12r3n17",
+    "nodes": 1,
+    "tasks": 1,
+    "memory_MiB": 12288,
+    "minutes": 10,
+    "gpu_cards": 0,
+    "expected_seconds": [
+      45,
+      160
+    ],
+    "lease_and_scope": "精确编号原生账户，保留 .4192 零卡心跳。新鲜检查目标节点、保留文件和同名/输出去重后一次提交。让Slurm默认分配CPU。",
+    "placement_preflight_request": "f4bc6c690d7c45c08cfd5865047679e2",
+    "placement_preflight_utc": "2026-12-03T15:24:02.404959+00:00",
+    "placement_preflight_wrapper_sha256": "bc3741fb21250a1416f558a48e894478c903ccea226d9774e8208cba4ce1d393",
+    "target_interpreter": "/usr/local/python3.12/bin/python3",
+    "pillow": "11.0.0"
+  },
+  "materialization": {
+    "bundle": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-coco4000-foreground-mask-preparation-v1",
+    "bundle_expected_source_files": {
+      "tools/sdxl_long_training/coco_foreground_masks.py": "da88825e319c169f363c6ac2898abab772facb6c56af19752ea32a7c2936038f",
+      "tools/sdxl_long_training/coco_spatial_caption.py": "31190e0043b5e69a48dabff94536cb22bc9efc4e7e1c9fd0d9e70dd9668b4aae"
+    },
+    "source": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1",
+    "original_manifest_sha256": "098ce415505a1d3b4ea52f12e33bebc993f43d59d3bbe9ad3e5e904bdf49748c",
+    "original_receipt_sha256": "938299381dd1c7382ce16f0640de08b6c364e8994554c82cdd25d2a137547ec2",
+    "annotations": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/domain-public-v1/coco-2017-annotations/annotations_trainval2017.zip",
+    "annotation_sha256": "113a836d90195ee1f884e704da6304dfaaecff1f023f49b6ca93c4aaae470268",
+    "admission_worker": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-configurable-resolution-945f17eaff4b8eb2/tools/sdxl_long_training/data.py",
+    "admission_worker_sha256": "54fdfbc8246fbdeab29d80b3381c6e0ddb3c8cafc866d0ba38dd6b3d65004e05",
+    "output": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen01-coco4000-foreground-masks-paired-v1",
+    "output_contract": [
+      "manifest.jsonl",
+      "admitted.json",
+      "receipt.json",
+      "excluded.private.jsonl",
+      "masks"
+    ],
+    "design": "投影冻结COCO非crowd多边形，原512中心裁剪占比至少0.4%方纳入对应前景。实际掩码在512裁剪上需同时存在0和255。原JPEG以共享盘硬链保留，开发/盲测行逐对象相等且分组无交集。用已验证 data.py --mask-required 的同一 admit 函数核查全部实际 JPEG/PNG、字节、尺寸、分母和身份，最后一次重命名发布。",
+    "geometry_preview": {
+      "original": 4000,
+      "geometric_candidate": 3872,
+      "no_foreground_geometry": 128,
+      "actual_masks_written_at_preview": 0,
+      "request": "234d7014d79c40c994f7563af63c2f0a"
+    },
+    "minimum_required": {
+      "train": 2000,
+      "min_train_groups": 300,
+      "dev": 256,
+      "test": 256
+    },
+    "exclusion_record": "同一冻结收据列无前景、裁剪后空、裁剪后全覆盖三种数量及排除ID和group的私有哈希。"
+  },
+  "native_argv": [
+    "srun",
+    "--jobid=1194900",
+    "--nodes=1",
+    "--ntasks=1",
+    "--mem=12288M",
+    "--gres=none",
+    "--exact",
+    "--immediate=45",
+    "--kill-on-bad-exit=1",
+    "--time=00:10:00",
+    "--nodelist=f12r3n17",
+    "--job-name=sdxl-coco4000-foreground-mask-preparation-v1",
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-coco4000-foreground-mask-preparation-v1/tools/sdxl_long_training/coco_foreground_masks.py",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/domain-public-v1/coco-2017-annotations/annotations_trainval2017.zip",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen01-coco4000-foreground-masks-paired-v1",
+    "--manifest-sha",
+    "098ce415505a1d3b4ea52f12e33bebc993f43d59d3bbe9ad3e5e904bdf49748c",
+    "--annotations-sha",
+    "113a836d90195ee1f884e704da6304dfaaecff1f023f49b6ca93c4aaae470268",
+    "--admission-worker",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-configurable-resolution-945f17eaff4b8eb2/tools/sdxl_long_training/data.py",
+    "--admission-worker-sha",
+    "54fdfbc8246fbdeab29d80b3381c6e0ddb3c8cafc866d0ba38dd6b3d65004e05"
+  ],
+  "acceptance": "原编号CPU步骤 COMPLETED/0:0且未分配gres；原数据、标注、导出器、真实加载器和最终三类输出SHA闭合。保留全部拒绝。数据资格通过后另以相同曝光、相同遮罩数据和初始化做加权MSE vs原MSE配对。原 .7190 验证的是另一套24训练图的8卡小样。"
+}
