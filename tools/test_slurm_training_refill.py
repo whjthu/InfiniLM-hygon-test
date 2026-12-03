@@ -10,6 +10,19 @@ import slurm_training_refill as refill
 
 
 class RefillTests(TestCase):
+    def test_superseded_terminal_entry_cannot_be_scheduled_again(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / 'control/training-submission-queue/superseded'
+            folder.mkdir(parents=True)
+            refill.publish(folder / 'old-scope.json', {'id': 'old-scope',
+                           'status': 'SUPERSEDED_BY_COMPLETED_NATIVE_STEP', 'step': '1.5',
+                           'native': ['1.5|COMPLETED|0:0|00:01:42|replacement']})
+            with patch.object(refill, 'accounting') as accounting:
+                result = refill.reconcile(root, root, 'old-scope', {})
+            accounting.assert_not_called()
+            self.assertEqual(result['native'], {'step': '1.5', 'state': 'COMPLETED', 'exit_code': '0:0'})
+
     def test_busy_layout_still_prepares_reviewable_input_proof(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()

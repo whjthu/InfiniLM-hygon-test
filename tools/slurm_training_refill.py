@@ -29,6 +29,16 @@ def accounting(case):
 
 
 def reconcile(project, home, key, case):
+    closure = project / 'control/training-submission-queue/superseded' / f'{key}.json'
+    if closure.is_file():
+        receipt = read(closure)
+        step = receipt.get('step', '')
+        if (receipt.get('id') != key or receipt.get('status') != 'SUPERSEDED_BY_COMPLETED_NATIVE_STEP'
+                or not isinstance(step, str) or not re.fullmatch(r'[0-9]+\.[0-9]+', step)
+                or not any(isinstance(row, str) and row.startswith(f'{step}|COMPLETED|0:0|')
+                           for row in receipt.get('native', []))):
+            raise ValueError('The superseded queue entry lacks consistent native terminal evidence')
+        return dict(status='NATIVE_OBSERVED', native=dict(step=step, state='COMPLETED', exit_code='0:0'))
     existing = accounting(case)
     if existing:
         return dict(status='NATIVE_OBSERVED', native=existing)
@@ -147,6 +157,8 @@ def accept_reviewed(project, home, plan, plan_sha, approvals, approval_sha, appr
     ledger.mkdir(exist_ok=True)
     for key, approved_preflight in sorted(approvals.items()):
         case = plan["jobs"][key]
+        if (project / 'control/training-submission-queue/superseded' / f'{key}.json').is_file():
+            raise ValueError('This queue entry already has a superseding terminal step')
         if not case["production_inventory"] or not requested_layout(case):
             raise ValueError("Acceptance requires a real full-dose training and an explicit node layout")
         entry = read(home / f"{key}-refill-preflight.json")
