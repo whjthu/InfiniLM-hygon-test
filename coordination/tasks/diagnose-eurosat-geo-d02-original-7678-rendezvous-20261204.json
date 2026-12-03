@@ -1,0 +1,42 @@
+{
+  "status": "ORIGINAL_TERMINAL_FAILED_SOURCE_CORRECTION_ONLY",
+  "scope": "GEO-D02 per-pixel multispectral indices from RGB, point-only two-update qualification",
+  "original": {
+    "slurm_step": "1103606.7678",
+    "node": "f12r2n12",
+    "dcu_count": 8,
+    "source_commit": "f1ce951440a0b00d15dbb8d1f954167e70edbd2d",
+    "submit_request": "b40d35e0e6604686be98802ce9e57aca",
+    "slurm_accounting_request": "a73f7ec18fec412ab15e569a8f143a60",
+    "terminal_state": "FAILED",
+    "exit_code": "1:0",
+    "elapsed_seconds": 250,
+    "launch_log_observation_request": "c6de46dee1184456858678690dea7215",
+    "launch_log_sha256": {
+      "stdout": "603cde3fb6156b1573795a92e1d7afcb139a86c4eec74fc60353acfb605d94db",
+      "stderr": "8fc72b0e534c213d92489c38db4a7dc94b787cdf00fec2ed73318f51ecafb312"
+    },
+    "launcher_sha256": "e522eca6ce1061e0fa06a76fac50868aa6e21e52da3dc5bc5b39f8583b10713a",
+    "trial_sha256": "dbc76295997bbe025c34590e56a28dd21df6620af7480dd3a0b78cfcc37427ad",
+    "approved_output": "results/eurosat-geo-d02-point-pilot-v3/continuous",
+    "approved_output_observed": false,
+    "cause": "The single-node torchrun --standalone path selected the c10d endpoint localhost:37385. The isolated target container repeatedly failed resolution with gai -3 before torchrun finished creating the TCPStore, then raised RendezvousConnectionError.",
+    "planned_optimizer_updates": 2,
+    "confirmed_optimizer_updates": 0,
+    "confirmed_image_presentations": 0
+  },
+  "source_correction": {
+    "path": "tools/geometry_long_training/eurosat_dense_point_pilot_v4/native_srun.py",
+    "sha256": "e74ed969f83b631c51a2579c7f7a8a9e68ca1877eab2deebe6cb02ffabc9ffbb",
+    "change": "Use static torchrun rendezvous with numeric IPv4 loopback and the explicitly scoped port for one node. Multiple nodes retain the first admitted host, fixed port and native node ordinal.",
+    "local_cpu_checks": [
+      "One-node and two-node torchrun argv match the intended scope",
+      "All pre-existing non-worker functions have identical Python AST",
+      "Loopback resolves as a numeric address without DNS"
+    ],
+    "target_container_verified": false,
+    "target_device_verified": false,
+    "trained_checkpoint_exists": false,
+    "resubmitted": false
+  }
+}

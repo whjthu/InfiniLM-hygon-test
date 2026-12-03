@@ -1,0 +1,60 @@
+{
+  "schema": "infinilm.qwen235b-native-rmsnorm-sequence-parallel/v1",
+  "original_failure_step": "1194900.4477",
+  "root_cause": "Local TorchNorm asserted persistent fused normalization with no Apex or Transformer Engine. Its stock next guard also rejects sequence parallel. Qwen TP>1 MoE requires sequence parallel in the chosen Megatron path.",
+  "implementation": {
+    "upstream_core_commit": "4b4acac9a1d28ea6829c8d4f566d75698a21249d",
+    "changed_file_in_new_provider": "megatron/core/transformer/torch_norm.py",
+    "original_sha256": "98259df6a9f8ad565160731e322c7b7b4f9b222fac2e459cd3610c0cbdad34dc",
+    "patched_sha256": "07275786d962e3916b54a760e314faf327314c7f6d49372653c9969501825918",
+    "unchanged_megatron_tp_finalizer_sha256": "4b9cfce7c55487a606d3c5192b8da8044a6383bcc670e0ded18846b6d3221c1b",
+    "unchanged_compiled_helper_sha256": "1a09c475d7698a466aaa006dcdd8cbb30f139f5334ea8018a3d050a2d9dd08bf",
+    "source_install_script": "tools/qwen235b_prepare_sequence_rmsnorm_provider.py",
+    "source_install_script_sha256": "e9d09ed0b4cc207b9ab5600167082c32372b88030b9f00146b87accf34271362",
+    "runtime_check_source": "tools/check_qwen235b_local_sequence_rmsnorm.py",
+    "runtime_check_source_sha256": "02d5cffc290ac657cfe7250298d8e8e28052d6022fbf091f0d66120ecdcac5d8",
+    "description": "Use original torch.nn.RMSNorm on each locally complete hidden vector, allocate the original type explicitly and retain Megatron's native replicated-weight TP SUM. The code keeps ordinary LayerNorm SP and unsupported persistent fused paths rejected.",
+    "required_cli_flag": "--no-persist-layer-norm",
+    "required_preserved_flag": "--sequence-parallel"
+  },
+  "CPU": {
+    "step": "1194900.4481",
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "wall_seconds": 103,
+    "ranks": 2,
+    "backend": "gloo",
+    "dcu_count": 0,
+    "dtype": "BF16",
+    "full_weight_bytes_read": 0,
+    "whole_model_optimizer_updates": 0,
+    "tests": [
+      {
+        "hidden_size": 4096,
+        "forward_bit_exact": true,
+        "input_grad_bit_exact": true,
+        "native_tp_sum_bit_exact": true,
+        "max_weight_gradient_delta": 9.5367431640625e-7,
+        "bf16_bound": 0.0000025853514671325684
+      },
+      {
+        "hidden_size": 128,
+        "forward_bit_exact": true,
+        "input_grad_bit_exact": true,
+        "native_tp_sum_bit_exact": true,
+        "max_weight_gradient_delta": 0.000030517578125,
+        "bf16_bound": 0.000052094459533691406
+      }
+    ]
+  },
+  "shared": {
+    "provider": "incoming/qwen235b-megatron-local-rmsnorm-sp-v1/provider",
+    "install_receipt_sha256": "d9b1bd813a2d3b8a9903d78855fdc47c5edb74c3e4630476a94caad21963b356",
+    "qualification_receipt_sha256": "a513994cf429c2f5602e1f8c35d25b9c794128ff962dd91fa54beb6c3731bb2d",
+    "native_request": "f1072b8ac7a14b57a6b563c708b2cc49",
+    "native_wrapper_sha256": "57264439baf204b6f14a774f4a8efc7799dc9352b081beff4e3b808c1d8416c5",
+    "independent_terminal_request": "b6d6d6f91fcb458bbd74dececaba0646",
+    "independent_terminal_wrapper_sha256": "a70f858c3a39eddbf3d7414116af270ab9fb62f9cf898aede3222078981d5bf8"
+  },
+  "remaining": "实际 Qwen3-235B 原分片的多机 forward/backward/update 尚无合格记录。下一资格需核实际处方参数和代表原层的 TPlayout/参数Dtype/映射，包括 TorchNorm 与完整 GPT 主路径。"
+}

@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "id": "eurosat-dense-point-static-loopback-probe-v1",
+  "status": "LOCAL_SOURCE_VERIFIED_TARGET_PROBE_PENDING",
+  "project": "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+  "scope": "One read-only CPU-only check of two real torchrun ranks with static IPv4 loopback rendezvous on the original DTK sandbox. No dataset, model, checkpoint or accelerator is opened.",
+  "original_failure": {
+    "slurm": "1103606.7678",
+    "terminal": "FAILED 1:0",
+    "output": "results/eurosat-geo-d02-point-pilot-v3/continuous",
+    "output_exists_in_original_observation": false,
+    "confirmed_optimizer_updates": 0,
+    "failure_evidence": "coordination/tasks/diagnose-eurosat-geo-d02-original-7678-rendezvous-20261204.json",
+    "failure_evidence_sha256": "6b460f915f4c9aae1bab4b5a30104c1804fc95f08e72573926d53f44eafc2d72",
+    "endpoint_choice_from_failure": "torchrun --standalone selected localhost:37385, then DNS resolution and TCPStore rendezvous failed"
+  },
+  "source": {
+    "path": "tools/geometry_long_training/eurosat_dense_point_pilot_v4/loopback_cpu_probe.py",
+    "sha256": "1463e1bb50c930254a2f50e0884068f086cfc2c0195d56eda4bf1fc3891eaf39",
+    "install": "incoming/eurosat-dense-point-static-loopback-probe-v1/loopback_cpu_probe.py",
+    "related_training_launcher": "tools/geometry_long_training/eurosat_dense_point_pilot_v4/native_srun.py",
+    "related_training_launcher_sha256": "e74ed969f83b631c51a2579c7f7a8a9e68ca1877eab2deebe6cb02ffabc9ffbb"
+  },
+  "native": {
+    "sandbox": "containers/dtk26-sandbox-r1",
+    "parent": "1103606",
+    "nodes": 1,
+    "slurm_tasks": 1,
+    "cpu_slots": 2,
+    "dcu": 0,
+    "memory_mib": 4096,
+    "time_minutes": 3,
+    "static_port": 49062,
+    "step_label": "eurosat-dense-point-static-loopback-probe-v1",
+    "launcher": "srun --jobid=1103606 --nodes=1 --ntasks=1 --cpus-per-task=2 --exact --gres=none --mem=4096M --time=3 --immediate=15 --nodelist=<one fresh owned node> --job-name=eurosat-dense-point-static-loopback-probe-v1 /usr/local/python3.12/bin/python3 -B <exact installed script> host <exact project>",
+    "placement": "Use current project hold and native placement checks, verify label absent in active and historical accounting, preserve one unique intent before running. The container binds the installed probe source read-only and no training paths."
+  },
+  "acceptance": "Read the actual zero-GRES step, terminal COMPLETED 0:0, plus exact stdout JSON. Confirm HIP-built Torch, two rank records (0 and 1), visible DCU 0 in each, endpoint 127.0.0.1:49062 and Gloo all-reduce sum=3. A pass qualifies only rendezvous, not application setup, RCCL or real updates.",
+  "future_training_scope": {
+    "source_state": "A separate v4 training launcher exists but the two-update application has not been relaunched.",
+    "original_use_receipt": "control/multimodal-data-observation/usage-audits/eurosat-geo-d02-point-two-update-use-v3.json",
+    "original_use_receipt_sha256": "1dac7e49d62e7601789ed8d0211c96f79b02f95cd9783d498279a50f26e24f57",
+    "immutable_old_run": "Retain .7678 and its intent, native and logs under the original v3 launch scope.",
+    "recommended_new_output": "results/eurosat-geo-d02-point-pilot-v4/continuous",
+    "alternate_output_condition": "The untouched original v3 continuous directory was the only output in the original use receipt. Reusing it requires deliberate confirmation of which new intent and label may own that old output; never restart the original numbered job.",
+    "hold": "No application run under either output until the data-use/launch scope and CPU rendezvous evidence are reconciled. Any new admitted run is still one 8-DCU node, point arm, exactly 2 updates ×64, full schedule 1536, no replay and no blind work."
+  }
+}

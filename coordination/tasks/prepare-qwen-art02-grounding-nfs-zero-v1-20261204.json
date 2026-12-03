@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "id": "qwen-art02-vg-materialize-zero-v1",
+  "state": "LOCAL_PACKAGE_NO_NATIVE_EXECUTION",
+  "project": "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+  "package": "incoming/qwen-art02-visual-grounding-toolchain-v1",
+  "one_run_control": "incoming/qwen-art02-visual-grounding-toolchain-v1/launch-scope-once",
+  "sources": {
+    "tools/vlm_long_training/art02_materialize_zero.py": {
+      "install_as": "art02_materialize_zero.py",
+      "sha256": "bfa377f4d19c5949c8b268d73af16b978cf033955279b36fe14d530d0083ad38"
+    },
+    "tools/vlm_long_training/art02_visual_grounding.py": {
+      "install_as": "art02_visual_grounding.py",
+      "sha256": "a1603efb373d6ad3ec4a15ee7ce3957f510509a390a9066029f8b936c1afdcb4"
+    },
+    "coordination/tasks/training-qwen-art02-paired-visual-grounding-640-20261204.json": {
+      "install_as": "training-claim.json",
+      "sha256": "c448bce9a1d3737afe454f57df7dc16f4e8121ee80291045c0bdc771f384632d"
+    }
+  },
+  "resources": {
+    "parent": "1103606",
+    "nodes": 1,
+    "tasks": 1,
+    "dcu": 0,
+    "memory_mib": 8192,
+    "time_minutes": 45,
+    "immediate_seconds": 15,
+    "accounting_start_utc": "2026-12-03T00:00:00",
+    "slurm_label": "qwen-art02-vg-materialize-zero-v1",
+    "node_selection": "Select one currently healthy member, with user holds excluded and no substantive active step or launch reservation. Recheck immediately before invoking the rendered argv."
+  },
+  "parameters": {
+    "renderer": "/usr/local/python3.12/bin/python3 -B <package>/art02_materialize_zero.py render <exact project> <fresh admitted node>",
+    "output": "results/qwen-art02-visual-grounding-input-v1",
+    "source_scope": "Existing project-original ART02 PNG plus train/dev annotations only. 6,400 training source images and 512 development source images.",
+    "expected": "12,800 train and 1,024 dev examples with the same number of unique derived JPEGs, per-file and manifest SHA, plus a separate dev-prompt file",
+    "publication": "Do not call the worker directly. Stage exact source bytes in one new scope, preserve intent before invoking a single Slurm argv, preserve original receipt on failure and reconcile any response loss. Treat the shared output independently from native accounting. No GPU, no blind data generation, no training."
+  },
+  "terminal_proof": {
+    "native": "Exact received Slurm numbered step, COMPLETED 0:0 and no DCU TRES",
+    "file": "results/qwen-art02-visual-grounding-input-v1/materialization-receipt.json",
+    "counts": {"train_rows": 12800, "train_groups": 320, "development_rows": 1024, "development_groups": 32, "images": 13824},
+    "required": "The worker reads back every derived JPEG SHA and verifies exact JSONL membership, train/dev counts, dataset-contract SHA and answer-free dev prompt SHA."
+  }
+}

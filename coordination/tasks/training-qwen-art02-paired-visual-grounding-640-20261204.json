@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "id": "qwen-art02-paired-visual-grounding-640-v1",
+  "state": "SOURCE_VERIFIED_NFS_PREPARATION_PENDING",
+  "model": "Qwen3-VL-8B-Instruct",
+  "artifact": "A visual question answering adapter for location and count of colored shapes in classroom diagrams",
+  "method": "Use same-query original/axis-reflected image pairs. The correct side flips in each pair and the count remains fixed, so a text shortcut cannot answer both.",
+  "source_data": {
+    "release": "datasets/multimodal-releases/art02-classroom-geometry-original-v1",
+    "receipt_sha256": "40af9b3d30bf286bbc25e4d77840c953e6a94ebabae2d824b1e69f502a4d565b",
+    "manifest_sha256": "d351643e9417b73745e0ba419f675deca4480de164b29ac88f80117f581ebc6e",
+    "annotations": "control/multimodal-data-observation/art02-classroom-geometry-original-private-v1",
+    "train_annotation_sha256": "f725c5e58b52a7b7634f42aa5eee264b4b8e214969ba9a38f7b5290d59673a8a",
+    "dev_annotation_sha256": "04ef411949ce4bd619921c9acf384caa8a07c4a7f980e78e6739a4cf4097f23c",
+    "rights": "Project-original internal research. Preserve the original scope on derived JPEGs and the adapter.",
+    "train": {"source_images": 6400, "paired_rows": 12800, "layout_families": 320},
+    "development": {"source_images": 512, "paired_rows": 1024, "layout_families": 32},
+    "blind": {"source_images": 512, "paired_rows": 1024, "layout_families": 32},
+    "blind_data_policy": "Generate blind prompts and answer key with a separate CPU entry. The worker mounts the derived images and answer-free prompts. Original descriptions and annotations have no training or prediction mount."
+  },
+  "source": {
+    "tools/vlm_long_training/art02_visual_grounding.py": "a1603efb373d6ad3ec4a15ee7ce3957f510509a390a9066029f8b936c1afdcb4",
+    "tools/vlm_long_training/predict_art02_visual_grounding.py": "b00674724cba91c4ba041f98cdb4e8c4f8053aa2abc702d21ff8d59e2004273b",
+    "tools/m01_bootstrap_trace.py": "ed074dc20682710b2bb07a1cfd923277953da841bff37d99c3ba65eb7e3be4aa",
+    "tools/m01_training.py": "ccea4368d3c34da5bb37aaed904504356b235c43339a02e2d1ba6008437e01f1",
+    "tools/m01_training_log.py": "628762b95bbd971385c2a6e699f6744ac6676b9236d6e74a30d6009f245c8810",
+    "tools/vlm_long_training/verify_swift_short_checkpoint.py": "63e5d0f566a1f80b69aa20c0a929b7fed8ef0beef997ba4e649ddfadd839654b"
+  },
+  "execution": {
+    "project": "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+    "shared_package": "incoming/qwen-art02-visual-grounding-toolchain-v1",
+    "python_host": "/usr/local/python3.12/bin/python3",
+    "preparation": {
+      "stage": "tools/vlm_long_training/art02_visual_grounding.py prepare",
+      "output": "results/qwen-art02-visual-grounding-input-v1",
+      "nodes": 1,
+      "dcu_count": 0,
+      "proposed_minutes": 60,
+      "required_preflight": "Check shared result filesystem quota, Pillow on the CPU container, both original release hashes and the cited train/dev annotations. Retain and inspect the actual dataset-contract.json, data/data.json, read-only media mount, media hash list and dev-only processor input."
+    },
+    "training": {
+      "entry": "tools/m01_bootstrap_trace.py",
+      "reused_native_worker": "incoming/qwen-eurosat-utc-worker-v1/tools",
+      "weights": "results/training-qwen-original-public-model-v1/model",
+      "template": "qwen3_vl",
+      "attention": "sdpa",
+      "precision": "BF16",
+      "lora": {"rank": 16, "alpha": 32, "dropout": 0.05, "targets": "original M01 all-linear language targets"},
+      "frozen": ["visual encoder", "visual aligner"],
+      "optimizer": "AdamW with original M01 moments and weight decay",
+      "schedule": "cosine with original 3% warmup",
+      "learning_rate": 0.00005,
+      "max_sequence": 4096,
+      "per_device_batch": 1,
+      "effective_batch": 128,
+      "pilot": {
+        "output": "results/qwen-art02-visual-grounding-pilot640-v1",
+        "nodes": 1,
+        "dcu_count": 8,
+        "gradient_accumulation": 16,
+        "optimizer_horizon": 640,
+        "stop_after_updates": 2,
+        "planned_exposures": 256,
+        "proposed_minutes": 55,
+        "readback": "Require actual Slurm COMPLETED 0:0; use verify_swift_short_checkpoint.py with original M01 adapter size/shape pins read from the successful source recipe. Confirm steps 1 and 2, changed adapter bytes, 504 optimizer slots, 8 rank RNG, real scheduler horizon 640 and CP2 binding to the actual dataset contract."
+      },
+      "formal": {
+        "output": "results/qwen-art02-visual-grounding-formal640-v1",
+        "nodes": 8,
+        "dcu_count": 64,
+        "gradient_accumulation": 2,
+        "updates": 640,
+        "planned_exposures": 81920,
+        "unique_training_rows": 12800,
+        "effective_passes": 6.4,
+        "proposed_hard_limit_minutes": 480,
+        "progress": "Log every optimizer update. Inspect development at 100, 200, 300, 400, 500, 600 and final 640. Investigate nonfinite values or three consecutive checkpoint regressions on dev before committing additional budget. Retain checkpoints at updates 600 and 640 and the original optimizer/scheduler/rank RNG states. An exact continuation must retain the configured learning rate, original horizon, sampler cursor and same world size. The current bootstrap entry is for a fresh attempt. The M01 worker has a resume argument, and a formal ART02 continuation still needs to bind it and validate resume in a new native process.",
+        "readiness": "Requires real zero-card data receipt, two-update pilot, independent CP2 readback and a currently owned and conflict-free eight-node Slurm layout. Pilot results and synthetic fixtures do not count as formal availability."
+      }
+    }
+  },
+  "evaluation": {
+    "predictions": "Use predict_art02_visual_grounding.py with original base and step-640 adapter in one process. The runtime binds exact manifest files, a successful original terminal result, four answer-free development samples and the frozen blind-input pin. Use one DCU, identical BF16 SDPA, processor and generation limit, with deterministic greedy decoding.",
+    "base": "Original frozen Qwen using the same prompts and original/mirrored images",
+    "negative_control": "Train-only most common (position, count) tuple for each queried color, without images",
+    "primary": "Exact position and count on both views of a source pair, layout-macro average",
+    "secondary": ["Position accuracy", "Count accuracy", "Mirror consistency", "Invalid and missing answers"],
+    "gate": "At least eight percentage points above base in macro pair-exact, lower end of paired layout-family bootstrap 95% interval above zero, count accuracy drop at most two points. Run preserved TextVQA broad-holdout scoring with the matched original model before labeling the adapter deliverable. Report every failure and all planned blind requests.",
+    "after_failure": "Use only development pairs to analyze count imbalance, disagreement and recognition, and either keep the original baseline or preregister one changed method. Do not tune from the 32 held-out layout families."
+  },
+  "observed": {
+    "real_original_nfs_assets": "Readonly project receipt and train/dev annotation identity observed",
+    "local_cpu": "Original miniature renderer, actual M01 training_input validation on 16/8 paired rows, separate eight frozen blind rows, strict prediction manifest, valid same-pair denominator, grouped bootstrap, malformed answers and wrong prompt hash rejection",
+    "new_nfs_derived_data": false,
+    "new_native_training": false,
+    "quality_gain_observed": false,
+    "counts_as_formal_ready": false
+  }
+}

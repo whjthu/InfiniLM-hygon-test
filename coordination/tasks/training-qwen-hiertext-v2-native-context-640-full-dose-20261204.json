@@ -1,0 +1,99 @@
+{
+  "schema": "infinilm.training-hiertext-v2-context-full-dose/v1",
+  "scope": "qwen-hiertext-v2-context-native-640-full-dose-v1",
+  "state": "TARGET_NATIVE_LAUNCHER_DRY_PASS_AND_CPU_ORDER_PASS_GPU_SCOPE_NOT_SUBMITTED",
+  "scientific_goal": "评估 Qwen3-VL-8B-Instruct 在给定文档局部裁剪图及原图全局上下文时的目标区域转录能力，固定同一标签、同剂量种子和样本顺序。此任务只训练第一臂。",
+  "formal_use": {
+    "path": "control/multimodal-data-observation/usage-audits/qwen-hiertext-v2-matched-context-strict-full-dose-use-v1.json",
+    "sha256": "2755aefba05f11a976cab0f581d3f38e3b2196d2cf1352278e6667f486ab7e5d",
+    "internal_research": true,
+    "blind_mounted_for_training": false,
+    "public_release_authorized": false
+  },
+  "training_input": {
+    "source_train_rows": 42391,
+    "source_dev_rows": 1000,
+    "source_blind_rows": 1000,
+    "paired_views_receipt_sha256": "9e7825f698db0d1ba36d104171ad30b49c3dacc82616d57b340f9726dc020847",
+    "context_training_view_sha256": "31bc1e03e71ebc8ee798bc10ab3eccece7248b6b36123e4a2662e6df89c5d4b1",
+    "context_dev_view_sha256": "d913bf64c6425ea649a0cbb6ca5d46f78d6fd485399d1d2c337ebfb7fc900a72",
+    "strict_length_policy": "Swift native delete+strict with length4096, no silently replaced row. Only separate train and dev JSONL and exact media roots mount. Test/publisher private files excluded."
+  },
+  "recipe": {
+    "model": "Qwen3-VL-8B-Instruct original base",
+    "training": "Language LoRA SFT, frozen vision and aligner",
+    "precision": "BF16",
+    "updates": 640,
+    "world_size": 8,
+    "rank_microbatch": 1,
+    "gradient_accumulation": 16,
+    "effective_batch": 128,
+    "presentations": 81920,
+    "optimization": "AdamW cosine, warmup20, LR5e-5",
+    "seed": 42,
+    "data_seed": 42,
+    "max_length": 4096,
+    "max_pixels": 262144,
+    "attention": "SDPA",
+    "checkpointing": "CP80 multiples and CP640, retain 3 most recent, each complete adapter/optimizer/scheduler and eight RNG files",
+    "local_development_eval_every": 80,
+    "initialization": "Fresh from original model and 6a0f8a93c32e6857385411d604041ab4d4a34af0ea049d6df4cd6570f2a29de4 LoRA initializer. Prior CP2/Swift artifacts are supporting checks and cannot be used as a formal resume."
+  },
+  "order": {
+    "source_sampler": "Swift BatchSamplerShard, unchanged native per-epoch permutation and interleaved TP rank coordinates",
+    "sampler_sha256": "ad05502b587d37eb4de7d7cd61f5f652eb7751403320f2b18524d21b7fbd340c",
+    "epoch_native_rows_used": 42384,
+    "source_tail_rows_excluded_by_original_eight_way_floor": 7,
+    "each_rank_first_epoch": 5298,
+    "each_rank_second_epoch_prefix": 4942,
+    "boundary_update": 332,
+    "first_epoch_samples_in_boundary_update": 16,
+    "second_epoch_samples_in_boundary_update": 112,
+    "global_order_sha256": "9d56e2eb707d4721c77e4979b70625c911d84643c481db30c21d99c6ec405d9c",
+    "verification": "The actual training_step return is counted on each rank. Every optimizer step requires sixteen actual microbatches per rank, 128 global samples and a digest of each rank's fixed batch order."
+  },
+  "evidence": {
+    "qualifying_short_arms": [
+      "1103606.7659",
+      "1103606.7662"
+    ],
+    "independent_cp2_terminal_jobs": [
+      "1103606.7674",
+      "1103606.7675"
+    ],
+    "native_sampler_cpu_step": "1103606.7692",
+    "native_sampler_rc": 0,
+    "native_sampler_log_sha256": "810dbc27387fe88d20cff14e400d010c312f9340aecdae62755a7399a299f913",
+    "actual_gpu_sampler_steps": 0,
+    "native_preflight_request": "b6d6d6f91fcb458bbd74dececaba0646",
+    "native_preflight_wrapper_sha256": "a70f858c3a39eddbf3d7414116af270ab9fb62f9cf898aede3222078981d5bf8",
+    "native_preflight": "incoming/qwen-hiertext-v2-context-dtk-full-dose-v1/formal-context-native-preflight.json",
+    "native_preflight_sha256": "96ede572c2097b12e7bb09a15d4ecffd4c06e4afca6cfa76e741038c6f9fbfbd",
+    "native_argv_sha256": "7d49e2907b7efe0ac74935e4110d8c6d552998b6aeae5320228f71f4d1831f73"
+  },
+  "source": {
+    "tools/vlm_long_training/launch_qwen_hiertext_v2_context_full_dose.py": "dc202cf017ebaac9733cefce0e7781b05fe7960accd56a04f06a33145c7dc9f4",
+    "tools/vlm_long_training/hiertext_full_dose_progress.py": "5cb077812e2018b235798b90534fe03f7ae078ddc270a8cdc69e27c7f8245b24",
+    "tools/vlm_long_training/check_hiertext_full_dose_sampler_cpu.py": "28b31521b0dbe2217b0aa00250c63552d18dc0976534ac30cdd79c10f5edc62d"
+  },
+  "allocation": {
+    "parent": "1103606",
+    "node": "f13r1n19",
+    "cards": 8,
+    "host_memory_mib": 224000,
+    "minutes": 2400,
+    "port": 47573,
+    "parent_native_end": "2026-12-13T12:19:17",
+    "second_update_observed_seconds": 141.010912,
+    "estimated_update_only_hours_from_one_interval": 25.07,
+    "output": "results/qwen-hiertext-v2-context-native-640-full-dose-v1",
+    "native_gpu_handle": null
+  },
+  "dispatch": {
+    "argv_from_preflight_key": "exact_launcher_argv",
+    "flag": "--submit",
+    "approval_scope_first_arm_only": true,
+    "already_submitted": false
+  },
+  "terminal_acceptance": "原生终态成功且8卡实派。保全部640个有效有限loss、恰81920曝光、每步顺序摘要、参数更新与CP640独立核对；不同步跑对照第二臂。盲测和效果比较由独立评分入口在正式两臂完成后执行。"
+}
