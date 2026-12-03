@@ -1,0 +1,89 @@
+{
+  "schema": "infinilm.glm53-original-bf16-indexshare-native-cpu/v1",
+  "model": "zai-org/GLM-5.3-BF16",
+  "checkpoint_revision": "abf42e6c0e53bc29a875511301e7b7fcd220315b",
+  "source": {
+    "worker": "tools/check_glm53_original_bf16_indexshare_pair.py",
+    "worker_sha256": "461f46f4661698a9a1a97f27c408495eb64cd07bf297e3e9ae333848e9917999",
+    "launcher": "tools/launch_glm53_indexshare_pair_cpu.py",
+    "launcher_sha256": "7b7e3ff9ecb4333028beaf765532970c95a9118c0644812e68645677c00accfc",
+    "provider": "Transformers 5.15.0 GLM-5.3 eager attention",
+    "actual_provider_sha256": "0e0689a786aef2a846c30f77c4c021e1dfd5748dba6f3511b5f61acbde44f7fc"
+  },
+  "input_weights": {
+    "owner": 2,
+    "consumer": 3,
+    "material_dtype": "BF16",
+    "weights": 19,
+    "material_bytes": 678832640,
+    "parts": [
+      {
+        "layer": 2,
+        "shard": 38,
+        "material_tensors": 12,
+        "material_bytes": 348788224,
+        "publisher_verification_sha256": "498aabfbd5c4d4613336f89fcf631e8b0c98eeabe2b915a486a15c664a89d6b1"
+      },
+      {
+        "layer": 3,
+        "shard": 79,
+        "material_tensors": 7,
+        "material_bytes": 330044416,
+        "publisher_verification_sha256": "0a0b37096311dd229ae04e9ae58fa417cf9b9e6187a0e1971cac3798aad7c18c"
+      }
+    ]
+  },
+  "experiment": {
+    "hidden_values": "Deterministically controlled 1×17×6144 BF16 input",
+    "runtime_index_topk": 2048,
+    "context": 17,
+    "naturally_pruned_context": false,
+    "shared_attention_reused_owner_indices": true,
+    "rejected_missing_owner_indices": true,
+    "changed_index_left_out_active_key_probability_zero": true,
+    "controlled_index_change_output_max_abs": 0.001190185546875,
+    "zero_initialized_adapter_output_identity": true,
+    "lora_targets": [
+      "layer2.q_b_proj",
+      "layer2.o_proj",
+      "layer3.q_b_proj",
+      "layer3.o_proj"
+    ],
+    "lora_rank": 8,
+    "lora_alpha": 16,
+    "optimizer": "AdamW",
+    "objective": "Mean square of the shared attention output",
+    "initial_loss": 0.0000012155298918514745,
+    "verified_finite_nonzero_B_updates": 4,
+    "adapter_optimizer_updates": 1,
+    "frozen_weights_changed": false,
+    "mtp_loaded": false,
+    "whole_model_optimizer_updates": 0
+  },
+  "accounted_execution": {
+    "step": "1194900.4479",
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "wall_seconds": 90,
+    "dcu_count": 0,
+    "host_memory_mib": 12288,
+    "sacct_max_rss_kib": 354464,
+    "node": "f13r4n17",
+    "launch_request": "f60e2e188adf40728d51c4baec153352",
+    "original_wrapper_sha256": "a8054d4a328b89f6ccb6c8d5ba5696a8f6cce60b25be2ff2b9196450bb466cb0",
+    "stdout_sha256": "41f616c5d8e99d17bfed29f3ffc215f02913c63913dc73f41da5a6e6fd4797db",
+    "stderr_sha256": "96dbcc91d5b4bd999086808eb7ce01efe8086d054c2c64398d303aa7f89e8e60",
+    "independent_terminal_request": "92122962a4df436185af34f0f52fc727",
+    "independent_terminal_wrapper_sha256": "579601cb7e21e18a3f9ad68566ada29a778626e8cf915884d0a820e1e831dcdc"
+  },
+  "original_attempt": {
+    "step": "1194900.4468",
+    "state": "CANCELLED by 0",
+    "exit_code": "0:9",
+    "elapsed_seconds": 78,
+    "original_control_timeout_seconds": 75,
+    "phase_logs_available": false,
+    "optional_success_claim": false
+  },
+  "remaining": "需要独立验证大于 2048 的实际裁剪路径、原版 MTP 整层和完整分片的真实多机训练；此次量化的 delta 不是整模或训练效果指标。"
+}
