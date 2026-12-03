@@ -142,6 +142,80 @@ def requested_layout(case):
     return dict(requested_nodes=len(nodes), layout=layout)
 
 
+def accept_reviewed(project, home, plan, plan_sha, approvals, approval_sha, approval_end):
+    """Persist verified intent without calling Slurm or reserving a device."""
+    now = datetime.now(timezone.utc)
+    if not approvals or not approval_sha or approval_end <= now:
+        raise ValueError("Acceptance requires a current review of the exact plan")
+    results = {}
+    ledger = home / "accepted"
+    ledger.mkdir(exist_ok=True)
+    for key, approved_preflight in sorted(approvals.items()):
+        case = plan["jobs"][key]
+        if not case["production_inventory"] or not requested_layout(case):
+            raise ValueError("Acceptance requires a real full-dose training and an explicit node layout")
+        entry = read(home / f"{key}-refill-preflight.json")
+        proof = under(project, entry["preflight"])
+        pilot = case["pilot_evidence"]
+        if (entry["case"] != case or entry["preflight_sha256"] != approved_preflight
+                or digest(proof) != approved_preflight or digest(under(project, pilot["path"])) != pilot["sha256"]):
+            raise ValueError("Acceptance requires that the reviewed preflight and pilot still match")
+        valid_until = min(approval_end, datetime.fromisoformat(entry["valid_until"]))
+        if valid_until <= now:
+            raise ValueError("Acceptance evidence has expired")
+        identity = sha256(f"{plan_sha}:{key}".encode()).hexdigest()
+        target = ledger / f"{identity}.json"
+        recipe = json.dumps(case, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+        ticket = dict(acceptance_id=identity, stable_id=key, plan_sha256=plan_sha,
+                      input_sha256=case["dataset_sha256"], recipe_sha256=sha256(recipe).hexdigest(),
+                      preflight_sha256=approved_preflight,
+                      preflight_reference=proof.relative_to(project).as_posix(), pilot_sha256=pilot["sha256"],
+                      approval_sha256=approval_sha, valid_until=valid_until.isoformat(), **requested_layout(case))
+        if target.exists():
+            original = read(target)
+            if {k: original.get(k) for k in ticket} != ticket:
+                raise ValueError("A stable acceptance cannot be rebound to different evidence")
+        else:
+            if (home / f"{key}-intent.json").exists():
+                raise ValueError("The original submission has an intent; reconcile it before accepting")
+            original = dict(ticket, accepted_at=now.isoformat())
+            publish(target, original)
+        results[key] = original
+    return dict(schema="infiniops.slurm-training-acceptance/v1", observed_at=now.isoformat(), entries=results)
+
+
+def board_acceptance(current, plan, accepted):
+    received = accepted["entries"]
+    entries = [row for row in current["entries"] if row["id"] not in received]
+    for key, ticket in received.items():
+        case = plan["jobs"][key]
+        entries.append(dict(id=key, title=case["title"], state="approved_waiting", kind="training",
+                            requested_cards=case["cards"], priority=case["priority"], **requested_layout(case),
+                            acceptance_id=ticket["acceptance_id"], observed_at=ticket["accepted_at"],
+                            reason="执行器已接单，等待所需节点和原作业锁释放。",
+                            readiness=dict(inputs_sha256=ticket["input_sha256"], recipe_sha256=ticket["recipe_sha256"],
+                                           pilot_sha256=ticket["pilot_sha256"], approval_sha256=ticket["approval_sha256"],
+                                           evidence=ticket["preflight_reference"], expected_result=case["goal"],
+                                           max_runtime_seconds=case["minutes"] * 60, valid_until=ticket["valid_until"])))
+    return dict(current, observed_at=accepted["observed_at"], entries=entries)
+
+
+def accepted_records(home, plan_sha, approvals, approval_sha):
+    eligible = {}
+    now = datetime.now(timezone.utc)
+    for key, pin in approvals.items():
+        identity = sha256(f"{plan_sha}:{key}".encode()).hexdigest()
+        path = home / "accepted" / f"{identity}.json"
+        if not path.is_file():
+            continue
+        record = read(path)
+        if (record["acceptance_id"] == identity and record["plan_sha256"] == plan_sha
+                and record["preflight_sha256"] == pin and record["approval_sha256"] == approval_sha
+                and datetime.fromisoformat(record["valid_until"]) > now):
+            eligible[key] = record
+    return eligible
+
+
 def inventory(plan, snapshot):
     nodes = set()
     for parent in plan['owned_parents']:
@@ -212,6 +286,9 @@ def main():
     parser.add_argument('--limit', type=int, default=1)
     parser.add_argument('--publish-board', action='store_true')
     parser.add_argument('--watch-seconds', type=int, default=0)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--accept-only', action='store_true')
+    mode.add_argument('--consume-accepted', action='store_true')
     args = parser.parse_args()
     project, home, path = (p.resolve(strict=True) for p in (args.project, args.home, args.plan))
     if not home.is_relative_to(project) or not path.is_relative_to(home) or digest(path) != args.sha256:
@@ -219,6 +296,10 @@ def main():
     if (args.limit < 1 or args.watch_seconds < 0 or args.published_commit is not None and args.approval is None
             or args.published_commit is not None and not re.fullmatch(r'[a-f0-9]{40}', args.published_commit)):
         raise ValueError('Submission requires an explicit review and a published commit')
+    if args.accept_only and (args.approval is None or args.published_commit or args.watch_seconds):
+        raise ValueError('Acceptance-only is a one-shot operation with review and without submission')
+    if args.consume_accepted and (args.approval is None or not args.published_commit):
+        raise ValueError('Dispatch from acceptance requires both the review and the published commit')
     plan = read(path)
     if plan['schema'] != 1 or not all(re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', k) for k in plan['jobs']):
         raise ValueError('Unknown queue schema or unsafe candidate ID')
@@ -242,12 +323,28 @@ def main():
                 approvals, approval_sha256 = accepted, sha256(raw).hexdigest()
         with (control / '.publisher-lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
+            if args.accept_only:
+                accepted = accept_reviewed(project, home, plan, args.sha256, approvals, approval_sha256, approval_end)
+                if args.publish_board:
+                    board = control / 'latest.json'
+                    publish(board, board_acceptance(read(board), plan, accepted))
+                print(json.dumps(accepted, ensure_ascii=False, allow_nan=False), flush=True)
+                return
+            tickets = {}
+            if args.consume_accepted:
+                tickets = accepted_records(home, args.sha256, approvals, approval_sha256)
+                approvals = {key: ticket["preflight_sha256"] for key, ticket in tickets.items()}
             snapshot = cycle(project, home, plan, approvals, args.published_commit, args.limit)
             snapshot['stock'] = inventory(plan, snapshot)
             publish(home / 'latest.json', snapshot)
             if args.publish_board:
                 board = control / 'latest.json'
-                publish(board, board_projection(read(board), plan, snapshot, approval_sha256, approval_end))
+                projected = board_projection(read(board), plan, snapshot, approval_sha256, approval_end)
+                waiting = {key: ticket for key, ticket in tickets.items()
+                           if snapshot["entries"][key]["status"] == "WAITING_RESOURCES"}
+                if waiting:
+                    projected = board_acceptance(projected, plan, dict(observed_at=snapshot["observed_at"], entries=waiting))
+                publish(board, projected)
         print(json.dumps(snapshot, ensure_ascii=False, allow_nan=False), flush=True)
         if not args.watch_seconds:
             return

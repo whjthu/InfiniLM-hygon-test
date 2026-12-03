@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from datetime import datetime, timezone
+from tempfile import TemporaryDirectory
 from unittest import TestCase, main
 from unittest.mock import patch
 
@@ -77,6 +78,50 @@ class RefillTests(TestCase):
         self.assertEqual(counts['approved_ready_tasks'], 2)
         self.assertEqual(counts['deficit'], 185)
         self.assertEqual(counts['verified_nonproduction'], 1)
+
+    def test_accept_twice_without_slurm_then_launch_only_after_resource_release(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            home = root / "queue"
+            home.mkdir()
+            pilot, preflight = root / "pilot.json", root / "preflight.json"
+            pilot.write_text("pilot", encoding="utf-8")
+            preflight.write_text("original verification", encoding="utf-8")
+            case = dict(production_inventory=True, parent="1", cards=8, nodes=["n01"], title="A real plan",
+                        goal="Train the real model", priority=1, minutes=90,
+                        dataset_sha256="1"*64, pilot_evidence=dict(path="pilot.json", sha256=refill.digest(pilot)))
+            entry = dict(case=case, preflight="preflight.json", preflight_sha256=refill.digest(preflight),
+                         valid_until="2099-01-01T00:00:00+00:00")
+            refill.publish(home / "job-refill-preflight.json", entry)
+            plan, approvals = dict(jobs=dict(job=case)), dict(job=entry["preflight_sha256"])
+            expiry = datetime(2098, 1, 1, tzinfo=timezone.utc)
+            with (patch.object(refill, "command") as scheduler, patch.object(refill, "admit") as admit,
+                  patch.object(refill, "dispatch") as dispatch):
+                one = refill.accept_reviewed(root, home, plan, "p"*64, approvals, "a"*64, expiry)
+                two = refill.accept_reviewed(root, home, plan, "p"*64, approvals, "a"*64, expiry)
+                self.assertEqual(one["entries"], two["entries"])
+                self.assertEqual(len(list((home / "accepted").glob("*.json"))), 1)
+                waiting, = refill.board_acceptance(dict(entries=[]), plan, two)["entries"]
+                self.assertEqual(waiting["state"], "approved_waiting")
+                self.assertEqual(waiting["requested_nodes"], 1)
+                self.assertNotIn("workload_id", waiting)
+                scheduler.assert_not_called()
+                admit.assert_not_called()
+                dispatch.assert_not_called()
+            tickets = refill.accepted_records(home, "p"*64, approvals, "a"*64)
+            approved = {key: ticket["preflight_sha256"] for key, ticket in tickets.items()}
+            ready = dict(status="READY", preflight_sha256=entry["preflight_sha256"])
+            cases = [({"job": dict(status="WAITING_RESOURCES")}, {}), ({"job": ready}, {"job": entry}),
+                     ({"job": ready}, {"job": entry})]
+            with (patch.object(refill, "classify", side_effect=cases),
+                  patch.object(refill, "reconcile", side_effect=[None, {"status": "NATIVE_OBSERVED",
+                                                                      "native": {"step": "1.2", "state": "RUNNING"}}]),
+                  patch.object(refill, "dispatch", return_value={"job": {"state": "LAUNCHER_STARTED"}}) as dispatch):
+                refill.cycle(root, home, plan, approved, "commit")
+                dispatch.assert_not_called()
+                refill.cycle(root, home, plan, approved, "commit")
+                refill.cycle(root, home, plan, approved, "commit")
+                dispatch.assert_called_once()
 
 if __name__ == '__main__':
     main()
