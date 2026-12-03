@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "task": "PPT-01",
+  "entry": "tools/vlm_long_training/ppt_editable.py",
+  "entry_sha256": "a87e828042918b0275ad4c611fb900d0286afb89afaf2c88dd3d99451f24ad1a",
+  "state": "LOCAL_FIXTURE_PASSED_FULL_MEDIA_NOT_GENERATED",
+  "versions": {"pillow": "13.0.0", "python-pptx": "1.0.2"},
+  "fixture": {
+    "font_sha256": "c9b76220a5be42ead4733611e417cd65c5fd8aeaa33eb56576ac378a37d130a1",
+    "generated_pages_per_pass": 6,
+    "passes": 2,
+    "template_families": [1, 1, 1],
+    "slides": [2, 2, 2],
+    "proved": [
+      "Pillow re-opened and verified each real 1280x720 PNG; PowerPoint reader re-opened every deck, editable text/table/chart shapes, exact boxes, cell texts and values. No embedded screenshot media.",
+      "PNG and canonical PPTX bytes repeated between both runs with the same font and environment.",
+      "Train/dev rows were exact images/messages. Test rows carry ID, image and user message only; the public tree contains no editable decks, semantic gold or assistant messages for test.",
+      "The private test scorer retained exact predictions, malformed shapes, missing rows and style-only errors.",
+      "Both fixture runs and inputs were in system temporary storage and cleaned on exit."
+    ]
+  },
+  "default_plan": {
+    "train": {"families": 96, "slides": 12000, "slides_per_family": {"125": 96}},
+    "dev": {"families": 12, "slides": 1000, "slides_per_family": {"83": 8, "84": 4}},
+    "test": {"families": 12, "slides": 1000, "slides_per_family": {"83": 8, "84": 4}},
+    "verified_distinct_layouts": 120,
+    "domain": "Programmatically generated original editable lesson/workshop progress pages. Text, native tables and column charts form the initial scope.",
+    "png": "Pillow renders the canonical slide semantics. Pixel equivalence against PowerPoint's separate rendering engine was not tested.",
+    "generation_storage": "Default execution requires AFS/NFS for both separate public and private output trees. Full media, production font and model intake remain to be launched."
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "owner": "whjthu",
+  "label": "m01-trace-qwen-eurosat-quantile512-pilot2-v1",
+  "model": "Original Qwen3-VL-8B-Instruct, frozen visual backbone, existing BF16 language LoRA",
+  "scope": "Isolated two-update qualification using only RGB and the supervised six-index target, no formal long-run admission",
+  "objective": "Estimate NDVI and green–near-infrared NDWI p10/p50/p90 for a new RGB satellite image, with held-out geography",
+  "resources": {"parent": "1103606", "nodes": ["f13r2n11"], "cards": 8, "minutes": 50, "port": 47392},
+  "recipe": {"optimizer_horizon": 512, "actual_updates": 2, "global_batch": 128, "learning_rate": 0.00005},
+  "original_data": {
+    "release": "datasets/multimodal-releases/eurosat-native-ndvi-ndwi-quantiles-v1",
+    "receipt_sha256": "de1c32bd354971840c5f4ec95e3b2439f5f149e2b49ce08db8a767b3df80c211",
+    "scope": "MIT, publisher formal-training designation false",
+    "original_train_dev_blind": [16774, 3069, 2426],
+    "train_dev_blind_geographic_blocks": [662, 108, 104]
+  },
+  "prepared": {
+    "preparation_step": "1103606.7565",
+    "terminal_request": "1e82bff85c0241bdaedb6f92fd5ebb78",
+    "run": "results/qwen-eurosat-quantile-native-data-v1",
+    "manifest_sha256": "6bee424c71b7de271b2d123b8f171127f8b4d0355294e8aa509536f67333ba5c",
+    "contract_sha256": "cde6d0e79410cf437c05275191f64b24c46f4de3491b578a77990269b3d06f4c",
+    "receipt_sha256": "92dbc7d69972a3a42c30f564e74832514547c21600f3f8c2c3729ca4a9a43216"
+  },
+  "entry": {
+    "prepare_source": "tools/prepare_qwen_eurosat_quantiles.py",
+    "prepare_source_sha256": "f8c10d1c990ed06cd63dca047ed4d2c54bf0722520225f89182cfdb500cbc609",
+    "launcher": "incoming/qwen-refill-r3-registry-fix-b3e82111/tools/m01_bootstrap_trace.py",
+    "launcher_sha256": "372255120ac67fc8fbab80e684aa6401b7063c335848e56854e759e89cfe9044",
+    "worker": "incoming/qwen-eurosat-utc-worker-v1/tools/m01_training.py",
+    "worker_sha256": "ccea4368d3c34da5bb37aaed904504356b235c43339a02e2d1ba6008437e01f1",
+    "argv": "incoming/qwen-eurosat-quantile512-pilot2-native-v1/pilot-argv.json",
+    "argv_sha256": "9add6fe2601689933bb8546df5126e0f09bee1ebae1c38558e357b28a403fb34",
+    "host_preflight_sha256": "3463cd214fb69235138444fb2fd24428eb04b9e08e1c4a328de9aab7a23d89c2",
+    "host_preflight_request": "36c7f269f7104b5b8ad46dfac70b77bc",
+    "output": "results/qwen-eurosat-quantile512-pilot2-v1"
+  },
+  "acceptance": "Require the original numbered 8-DCU step, two actual optimizer updates, finite losses, changed LoRA parameters, successful native save, and independent checkpoint readback before proposing the 64-DCU run. No test labels during qualification."
+}
