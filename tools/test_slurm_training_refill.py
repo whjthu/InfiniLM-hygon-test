@@ -6,10 +6,31 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, main
 from unittest.mock import patch
 
+import dispatch_domain_training_batch as batch
 import slurm_training_refill as refill
 
 
 class RefillTests(TestCase):
+    def test_owned_current_lease_can_accept_even_with_occupied_devices(self):
+        holds = {'state': 'RELEASED_BY_USER', 'nodes': ['n01']}
+        parent = 'JobState=RUNNING UserId=owner(4242) EndTime=2099-01-01T00:00:00 NodeList=n01'
+        state = 'NodeName=n01 State=MIXED'
+        case = {'parent': '1', 'nodes': ['n01'], 'cards': 8, 'minutes': 90}
+        occupied = {'State': 'RUNNING', 'TRES': 'cpu=1,gres/dcu=8,mem=224000M', 'NodeList': 'n01'}
+        with (patch.object(batch.os, 'getuid', return_value=4242, create=True),
+              patch.object(batch, 'read', return_value=holds),
+              patch.object(batch, 'command', side_effect=[parent, state, parent, state,
+                                                            parent.replace('2099-', '2000-')]) as command,
+              patch.object(batch, 'hostnames', return_value={'n01'}),
+              patch.object(batch, 'slurm_steps', return_value=[occupied]) as steps):
+            batch.validate_allocation(Path('.'), case)
+            steps.assert_not_called()
+            with self.assertRaises(batch.ResourcesBusy):
+                batch.admit(Path('.'), case)
+            with self.assertRaisesRegex(ValueError, 'expires'):
+                batch.validate_allocation(Path('.'), case)
+            self.assertEqual(command.call_args_list[0].args[:4], ('env', 'TZ=UTC', 'LC_ALL=C', 'scontrol'))
+
     def test_consolidated_stock_excludes_busy_stale_native_and_duplicate_arms(self):
         now = datetime(2099, 1, 1, tzinfo=timezone.utc)
         proof = dict(inputs_sha256='1'*64, recipe_sha256='2'*64, pilot_sha256='3'*64,
