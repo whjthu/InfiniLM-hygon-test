@@ -213,3 +213,13 @@ Open Images 发布回执登记为内部研究用途，未明确放行训练。�
 Qwen 原训练 `1194900.4200` 在 10:15 实记 1,737/1,920 步。已校验区域终评的 16,000 个固定输入与原参考结果、保持性评估的 101 道原 TextVQA 题及其既有对照预测。两项终评写入队列。绑定程序在原作业成功终止并出现第 1,920 步检查点后校验权重哈希，目前两项未派发。
 
 [双向重投影、原生作业、评分和终评队列回执](../../results/bw1000/2026-12-03/tum-reprojection-vggt-native-and-qwen1920-binding.json)
+
+## 10:42 VGGT 原相机头配对评估与 TUM 数据交接
+
+已发布的第 25 步相机头来自 `1103606.479`。原训练以及用于参考调参的短训绑定同一份 Freiburg 3 两录制数据，旧开发评估使用 Freiburg 1 plant 和 Freiburg 2 dishes。新评估冻结 Freiburg 1 xyz 与 Freiburg 2 desk，两个录制名与原训练及开发清单无交集，RGB 和深度原件哈希也无交集。评估前冻结相机头文件及模块指纹，两组使用与底座步骤 `1194900.4238` 相同的 23 份双视图 RGB224 和相对 W2C 输入。
+
+配对步骤 `1194900.4240` 使用 1 张 DCU，61 秒正常结束，23/23 对有有效相机姿态，两组失败均为 0。首对误差从 87.83° 到 75.60°，总体 AUC@30 从 24.06% 到 8.24%，下降 15.82 个百分点。分录制 AUC@30 为 Freiburg 1 xyz 19.62% → 13.40%、Freiburg 2 desk 28.90% → 2.61%。第 25 步相机头保留负结果与原权重归档，当前沿用底座。
+
+独立评估版 `tum-vggt-freiburg1-xyz-fr2-desk-eval23-v1` 已写入共享盘及数据看板。交接清单记录 23 对、两段录制、原始媒体身份、对齐和重投影 Slurm 证据、两个评估结果与许可归因。本版只用于独立评估。[TUM 数据许可和来源](https://cvg.cit.tum.de/data/datasets/rgbd-dataset)
+
+[数据版本交接](datasets/vggt-tum-fixed-eval23-v1.json) · [原生作业、逐录制结果与检查点来源](../../results/bw1000/2026-12-03/vggt-original479-heldout-tum23-and-data-handoff.json)
