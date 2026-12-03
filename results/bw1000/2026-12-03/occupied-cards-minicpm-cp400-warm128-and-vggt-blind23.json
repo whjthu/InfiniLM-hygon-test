@@ -1,0 +1,315 @@
+{
+  "initial_held_cards": 640,
+  "initial_cards_in_running_steps": 48,
+  "initial_cards_no_running_steps": 592,
+  "initial_no_running_but_unresolved_timeout_cards": 24,
+  "initial_observation": {
+    "wrapper_sha256": "a22db3df6ec38969c2ef0479cda967b2680cf472d479f73e919a355f6a338f75",
+    "observed": {
+      "1103606": {
+        "AllocTRES": "cpu=2560,mem=9375G,node=40,billing=2560,gres/dcu=320",
+        "EndTime": "2026-12-13T12:19:17",
+        "JobId": "1103606",
+        "JobState": "RUNNING",
+        "NodeList": "f12r2n[10-13],f13r1n[01-05,07-15,17-20],f13r2n[01-11],f13r3n[13-14],f13r4n[05-09]",
+        "NumNodes": "40",
+        "Reason": "None",
+        "gpu_steps": [
+          {
+            "Name": "training80-dcu-standby-af719c997048-f13r4n06",
+            "NodeList": "f13r4n06",
+            "State": "TIMEOUT",
+            "StepId": "1103606.1644",
+            "TRES": "cpu=8,gres/dcu=8,mem=16G,node=1"
+          },
+          {
+            "Name": "training80-dcu-standby-af719c997048-f13r4n09",
+            "NodeList": "f13r4n09",
+            "State": "TIMEOUT",
+            "StepId": "1103606.1646",
+            "TRES": "cpu=8,gres/dcu=8,mem=16G,node=1"
+          },
+          {
+            "Name": "minicpm-train-7983ac23796b1189",
+            "NodeList": "f13r3n14",
+            "State": "RUNNING",
+            "StepId": "1103606.7233",
+            "TRES": "cpu=1,gres/dcu=8,mem=224000M,node=1"
+          },
+          {
+            "Name": "minicpm-train-eddc1c51620e7047",
+            "NodeList": "f13r4n07",
+            "State": "RUNNING",
+            "StepId": "1103606.7234",
+            "TRES": "cpu=1,gres/dcu=8,mem=224000M,node=1"
+          }
+        ],
+        "steps_total": 16
+      },
+      "1194900": {
+        "AllocTRES": "cpu=5120,mem=9375G,node=40,billing=5120,gres/dcu=320",
+        "EndTime": "2026-12-23T11:12:44",
+        "JobId": "1194900",
+        "JobState": "RUNNING",
+        "NodeList": "f12r1n[16-19],f12r3n[02-10,12-20],f13r2n[19-20],f13r3n[01,03-04,09-10],f13r4n[03-04,14-17],f14r3n[02-06]",
+        "NumNodes": "40",
+        "Reason": "None",
+        "gpu_steps": [
+          {
+            "Name": "training80-dcu-standby-c5db5fbaf6cc-f12r3n03",
+            "NodeList": "f12r3n03",
+            "State": "TIMEOUT",
+            "StepId": "1194900.188",
+            "TRES": "cpu=8,gres/dcu=8,mem=16G,node=1"
+          },
+          {
+            "Name": "qwen4200-textocr-cp1920-regions-v1",
+            "NodeList": "f14r3n[02,04-06]",
+            "State": "RUNNING",
+            "StepId": "1194900.4244",
+            "TRES": "cpu=32,gres/dcu=32,mem=875G,node=4"
+          }
+        ],
+        "steps_total": 9
+      },
+      "accounting": {
+        "1103606.7274": [
+          "1103606.7274|COMPLETED|0:0|00:01:18|vggt-tum-freiburg3-camera-epoch-v1"
+        ],
+        "1103606.7276": [
+          "1103606.7276|COMPLETED|0:0|00:03:11|qwen4200-textvqa-cp1920-retention-v1"
+        ],
+        "1194900.4244": [
+          "1194900.4244|RUNNING|0:0|00:12:58|qwen4200-textocr-cp1920-regions-v1"
+        ]
+      },
+      "queue": {
+        "entries": [
+          {
+            "id": "minicpm-ocr-dpo",
+            "priority": 5,
+            "reason": "3,000 条训练真值已完成错答采集，2,475 条原始候选经过滤剩 1,045 条。64 条复读发现 31 条异答和 5 条不清晰，正在区分真实错误与歧义；尚未冻结偏好对和独立评估。",
+            "requested_cards": 64,
+            "state": "blocked",
+            "title": "MiniCPM 文字识别偏好训练"
+          },
+          {
+            "id": "sdxl-object-relations-long",
+            "priority": 6,
+            "reason": "6,000 图和固定留出、500 张排重参考图已核，仍待逐图作者归因。",
+            "requested_cards": 64,
+            "state": "blocked",
+            "title": "SDXL 物体方位生成长训"
+          },
+          {
+            "id": "sdxl-ddpo-color-binding",
+            "priority": 7,
+            "reason": "构建对象掩码和新颜色组合，核验分区奖励后接续领域检查点。",
+            "requested_cards": 16,
+            "state": "blocked",
+            "title": "SDXL 双物体颜色绑定强化学习"
+          },
+          {
+            "id": "minicpm-species-expanded",
+            "priority": 8,
+            "reason": "补齐独立地点、易混物种和稀有类别，保留原盲测对照。",
+            "requested_cards": 8,
+            "state": "blocked",
+            "title": "MiniCPM 扩展物种识别"
+          },
+          {
+            "id": "gqa-internvl-relations",
+            "priority": 10,
+            "reason": "三个原件已齐，按图核逐图许可和独立关系样本，保留原盲测。",
+            "requested_cards": 8,
+            "state": "blocked",
+            "title": "InternVL 场景关系推理"
+          },
+          {
+            "id": "accad-hymotion-indoor",
+            "priority": 11,
+            "reason": "把 ACCAD 源骨架转为 201 维动作表示，核对留出人物和动作。",
+            "requested_cards": 8,
+            "state": "blocked",
+            "title": "HY-Motion 室内角色动作"
+          }
+        ],
+        "instance_id": "hpc-review",
+        "observed_at": "2026-12-03T03:49:38.405477+00:00",
+        "schema": "model-playground.training-queue/v1"
+      },
+      "rc": 0,
+      "request": "39688eb571ea4ee7b92c04bb3304d567",
+      "utc": "2026-12-03T03:59:24.331126+00:00"
+    }
+  },
+  "minicpm_initial_host_failure": {
+    "wrapper_sha256": "0cb9f3097b5d5908e89f56175a97a81be6b5cbd7491ef447a8d18b67e0dede9f",
+    "observed": {
+      "error": "ModuleNotFoundError: No module named 'prepare_m01_textvqa'",
+      "frames": [
+        "  File \"/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/minicpm-coco-cp400-warm128-2aeda44f/tools/gen_long_training/minicpm.py\", line 22, in <module>",
+        "    from m01_training import _parent_node_list",
+        "  File \"/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/minicpm-coco-cp400-warm128-2aeda44f/tools/m01_training.py\", line 13, in <module>",
+        "    from prepare_m01_textvqa import file_hash, shared",
+        "ModuleNotFoundError: No module named 'prepare_m01_textvqa'"
+      ],
+      "observed_at": "2026-12-03T04:07:45.761083+00:00",
+      "rc": 1,
+      "request": "8a1e514ca48a44c5a393f6e0daf0e9cf"
+    }
+  },
+  "minicpm_submitted": {
+    "wrapper_sha256": "a9b661ed777ae421f30729684880eba7100a8ebcaa8e3d63ac66dfa7d9b362d5",
+    "observed": {
+      "native": {
+        "NodeList": "f13r1n[14,17,19-20],f13r2n[01-11],f13r3n13",
+        "StartTime": "2026-12-03T12:10:22",
+        "State": "RUNNING",
+        "StepId": "1103606.7279",
+        "TRES": "cpu=16,gres/dcu=128,mem=3500G,node=16"
+      },
+      "observed_at": "2026-12-03T04:10:15.894953+00:00",
+      "preflight": {
+        "cards": 128,
+        "passed": true,
+        "sha256": "96c6e8833f714519b05f76ee3a8438fc4fccc4c08f39d16e724b6a7ee4c86007"
+      },
+      "rc": 0,
+      "request": "f5812cf2be3b45d99448dbe929b62f07",
+      "supervisor_pid": 1493723
+    }
+  },
+  "latest": {
+    "wrapper_sha256": "e31e27426fc0ce18f2e0a9dd52e91fdce3de3865a577c566be188bf3cbba7358",
+    "observed": {
+      "accounting": {
+        "1103606.7233": [
+          "1103606.7233|RUNNING|0:0|10:08:42|minicpm-train-7983ac23796b1189"
+        ],
+        "1103606.7234": [
+          "1103606.7234|RUNNING|0:0|10:08:42|minicpm-train-eddc1c51620e7047"
+        ],
+        "1103606.7278": [
+          "1103606.7278|COMPLETED|0:0|00:01:03|vggt-freiburg3-cp24-independent-tum23-v1"
+        ],
+        "1103606.7279": [
+          "1103606.7279|RUNNING|0:0|00:02:27|minicpm-cp400-lr2e5-128dcu-v1-d266de3a80afb6e8"
+        ],
+        "1194900.4244": [
+          "1194900.4244|RUNNING|0:0|00:26:23|qwen4200-textocr-cp1920-regions-v1"
+        ]
+      },
+      "mini_training_step": {
+        "phase_markers": {
+          "Loading checkpoint": 0,
+          "Loading weights": 0,
+          "Train:": 0,
+          "warmup": 16
+        },
+        "sub": {
+          "started": "2026-12-03T04:10:22",
+          "step": "1103606.7279"
+        },
+        "sub_sha": "4e728b81297f69bba7004fbc06a4392ee45c3cc9d637976999f274f314e1fc28",
+        "warnings": []
+      },
+      "native_retention": [
+        "1103606.7276|COMPLETED|0:0|00:03:11|qwen4200-textvqa-cp1920-retention-v1"
+      ],
+      "no_running_gpu_step_cards": 464,
+      "qwen_predictions": 5244,
+      "rc": 0,
+      "request": "2e1f821c129e4f219a2e0311d66b45e8",
+      "scheduled_running_cards": 176,
+      "utc": "2026-12-03T04:12:49.329562+00:00"
+    }
+  },
+  "vggt_blind_evaluation": {
+    "wrapper_sha256": "16f9a2e0bba4b6726b8a5d840578b3ec74ab9c97b19c2a15a8b5644b0492bb56",
+    "observed": {
+      "accounting": {
+        "1103606.7233": [
+          "1103606.7233|RUNNING|0:0|10:02:39|minicpm-train-7983ac23796b1189"
+        ],
+        "1103606.7234": [
+          "1103606.7234|RUNNING|0:0|10:02:39|minicpm-train-eddc1c51620e7047"
+        ],
+        "1103606.7278": [
+          "1103606.7278|COMPLETED|0:0|00:01:03|vggt-freiburg3-cp24-independent-tum23-v1"
+        ],
+        "1194900.4244": [
+          "1194900.4244|RUNNING|0:0|00:20:20|qwen4200-textocr-cp1920-regions-v1"
+        ]
+      },
+      "qwen_predictions": 4131,
+      "rc": 0,
+      "request": "1e05197f81e94633b9ba1feeaf5601a5",
+      "utc": "2026-12-03T04:06:46.634025+00:00",
+      "vggt": {
+        "all": {
+          "baseline": {
+            "development_AUC_at_15": 0.07713079090847517,
+            "development_AUC_at_30": 0.24057067949165137,
+            "development_AUC_at_5": 0.0014852539950756985,
+            "failed_pairs": 0
+          },
+          "pairs": 23,
+          "sequences": 2,
+          "updated": {
+            "development_AUC_at_15": 0.09443448872721734,
+            "development_AUC_at_30": 0.23752881806273773,
+            "development_AUC_at_5": 0.02243390096426073,
+            "failed_pairs": 0
+          }
+        },
+        "baseline_step": "1194900.4238",
+        "by_recording": {
+          "freiburg1_xyz": {
+            "baseline": {
+              "development_AUC_at_15": 0.06012583888475397,
+              "development_AUC_at_30": 0.19616531399951098,
+              "development_AUC_at_5": 0.0028467368238950888,
+              "failed_pairs": 0
+            },
+            "pairs": 12,
+            "sequences": 1,
+            "updated": {
+              "development_AUC_at_15": 0.1236035867796126,
+              "development_AUC_at_30": 0.22829272014372218,
+              "development_AUC_at_5": 0.037477427005504486,
+              "failed_pairs": 0
+            }
+          },
+          "freiburg2_desk": {
+            "baseline": {
+              "development_AUC_at_15": 0.09568164766162557,
+              "development_AUC_at_30": 0.28901289639216815,
+              "development_AUC_at_5": 0.0,
+              "failed_pairs": 0
+            },
+            "pairs": 11,
+            "sequences": 1,
+            "updated": {
+              "development_AUC_at_15": 0.0626136544882407,
+              "development_AUC_at_30": 0.2476045612471183,
+              "development_AUC_at_5": 0.006022781646540273,
+              "failed_pairs": 0
+            }
+          }
+        },
+        "candidate_step": "1103606.7274",
+        "dataset_receipt_sha256": "d4e046e3293799ba228bf683eff2cdb196c7ded24ecee9af08a40e96b5539a15",
+        "dataset_version": "tum-vggt-freiburg1-xyz-fr2-desk-eval23-v1",
+        "input_pairs": 23,
+        "optimizer_updates": 0,
+        "records_sha256": "2a6a6e95ee76d07c92b483a19c6a2556eeb384b7635001f6bcd36d958f1fc97f",
+        "slurm": "1103606.7278"
+      },
+      "vggt_result_sha256": "499c4d190611890d3774e5232f4c85c3574912202c324b25531ca8c9276adad8"
+    }
+  },
+  "retention_result": "results/bw1000/2026-12-03/qwen4200-evaluations-and-vggt-freiburg3-24-updates.json",
+  "minisft_claim": "coordination/tasks/training-minicpm-coco-cp400-warm128-dependencies-20261203.json",
+  "qualification": "Slurm scheduled occupancy and actual optimizer progress are distinct. VGGT aggregate AUC@30 did not improve."
+}
