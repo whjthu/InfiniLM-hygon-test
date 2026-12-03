@@ -66,7 +66,8 @@ def dispatch(project, home, claim):
     accounting = command("sacct", "-nP", "-j", training_step, "-o", "JobIDRaw,State,ExitCode").splitlines()
     if [row for row in accounting if row.startswith(training_step + "|")] != [training_step + "|COMPLETED|0:0"]:
         raise ValueError("The exact source training step has no successful terminal accounting")
-    frozen_checkpoint(project, claim)
+    if frozen_checkpoint(project, dict(claim, adapter_sha256=claim["adapter"])) != (project / claim["checkpoint"]).resolve():
+        raise ValueError("The launch claim and training receipt specify different candidate checkpoints")
     for name, expected in claim["model_pins"].items():
         pin(project / claim["model"] / name, expected)
     exposure = verify_holdout(project, claim)
