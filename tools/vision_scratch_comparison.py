@@ -163,7 +163,7 @@ def evaluate(model, rows, cache, device, torch, width, output):
 
 def make_objective(method, settings, torch):
     cross_entropy = torch.nn.functional.cross_entropy
-    if method == "cross_entropy":
+    if method in {"cross_entropy", "mixup", "cutmix"}:
         return lambda logits, features, target, ce: (ce, ce.new_zeros(()))
     if method == "cross_entropy_supcon":
         def combined(logits, features, target, ce):
@@ -193,6 +193,35 @@ def make_objective(method, settings, torch):
     raise ValueError("Unknown controlled training objective")
 
 
+def cutmix_rectangle(height, width, original_fraction, center_y, center_x):
+    replace_fraction = math.sqrt(1.0 - original_fraction)
+    patch_h, patch_w = round(height * replace_fraction), round(width * replace_fraction)
+    y0, x0 = max(0, center_y - patch_h // 2), max(0, center_x - patch_w // 2)
+    y1 = min(height, center_y + (patch_h + 1) // 2)
+    x1 = min(width, center_x + (patch_w + 1) // 2)
+    retained = 1.0 - (y1 - y0) * (x1 - x0) / (height * width)
+    return (y0, y1, x0, x1), retained
+
+
+def augment(method, settings, randomizer, images, targets, torch):
+    alpha = settings["alpha"]
+    if not math.isfinite(alpha) or alpha <= 0:
+        raise ValueError("Expected a positive finite beta shape")
+    shuffled = list(range(len(targets)))
+    randomizer.shuffle(shuffled)
+    order = torch.tensor(shuffled, dtype=torch.long, device=targets.device)
+    other = images.index_select(0, order)
+    fraction = randomizer.betavariate(alpha, alpha)
+    if method == "mixup":
+        images = images.lerp(other, 1.0 - fraction)
+    else:
+        height, width = images.shape[-2:]
+        (y0, y1, x0, x1), fraction = cutmix_rectangle(
+            height, width, fraction, randomizer.randrange(height), randomizer.randrange(width))
+        images[:, :, y0:y1, x0:x1] = other[:, :, y0:y1, x0:x1]
+    return images, targets.index_select(0, order), fraction
+
+
 def train(project, plan, family, method, output):
     import torch
     from safetensors.torch import save_file
@@ -200,7 +229,9 @@ def train(project, plan, family, method, output):
     if (os.environ.get("SLURM_JOB_ID") != plan["parent"] or not os.environ.get("SLURM_STEP_ID", "").isdecimal()
             or torch.cuda.device_count() != 1 or torch.version.hip != plan["hip"]):
         raise ValueError("Expected one native owned DCU and the fixed DTK runtime")
-    objective = make_objective(method, plan.get("objective_settings", {}).get(method, {}), torch)
+    settings = plan.get("objective_settings", {}).get(method, {})
+    objective = make_objective(method, settings, torch)
+    uses_mixing = method in {"mixup", "cutmix"}
     verified(project / plan["release"] / "receipt.json", plan["receipt_sha256"])
     training, dev, test = [read_split(project, plan, name) for name in ("train", "dev", "test")]
     paths = [{row[1] for row in split} for split in (training, dev, test)]
@@ -219,6 +250,7 @@ def train(project, plan, family, method, output):
     model.to(device).train()
     optim = torch.optim.AdamW(model.parameters(), lr=plan["learning_rate"], weight_decay=0.05)
     randomizer = random.Random(plan["seed"])
+    augmentation_randomizer = random.Random(settings.get("augmentation_seed", plan["seed"]))
     selected = sha256()
     cache = {}
     output.mkdir(mode=0o700)
@@ -237,11 +269,20 @@ def train(project, plan, family, method, output):
             for group in optim.param_groups:
                 group["lr"] = plan["learning_rate"] * fraction
             optim.zero_grad(set_to_none=True)
+            images = images_batch(batch, cache, device)
+            if uses_mixing:
+                images, other_target, original_fraction = augment(
+                    method, settings, augmentation_randomizer, images, target, torch)
             with torch.autocast("cuda", dtype=torch.bfloat16):
-                logits, features = model(images_batch(batch, cache, device))
+                logits, features = model(images)
             logits = logits.float()
             ce = torch.nn.functional.cross_entropy(logits, target)
             loss, aux = objective(logits, features, target, ce)
+            mixing = {}
+            if uses_mixing:
+                other_ce = torch.nn.functional.cross_entropy(logits, other_target)
+                loss = ce * original_fraction + other_ce * (1.0 - original_fraction)
+                mixing = {"original_label_fraction": original_fraction}
             loss.backward()
             grad = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
             if not torch.isfinite(loss) or not grad > 0:
@@ -249,7 +290,7 @@ def train(project, plan, family, method, output):
             optim.step()
             progress.write(json.dumps({"global_step": step, "loss": float(loss.detach()), "ce": float(ce.detach()),
                                        "auxiliary": float(aux.detach()), "grad_norm": float(grad), "batch": len(batch),
-                                       "learning_rate": optim.param_groups[0]["lr"]}, allow_nan=False) + "\n")
+                                       "learning_rate": optim.param_groups[0]["lr"], **mixing}, allow_nan=False) + "\n")
             progress.flush()
     final = tensor_hash(model)
     if final == initialization:

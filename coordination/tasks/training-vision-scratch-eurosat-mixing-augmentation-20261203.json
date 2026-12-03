@@ -1,0 +1,87 @@
+{
+  "arms": {
+    "qwen3vl-cutmix": [
+      "qwen3-vl",
+      "cutmix"
+    ],
+    "qwen3vl-mixup": [
+      "qwen3-vl",
+      "mixup"
+    ]
+  },
+  "attempt": 5,
+  "batch": 20,
+  "candidate_nodes": {
+    "qwen3vl-cutmix": "f12r3n05",
+    "qwen3vl-mixup": "f12r3n06"
+  },
+  "classes": [
+    "annual crop",
+    "forest",
+    "herbaceous vegetation",
+    "highway",
+    "industrial",
+    "pasture",
+    "permanent crop",
+    "residential",
+    "river",
+    "sea or lake"
+  ],
+  "counts": {
+    "dev": 3069,
+    "test": 2426,
+    "train": 16774
+  },
+  "dataset_use": "Internal research method comparison on an existing licensed EuroSAT RGB release. No new media download.",
+  "decision": "Advance based on development evaluation, then report accuracy, macro-F1 and geographic-block paired intervals on the existing blind split.",
+  "files": {
+    "dev": "0380cf1ecc9c9dcae7b3de7e26ac085402aaa67c18ba3fbba0078c884b2c5773",
+    "gold": "6f7ab67dbb68eb030f1ee6effb4f6821f0f88fd774c70b659542f86310f31e6e",
+    "test": "621c945b9b3345de34e4291c4fef17e54b7d376f54e907643f8bff33411d8f75",
+    "train": "77c44c688ede3697c9863760b00679d5c31a7de631765ae3362691847df84145"
+  },
+  "formal_model_acceptance": false,
+  "hip": "6.3.26113",
+  "id": "eurosat-qwen3vl-paired-mixing-augmentation-v1",
+  "launcher_sha256": "97f650194ee495a4e0d909bd590be61b38a2b10e204cb081aa3dff5232c14bf3",
+  "learning_rate": 0.0005,
+  "model_scope": "Reduced randomly initialized Qwen3-VL with four layers per backbone, 128 hidden width, 64px images and a ten-category classifier.",
+  "objective_settings": {
+    "cutmix": {
+      "alpha": 1,
+      "augmentation_seed": 20261205
+    },
+    "mixup": {
+      "alpha": 0.2,
+      "augmentation_seed": 20261205
+    }
+  },
+  "output": "results/vision-scratch-eurosat-mixing-augmentation-v1",
+  "papers": {
+    "cutmix": "https://arxiv.org/abs/1905.04899",
+    "mixup": "https://arxiv.org/abs/1710.09412"
+  },
+  "parent": "1194900",
+  "primary_metric": "Top-1 accuracy and macro F1 on all 2,426 geographically isolated test rows. Compare methods within each family using identical initial parameter and sample-order SHA.",
+  "purpose": "Compare Mixup and CutMix independently against the original fixed cross-entropy recipe. Within-batch mixing only uses the samples already drawn by the reference sampler.",
+  "receipt_sha256": "030a13c33d8fefb61c76b2fae1bb17cc6050c680e7946b587e935d650f2db38f",
+  "release": "datasets/multimodal-releases/eurosat-v2-spatial-rgb-multispectral-v1",
+  "runtime": "results/gemma-vizwiz6000-base-lrhalf-64-v1/runtime.json",
+  "runtime_sha256": "952ff1edb09a284cd43582007443c142c36c12917e18a4ac8753a6369171ef11",
+  "schema": 1,
+  "score_references": {
+    "qwen3vl-ce": {
+      "arm": [
+        "qwen3-vl",
+        "cross_entropy"
+      ],
+      "result_sha256": "022e4fab9fdfbd5449f89b0986a9636926b961d7bc36300045254dc90cf08f0d",
+      "run": "results/vision-scratch-eurosat-native-v2/qwen3vl-ce",
+      "step": "1194900.4347"
+    }
+  },
+  "seed": 20261203,
+  "source_sha256": "fc7af46b1ac0054bb844660c4fa6fb337e24ed58c53ca1407c932d6b2af12420",
+  "updates": 1024,
+  "wall_minutes": 65
+}

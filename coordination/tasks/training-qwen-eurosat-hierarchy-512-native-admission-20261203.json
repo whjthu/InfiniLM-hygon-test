@@ -1,0 +1,156 @@
+{
+  "acceptance_plan": {
+    "baseline_scope_sha256": "d4cba36f2282ea3e07514d6e671a495a43e3638fbae5eb7dafa0b3de0a078580",
+    "baseline_step": "1194900.4358",
+    "baseline_training_scope": "coordination/tasks/training-slurm-refill-qwen-eurosat-rgb512-qualified-20261203.json",
+    "blind": "On identical 2,426 photos across 104 regions compare native closed scores over the ten fine labels. Also report coarse accuracy derived from the same predicted fine class for both arms, per-class recall, failures, geoblock bootstrap.",
+    "deliverable": "EuroSAT mapping adapter with coarse auxiliary supervision and a paired report against the existing flat checkpoint.",
+    "effect": "A useful hierarchical candidate raises fine macro-F1 by 0.02 or more against the equally trained flat arm without reducing any class recall by over 0.05, and improves or retains coarse results.",
+    "equalized": "Model, initialization, LoRA modules, image identities/order and counts, batch, scheduler, update horizon; only prompt and target add one extra coarse-label task. Record extra supervised tokens per sequence and actual step time."
+  },
+  "actual_observation_sha256": "beb9423da1c78929c68652a0bf1b1e613cfce6ea0c959f9a470b5ed97c879178",
+  "actual_observation_utc": "2026-12-03T15:50:46.102553+00:00",
+  "claim": "coordination/tasks/training-qwen-eurosat-hierarchy-512-64dcu-20261203.json",
+  "claim_sha256": "7b429d49bdb38664479ba8415a1f9a8f93dbd6006cb42f2c2d0563b7282e121e",
+  "data_receipt": {
+    "blind_inputs_materialized": 0,
+    "data_manifest_sha256": "05d3005c9b7c97ab88bfe632d03ac4df38f7015bfa7f12900029a2f68a555fed",
+    "dataset_contract_sha256": "e6291685b28c11ad1a032a9c1e72866b3e7064ac8f8301d5d344de50c09bc5df",
+    "rows": {
+      "dev": 3069,
+      "train": 16774
+    },
+    "source_model_calls": 0,
+    "unchanged_image_order": true
+  },
+  "data_receipt_sha256": "087cb5931c34525c3c49fea5b0b422ae25e64973eacdaa9efa5c617174ed9d03",
+  "data_step": "1194900.4362",
+  "kind": "independent_hierarchical_supervision",
+  "label_scope": "Native technical verification does not count toward full training inventory.",
+  "pilot": {
+    "cards": 8,
+    "err": null,
+    "global_batch": 128,
+    "gradient_accumulation": 16,
+    "horizon": 512,
+    "launch_argv": [
+      "/usr/local/python3.12/bin/python3",
+      "-B",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/qwen-refill-r3-registry-fix-b3e82111/tools/m01_bootstrap_trace.py",
+      "--project",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+      "--data",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/qwen-eurosat-rgb-hierarchy-native-data-v1",
+      "--run",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/qwen-eurosat-rgb-hierarchy-pilot512-v1",
+      "--source",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/qwen-eurosat-utc-worker-v1/tools",
+      "--parent",
+      "1103606",
+      "--nodes",
+      "f13r1n10",
+      "--steps",
+      "512",
+      "--minutes",
+      "55",
+      "--port",
+      "47352",
+      "--learning-rate",
+      "0.00005",
+      "--dataset-contract",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/qwen-eurosat-rgb-hierarchy-native-data-v1/dataset-contract.json",
+      "--validation-updates",
+      "2"
+    ],
+    "out": {
+      "data_manifest_sha256": "05d3005c9b7c97ab88bfe632d03ac4df38f7015bfa7f12900029a2f68a555fed",
+      "learning_rate": 5e-05,
+      "media_mounts": [
+        "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/qwen-eurosat-rgb-native-data-v1/data/images:/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/qwen-eurosat-rgb-native-data-v1/data/images:ro"
+      ],
+      "nodes": [
+        "f13r1n10"
+      ],
+      "parent": "1103606",
+      "rows": {
+        "dev": 3069,
+        "train": 16774
+      }
+    },
+    "rc": 0,
+    "steps": 2
+  },
+  "proposed_full": {
+    "cards": 64,
+    "effective_batch": 128,
+    "err": null,
+    "exposures": 65536,
+    "gradient_accumulation": 2,
+    "launch_argv": [
+      "/usr/local/python3.12/bin/python3",
+      "-B",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/qwen-refill-r3-registry-fix-b3e82111/tools/m01_bootstrap_trace.py",
+      "--project",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+      "--data",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/qwen-eurosat-rgb-hierarchy-native-data-v1",
+      "--run",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/qwen-eurosat-rgb-hierarchy512-64-v1",
+      "--source",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/qwen-eurosat-utc-worker-v1/tools",
+      "--parent",
+      "1103606",
+      "--nodes",
+      "f13r1n10",
+      "f13r1n11",
+      "f13r1n12",
+      "f13r1n13",
+      "f13r1n14",
+      "f13r1n15",
+      "f13r1n17",
+      "f13r1n18",
+      "--steps",
+      "512",
+      "--minutes",
+      "480",
+      "--port",
+      "47351",
+      "--learning-rate",
+      "0.00005",
+      "--dataset-contract",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/qwen-eurosat-rgb-hierarchy-native-data-v1/dataset-contract.json"
+    ],
+    "out": {
+      "data_manifest_sha256": "05d3005c9b7c97ab88bfe632d03ac4df38f7015bfa7f12900029a2f68a555fed",
+      "learning_rate": 5e-05,
+      "media_mounts": [
+        "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/qwen-eurosat-rgb-native-data-v1/data/images:/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/qwen-eurosat-rgb-native-data-v1/data/images:ro"
+      ],
+      "nodes": [
+        "f13r1n10",
+        "f13r1n11",
+        "f13r1n12",
+        "f13r1n13",
+        "f13r1n14",
+        "f13r1n15",
+        "f13r1n17",
+        "f13r1n18"
+      ],
+      "parent": "1103606",
+      "rows": {
+        "dev": 3069,
+        "train": 16774
+      }
+    },
+    "rc": 0,
+    "steps": 512
+  },
+  "release_state": "HOST_PREFLIGHTS_COMPLETE_AWAITING_PUBLISH_AND_FIRST_REAL_HIERARCHICAL_OPTIMIZER_UPDATES",
+  "schema": 1,
+  "source_files": {
+    "tools/prepare_qwen_eurosat_hierarchy.py": "9242d85d7204b507e5ed9ab849d3a10ef9b3fea1f155d84ee467651c0745aecd",
+    "tools/prepare_qwen_eurosat_rgb.py": "6e8492ab23b53fed9a25869ebd131e96958cf8daeb6d7248b089bd2cd0e24e87"
+  },
+  "train_jsonl_sha256": "d076d439668b8ef7018e97ae7a8e51b0b006cf1debaebc34bc787eafb5cf59b7",
+  "verified_image_root_reused": true
+}

@@ -1,0 +1,81 @@
+{
+  "base_data": "results/qwen-eurosat-rgb-native-data-v1",
+  "base_data_sha256": "34d422d2928c71cd01df9ee0ff457a7c74b54dfc73e3b9b233ff6aa3392bf632",
+  "comparison": {
+    "baseline_scope_sha256": "d4cba36f2282ea3e07514d6e671a495a43e3638fbae5eb7dafa0b3de0a078580",
+    "baseline_step": "1194900.4358",
+    "baseline_training_scope": "coordination/tasks/training-slurm-refill-qwen-eurosat-rgb512-qualified-20261203.json",
+    "blind": "On identical 2,426 photos across 104 regions compare native closed scores over the ten fine labels. Also report coarse accuracy derived from the same predicted fine class for both arms, per-class recall, failures, geoblock bootstrap.",
+    "deliverable": "EuroSAT mapping adapter with coarse auxiliary supervision and a paired report against the existing flat checkpoint.",
+    "effect": "A useful hierarchical candidate raises fine macro-F1 by 0.02 or more against the equally trained flat arm without reducing any class recall by over 0.05, and improves or retains coarse results.",
+    "equalized": "Model, initialization, LoRA modules, image identities/order and counts, batch, scheduler, update horizon; only prompt and target add one extra coarse-label task. Record extra supervised tokens per sequence and actual step time."
+  },
+  "data_output": "results/qwen-eurosat-rgb-hierarchy-native-data-v1",
+  "display": {
+    "method": "同一训练图加入四组层级标签辅助监督",
+    "name": "EuroSAT RGB 地理隔离版",
+    "title": "Qwen3-VL · EuroSAT 粗细标签联合训练",
+    "version": "eurosat-v2-spatial-rgb-multispectral-v1"
+  },
+  "legal_scope": "Same MIT original RGB images under existing research scope; the data transform never reads the test split.",
+  "owner": "whjthu",
+  "prep": {
+    "cards": 0,
+    "memory_MiB": 8192,
+    "minutes": 10,
+    "node": "f14r3n02",
+    "parent": "1194900"
+  },
+  "schema": 1,
+  "source_files": {
+    "tools/prepare_qwen_eurosat_hierarchy.py": "9242d85d7204b507e5ed9ab849d3a10ef9b3fea1f155d84ee467651c0745aecd",
+    "tools/prepare_qwen_eurosat_rgb.py": "6e8492ab23b53fed9a25869ebd131e96958cf8daeb6d7248b089bd2cd0e24e87"
+  },
+  "source_original_step": "1194900.4344",
+  "state": "AWAITING_REAL_ZERO_DCU_REWRITE_AND_FRESH_PLACEMENT",
+  "taxonomy": {
+    "annual crop": "agriculture",
+    "forest": "natural vegetation",
+    "herbaceous vegetation": "natural vegetation",
+    "highway": "built environment",
+    "industrial": "built environment",
+    "pasture": "agriculture",
+    "permanent crop": "agriculture",
+    "residential": "built environment",
+    "river": "water",
+    "sea or lake": "water"
+  },
+  "training": {
+    "cards": 64,
+    "effective_batch": 128,
+    "learning_rate": 5e-05,
+    "minutes": 480,
+    "nodes": [
+      "f13r1n10",
+      "f13r1n11",
+      "f13r1n12",
+      "f13r1n13",
+      "f13r1n14",
+      "f13r1n15",
+      "f13r1n17",
+      "f13r1n18"
+    ],
+    "output": "results/qwen-eurosat-rgb-hierarchy512-64-v1",
+    "parent": "1103606",
+    "port": 47351,
+    "source": "incoming/qwen-refill-r3-registry-fix-b3e82111",
+    "steps": 512,
+    "worker_source": "incoming/qwen-eurosat-utc-worker-v1/tools",
+    "worker_source_files": {
+      "cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+      "cluster_workbench_training.py": "2742b7be0104421576fdc29b85af86ee060794dfe9eb78796e0ddebe01949b43",
+      "collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+      "m01_training.py": "ccea4368d3c34da5bb37aaed904504356b235c43339a02e2d1ba6008437e01f1",
+      "m01_training_log.py": "628762b95bbd971385c2a6e699f6744ac6676b9236d6e74a30d6009f245c8810",
+      "prepare_m01_textvqa.py": "131aa376f6f162c961e61fde3f397c30850186665ff89ef8961718b5d4826892",
+      "run_training_flow.py": "22b3e7e942f346ae69973f16cc34784ba065f5c2301b98cc756b0a9b310ae75b",
+      "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+      "vlm_long_training/progress.py": "53d32a85a4f592aefdc75b55dbca4c93501a72c6e43f8a824b22d3ec2e62deab"
+    }
+  }
+}
