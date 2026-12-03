@@ -1,0 +1,110 @@
+{
+  "jobs": {
+    "gemma-eurosat-rgb-spatial-research512": {
+      "acceptance": {
+        "baseline": "同一裸底座、同一冻结提示与 2,426 张 RGB 盲测，报告失败与逐类召回。",
+        "decision": "通过才纳入遥感候选；失败时先分析高混淆类及地理漂移，再决定是否尝试多光谱。",
+        "effect": "宏平均 F1 高于底座至少 5 个百分点，按地理组的配对 bootstrap 95% 下界高于 0。",
+        "failed_predictions": "所有缺失或无效标签保留在分母。"
+      },
+      "accounting_start": "2026-12-03T00:00:00",
+      "blind_gold_sha256": "6f7ab67dbb68eb030f1ee6effb4f6821f0f88fd774c70b659542f86310f31e6e",
+      "blind_input_sha256": "5efd20aaa3b384e5d42bcf4bb9ebd4e31b6f13765433ddc0123733bea8aee168",
+      "blind_source_input_sha256": "621c945b9b3345de34e4291c4fef17e54b7d376f54e907643f8bff33411d8f75",
+      "cards": 64,
+      "dataset_sha256": "b36802e5abb4b1390b7cbabc45b8b9b0ef11a0ff8f9c0a77be1f55428aa346cd",
+      "first_evidence": "原生 Slurm 步号、首个优化器更新与其学习率。按每128步保存可恢复权重和优化器。",
+      "geo_groups": {
+        "dev": 108,
+        "test": 104,
+        "train": 662
+      },
+      "global_batch": 128,
+      "goal": "在 104 个未见地理块的 RGB 卫星图上识别 10 类地表。交付可重载的 Gemma LoRA 与底座配对报告。",
+      "learning_rate": "5e-5",
+      "method": "BF16 LoRA，裸底座开始，128 张/步，512 次更新，AdamW cosine，16 步预热，学习率 5e-5。",
+      "minutes": 480,
+      "native_label": "vlm-gemma-eurosat-rgb-spatial-research512-v1",
+      "nodes": [
+        "f12r1n16",
+        "f12r1n17",
+        "f12r1n18",
+        "f12r1n19",
+        "f12r3n02",
+        "f12r3n13",
+        "f12r3n14",
+        "f13r3n01"
+      ],
+      "output": "results/gemma-eurosat-rgb-spatial-research512-v1",
+      "parent": "1194900",
+      "pilot_evidence": {
+        "path": "results/gemma-eurosat-rgb-horizon512-two-update-v2/checkpoint-readback.json",
+        "sha256": "4c5884aa1337d64c0b409f67c44ddd0cd33c9def9ba05d3aa5ce278bbf885f79"
+      },
+      "pilot_reader": "1194900.4263",
+      "pilot_training": "1194900.4262",
+      "planned_sample_exposures": 65536,
+      "port": 47319,
+      "priority": 1,
+      "production_inventory": true,
+      "rows": {
+        "dev": 3069,
+        "test": 2426,
+        "train": 16774
+      },
+      "run": "results/gemma-eurosat-rgb-spatial-research512-v1",
+      "runtime_sha256": "952ff1edb09a284cd43582007443c142c36c12917e18a4ac8753a6369171ef11",
+      "save_steps": 128,
+      "scope": "完整剂量的隔离研究训练。部署资格单列。",
+      "source": "incoming/gemma-eurosat-full-horizon-pilot-7cb1fc0c89e5",
+      "source_dataset": "results/gemma-eurosat-rgb-spatial-native-data-v1",
+      "source_files": {
+        "code/bw1000/training-gemma-A100-first-updates-v2/original-launch.json": "6ff6fecf17d423e672c2c660a9f774d67e03a8a79ca17f388853d34ca42a15fc",
+        "coordination/training/gemma-target-original-model16-v1.json": "46428e251757e386835e2832a32308a6a07178d9ef776a3ea1b70062c5cf77b3",
+        "coordination/training/infiniops-slurm-node-hold.json": "417a81b80b826677a00e636d75879bb51ae03a9c97b4dfff31cfd371bd5dd779",
+        "coordination/training/user-slurm-node-holds.json": "96b757b338e00c80c092ccc67550355bc6f15986ada79d0d0420a3c9e79155c5",
+        "coordination/training/vlm-swift-runtime-v1.json": "6ce89789228646de977b181db2f91115bb97f334c87cfbc4f4ceba51567ec7f1",
+        "tools/cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+        "tools/cluster_workbench_training.py": "b4b3b7ecc7f36d0e4d16cb9f921d2e5e7bf38acb0bb543f3296c873301f5fe0b",
+        "tools/collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+        "tools/collect_vizwiz_vqa_pilot.py": "ce664f64a22256b6e05e83610f78e1a3a81407acfcc4468b62ebba078f8ac759",
+        "tools/dispatch_domain_training_batch.py": "2f4c469b2381c12b732946ab1e321e218b1821a7c2072ea11b425e2b896ba63c",
+        "tools/m01_training.py": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6",
+        "tools/prepare_m01_textvqa.py": "131aa376f6f162c961e61fde3f397c30850186665ff89ef8961718b5d4826892",
+        "tools/read_training_slurm_membership.py": "9b3b0ca57c7ade5c28874faf46aa6925178ec0536f666842a085a76825d06de7",
+        "tools/run_training_flow.py": "22b3e7e942f346ae69973f16cc34784ba065f5c2301b98cc756b0a9b310ae75b",
+        "tools/sample_training80_busy.py": "6e4a964b9fe4af69974a73dc1f5d3338d1c7cacc7d68426d0890c58cd158e324",
+        "tools/textvqa_effect.py": "89b796e59a542068f6b09b5d4ef8be1747a31a03c3d2bf3df3919c0486eb405b",
+        "tools/training_dispatch_allocation.py": "bc68718ab63ee923e3a193f62d9e16a599f116c810c39b6f634bee62a5d17e33",
+        "tools/training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+        "tools/tuning_queue.py": "2b5f636ef5ac9e3f5bf5730f91849f4f3606227d65e2f154cd3b61b76fe6c354",
+        "tools/vlm_long_training/gqa_predict.py": "a70a1c76dfe48f4ed559c925223f11be15dea395033ee06ca406f0328547bdd8",
+        "tools/vlm_long_training/launch.py": "084b9d7aee4fede479ca0b6bdcb56e65572ad9ac39a48d734a8dcca6163aaff8",
+        "tools/vlm_long_training/progress.py": "70c5276335c706570aa102ccf4ebc7e68458cfc4bb8b818e4c63ddd67fecb881",
+        "tools/vlm_long_training/score_gqa.py": "ed0118cb7e6d52db7cba02560471254c4d582e8961db3d09d1983c93d236e4a8",
+        "tools/vlm_long_training/vizwiz.py": "9b74c587bb34643613c95868bc298d3b3a04e6333668cf164e70d85dcec4e7a1",
+        "tools/vlm_long_training/warm_start.py": "f40c56d42660da6733d672560fd1e1e63e2157c85364f1feae3775b7b067e870"
+      },
+      "source_release": "datasets/multimodal-releases/eurosat-v2-spatial-rgb-multispectral-v1",
+      "source_release_sha256": "030a13c33d8fefb61c76b2fae1bb17cc6050c680e7946b587e935d650f2db38f",
+      "source_runtime": "results/gemma-vizwiz6000-base-lrhalf-64-v1/runtime.json",
+      "steps": 512,
+      "title": "Gemma 卫星地块地表分类（RGB）",
+      "trainer": "gemma"
+    }
+  },
+  "owned_parents": [
+    "1103606",
+    "1194900"
+  ],
+  "preflight_correction": "The release source JSONL and the staged native prompt JSONL have distinct bytes. Pin both representations and the isolated gold separately. No GPU launch occurred.",
+  "refill_files": {
+    "node-holds/infiniops-slurm-node-hold.json": "417a81b80b826677a00e636d75879bb51ae03a9c97b4dfff31cfd371bd5dd779",
+    "node-holds/user-slurm-node-holds.json": "96b757b338e00c80c092ccc67550355bc6f15986ada79d0d0420a3c9e79155c5",
+    "tools/dispatch_domain_training_batch.py": "4c3ff663ec53cf607d2a3351d19fa00bad14409343b6e7d45406555ea5f93e55",
+    "tools/publish_training_queue.py": "e52530d69bd776651432f7623bb76eca17b7fc656395b5ec4678fbd3a9ba3249",
+    "tools/slurm_training_refill.py": "fe90d686c7f47aeef9c06b205a0ec9deb3d4a27a1018671416c81a309cf69288"
+  },
+  "schema": 1,
+  "supersedes_plan_sha256": "731ce82af017499141591b1c2a9d8789ced36c866741b72ed24bddb412f47f3f"
+}
