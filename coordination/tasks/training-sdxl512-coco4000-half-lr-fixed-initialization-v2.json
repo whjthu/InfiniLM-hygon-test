@@ -1,0 +1,184 @@
+{
+  "schema": 1,
+  "status": "READY_FOR_REVIEW_AND_EXACT_HOST_PREFLIGHT",
+  "id": "sdxl-coco4000-res512-half-lr80-init-v2",
+  "model": "SDXL 1.0",
+  "owner": "bw1000",
+  "hypothesis": "在原4,000张COCO图、原文字、原参数与训练顺序下，将固定学习率从1e-4减到5e-5。用同噪声去噪与独立生成确定是否值得保留。",
+  "control": {
+    "step": "1194900.4214",
+    "state": "COMPLETED",
+    "duration_seconds": 5818,
+    "output": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-gen02-coco4000-ddp16-res512-pilot80-v1",
+    "lr": 0.0001,
+    "terminal_result_sha256": "cf68a20903f07188ff139fe91175610f060d878fddffed00ee8b57644e493862",
+    "worker_result_sha256": "2da305f11a3df3c53eb98b95757ec84bbcef8133a941d549386d9b849070c3e6",
+    "device_config_sha256": "e74c8fb66b389d0197642f945eb1d283e065e727d111ce9f4377ef4605330b80",
+    "initial_adapter_sha256": "8784eab675398e9be2eb382d21e3765f0f7973d77a23ba234f5b64051187ba78",
+    "seed": 20260911
+  },
+  "separate_caption_arm": {
+    "step": "1194900.4275",
+    "observed_state": "RUNNING",
+    "nodes": [
+      "f12r3n15",
+      "f12r3n16"
+    ],
+    "lr": 0.0001,
+    "input_manifest_sha256": "658bdccdb6c4d784604392b16ab979d549233779479077f6861e452e8a13df72",
+    "relation_captions_changed": 247,
+    "interpretation": "原.4214是共同对照。.4275改变caption，学习率保持1e-4。新版半LR保持原caption，改变LR。半LR与.4275直接相减不能归因为其中单个变量。"
+  },
+  "original_preflight": {
+    "r1_path": "incoming/slurm-training-refill-20261203-r1/sdxl512-half-lr-plan.json",
+    "r3_path": "incoming/slurm-training-refill-20261203-r3/sdxl512-half-lr-plan.json",
+    "both_files_sha256": "ebc797d75bd04be0cc8b0c97f6d435946c074b34d670bf90d4fb66ad4fad24d7",
+    "r1_valid_until_utc": "2026-12-03T06:31:14.151827+00:00",
+    "r3_state": "WAITING_RESOURCES",
+    "old_nodes": [
+      "f12r3n13",
+      "f12r3n14"
+    ],
+    "old_initial_adapter_argument": null,
+    "prior_training_step_found": false,
+    "supersedes": "原两节点被 .4274 占用，预检到期且未固定初始 LoRA。改用新 label、新输出与明确初始参数 SHA，保留旧计划不覆盖。"
+  },
+  "frozen_training": {
+    "scope": "pilot",
+    "batch": 128,
+    "steps": 80,
+    "save_steps": 20,
+    "loss": "native-mse",
+    "learning_rate": 0.00005,
+    "resolution": 512,
+    "precision": "BF16",
+    "trainable": "UNet Attention LoRA rank4 / alpha4，目标 to_q、to_k、to_v、to_out.0",
+    "seed": 20260911,
+    "input_manifest_sha256": "098ce415505a1d3b4ea52f12e33bebc993f43d59d3bbe9ad3e5e904bdf49748c",
+    "admitted_sha256": "90a9e12bf6abb2acb5a2ddb905a8d10fd58014cb3888677d7eb300b9d296c982",
+    "initial_adapter_sha256": "8784eab675398e9be2eb382d21e3765f0f7973d77a23ba234f5b64051187ba78",
+    "load_train_checkpoint": false,
+    "input_counts": {
+      "train": 4000,
+      "development": 256,
+      "test": 256
+    },
+    "pipeline_manifest_sha256": "b0a2515ad9a6422d83991788f6af7749bc50812ad0b4e028e52b86350c519175",
+    "source": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-configurable-resolution-945f17eaff4b8eb2/tools/sdxl_long_training/",
+    "source_sha256": {
+      "launch.py": "945f17eaff4b8eb2a068639f4f58bf3c441915df2efe94f6e4c76ba3ec5ef0e0",
+      "worker.py": "bf8c19dc7e9ad36bc5ea7fddb1ef4ba79c36a37171ce579a849d6b0307305b02",
+      "data.py": "54fdfbc8246fbdeab29d80b3381c6e0ddb3c8cafc866d0ba38dd6b3d65004e05",
+      "checkpoint.py": "a16c9235449535256c91e6a756cf9ddc47e2291629f0c5a92b079aa81f126481"
+    },
+    "postcondition": "16个真实rank、实际80次更新、初始LoRA精确一致、按实际ID核每个全局batch、精确编号Slurm退出0、四类checkpoint内容校验。"
+  },
+  "allocation": {
+    "parent": "1194900",
+    "nodes": [
+      "f14r3n02",
+      "f14r3n06"
+    ],
+    "backup_nodes": [
+      "f12r3n17",
+      "f12r3n18"
+    ],
+    "nodes_count": 2,
+    "cards_per_node": 8,
+    "cards": 16,
+    "memory_per_node_mib": 224000,
+    "parent_memory_per_node_mib": 240000,
+    "only_active_existing_step": "1194900.4192",
+    "existing_step_total_memory": "2.50G/40 nodes",
+    "per_node_existing_step_mib": 64,
+    "conservative_remaining_memory_per_node_mib": 239936,
+    "request_port": 47217,
+    "limit_minutes": 480,
+    "estimated_minutes": [
+      97,
+      150
+    ],
+    "output": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-coco4000-res512-half-lr80-init-v2",
+    "scheduler_name": "sdxl-long-sdxl-coco4000-res512-half-lr80-init-v2",
+    "scope_note": "这是实查资源提案。提交前必须重复核对父作业、已准备或运行中步骤、端口及用户和InfiniOps保留，确认后直接使用新的唯一命令。此次没有做Slurm预留、没有开设备。f14r3n03的.4283和f14r3n05的.4289都各用240000MiB，排除。"
+  },
+  "evaluation": {
+    "origin_64_file": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-coco4000-res512-cp80-blind64-v1/plan.json",
+    "origin_64_sha256": "8a31f459c67916f101dbff309274c2e77e0a242f95cb97a971e8937f7469306d",
+    "origin_64_status": "原.4218实际做的是64条匹配噪声去噪。复用原64条文字作新配对图像生成；没有旧生成图或评分可作为结果。",
+    "prospective_64_generation_sha256": "895dabbfaeb12a20657d008164e64727c42feb2b10b9236c34e0549d6a0bf91b",
+    "prospective_256_matched_denoising_sha256": "82b2d184c55de8e46be14cfe4bcfadea3f3c1c1f91c47505a8fdd9af0defeea1",
+    "frozen_inputs_materialized": false,
+    "freeze_source": "tools/sdxl_long_training/half_lr_holdout.py",
+    "freeze_source_sha256": "b2562cd2337fd942a4ff0323bec4a968066ddc983c40c967c8075eec57be41ab",
+    "denoising_executor": "tools/sdxl_long_training/holdout_denoising.py",
+    "denoising_executor_sha256": "4c4ea8d7e9fc133b90f1ed443092dcddc76d8075549b68cd3dc7f3b930a0d477",
+    "denoising_parameters": "原顺序全256，逐槽共享相同latent/noise/timestep三种seed，核结果/逐项输出及所有失效，只报完全成对的改善。",
+    "generation_parameters": "同512×512、EulerDiscreteScheduler、30步、CFG7.5。两臂逐提示同seed。完成生成后独立评caption符合度及图像有效率，CLIP/FID需先固定评分器身份；没有图像评分结果时不晋级。"
+  },
+  "fresh_evidence": {
+    "old_preflight_request": "d3b8f154d7e44245a0ebc744ad3e4e24",
+    "old_preflight_wrapper_sha256": "a3086cb79c7e6c731b88c7e07ef2b2e316eddc3f04f743f75e6a221fde215060",
+    "scheduler_and_inputs_request": "b7cd3cf8a7374cff9b3628e5b0ab4763",
+    "scheduler_and_inputs_wrapper_sha256": "97752ef7b2dcd7aca62efffe48722998566b8a8dcb2a0b8e9d2f3ced6abc5167",
+    "scheduler_utc": "2026-12-03T09:12:04.472755+00:00",
+    "old_layout_handle_observation": "a76ff5cfcf6e41e4bb371aaba0871ea0"
+  },
+  "execute_argv": [
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-configurable-resolution-945f17eaff4b8eb2/tools/sdxl_long_training/launch.py",
+    "execute",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-coco4000-res512-half-lr80-init-v2",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1/manifest.jsonl",
+    "--manifest-sha",
+    "098ce415505a1d3b4ea52f12e33bebc993f43d59d3bbe9ad3e5e904bdf49748c",
+    "--parent",
+    "1194900",
+    "--nodes",
+    "f14r3n02",
+    "f14r3n06",
+    "--scope",
+    "pilot",
+    "--port",
+    "47217",
+    "--minutes",
+    "480",
+    "--steps",
+    "80",
+    "--save-steps",
+    "20",
+    "--resolution",
+    "512",
+    "--objective",
+    "native-mse",
+    "--seed",
+    "20260911",
+    "--learning-rate",
+    "5e-5",
+    "--reference-initial-adapter",
+    "8784eab675398e9be2eb382d21e3765f0f7973d77a23ba234f5b64051187ba78"
+  ],
+  "evaluation_freeze_argv": [
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "$INSTALLED_HALF_LR_HOLDOUT",
+    "freeze",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-coco4000-res512-cp80-blind64-v1/plan.json",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-gen02-coco4000-ddp16-res512-pilot80-v1/data.json",
+    "--original-sha256",
+    "8a31f459c67916f101dbff309274c2e77e0a242f95cb97a971e8937f7469306d",
+    "--admitted-sha256",
+    "90a9e12bf6abb2acb5a2ddb905a8d10fd58014cb3888677d7eb300b9d296c982",
+    "--output",
+    "$NFS_EVALUATION_ANCHORS"
+  ],
+  "denoising_run_commands": {
+    "create": ["python3", "-B", "$INSTALLED_HOLDOUT_DENOISING", "plan", "$DENOISING_OUT", "$ADAPTER_ARCHIVE", "--run", "$CONTROL_RUN", "--run", "$HALF_LR_RUN", "--samples", "256"],
+    "device": ["python3", "-B", "$INSTALLED_HOLDOUT_DENOISING", "evaluate", "$DENOISING_OUT", "$EXECUTABLE_PLAN_SHA256", "$SINGLE_DCU_PARENT"],
+    "score": ["python3", "-B", "$INSTALLED_HALF_LR_HOLDOUT", "score-denoising", "$NFS_EVALUATION_ANCHORS/matched-denoising256.json", "$DENOISING_OUT", "--frozen-sha256", "82b2d184c55de8e46be14cfe4bcfadea3f3c1c1f91c47505a8fdd9af0defeea1", "--result-sha256", "$DENOISING_RESULT_SHA256", "--control", "1194900.4214", "--half", "$EXACT_HALF_LR_STEP"]
+  },
+  "launch_status": "UNSUBMITTED_NEW_SCOPE"
+}
