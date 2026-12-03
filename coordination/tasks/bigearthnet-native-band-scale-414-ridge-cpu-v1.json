@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "owner": "whjthu",
+  "label": "bigearthnet-native-ridge-scale414-cpu-v1",
+  "scope": "isolated_research_compute_entry",
+  "objective": "在同一批414个地理隔离训练图上比较12个原光学波段和加VH/VV的多标签地表分类能力，保持波段统计、岭回归、阈值原样。",
+  "release": "datasets/multimodal-releases/bigearthnet-v2-native-prefix-scale-v1",
+  "receipt_sha256": "91027b22a8d9b33d992cd3874e330492fb8055a5ae5543b930869be74cb3582b",
+  "output": "results/bigearthnet-native-ridge-scale414-cpu-v1",
+  "ridge_strength": 1,
+  "classification_threshold": 0.5,
+  "arms": [
+    "12 optical bands",
+    "12 optical plus VV and VH"
+  ],
+  "expected_gpus": 0,
+  "nodes": 1,
+  "requested_tasks": 1,
+  "parent_candidate": "1103606",
+  "suggested_node_if_admitted": "f13r2n01",
+  "memory_mib": 8192,
+  "minutes": 10,
+  "expected_wall_seconds": {
+    "from_same_source_baseline": 12,
+    "range": [
+      45,
+      150
+    ],
+    "basis": "原207图12秒，规模版544图/7,616个波段文件。保留冷共享盘读取和旧节点波动时间。"
+  },
+  "sources": {
+    "run_bigearthnet_sensor_baseline.py": "426e3ba0a8f2a1af61077ae30030e387b3a0ae7613f6e9b786a4e81b14ad2b44",
+    "prepare_vlm_two_task_mix.py": "6c8bf386c98c9e1353b0f55ce0dd378175945bcc80751670972a6e1d517e5bca"
+  },
+  "runtime": {
+    "reuse_step": "1103606.7302",
+    "device": "CPU",
+    "python_major_minor": "3.10",
+    "dependencies": [
+      "numpy",
+      "Pillow"
+    ],
+    "include_no_explicit_cpu_count": true,
+    "child_argv": [
+      "python3",
+      "-B",
+      "$STAGED_SOURCE/run_bigearthnet_sensor_baseline.py",
+      "$PROJECT",
+      "$PINNED_TASK_PLAN",
+      "--plan-sha256",
+      "$PUBLISHED_TASK_SHA256"
+    ]
+  },
+  "evaluation": {
+    "train_plots": 414,
+    "train_groups": 67,
+    "dev_plots": 99,
+    "dev_groups": 14,
+    "blind_plots": 31,
+    "blind_groups": 5,
+    "output_acceptance": "原作业完成 C0、实际0卡，原入口按出站前逐文件读取并核14波段，双臂各冻结预测文件，必须有31个独立盲图的完整结果，先收结果再另时消费盲标签。",
+    "metric": "以开发和地理组宏F1为主；分组报告低资源光学与加雷达，同一回合内两臂训练使用同照片、相同归一化和阈值。",
+    "blind_status": "31图与旧128规模已评分的盲集相同，可对照不同数据规模在固定样本上的结果；该样本无法提供第二个独立确认。",
+    "development_scope": "旧48开发图全包含，另加51。直接比较两个全开发集的宏F1不等同于固定样本比较。"
+  },
+  "observed_compatibility": {
+    "request": "96fb6e66b6a14717a0251c6ad9dd469f",
+    "observed_utc": "2026-12-03T08:41:35.932287+00:00",
+    "wrapper_sha256": "dc5fe27a4b1fde3246a004b026511b0e5d46f638493cc9b4a76b043c9083c7c2",
+    "preserving_failed_raw_equality_check": {
+      "request": "91e29b3958104ec1bf5df78386a6047e",
+      "wrapper_sha256": "0ed6a32b61dd1b0a0a36628c293e9198d9c8b31a332bdc6987f1f8e4d05932d1",
+      "finding": "新旧 test 和 gold 文件原始 JSON 字节不同，后用独立字段和实际波段哈希校验。"
+    },
+    "original_release_receipt_sha256": "98e463fc596a254787f1b8e628ffbe29b1e40628aa64e635059ca676e5febe5e",
+    "checked_original_sample_overlap": {
+      "train": 128,
+      "dev": 48,
+      "test": 31
+    },
+    "metadata_rows_checked": 544,
+    "cross_split_footprint_conflicts": 0,
+    "actual_test_files_rehashed": 434,
+    "actual_test_total_bytes_rehashed": 8698848,
+    "matching_original_bands": 434,
+    "test_ids_geographic_groups_footprints_labels_equal": true,
+    "test_manifest_bytes_equal": false,
+    "original_test_sha256": "fc8683aad0c1c6c4579896594205b0dac2074da1253815f9deee343a34c078d6",
+    "new_test_sha256": "513c7bd96efd5120ddb61c04f5ad031181b48db09da9916d08b0488fbd552eb2",
+    "gold_bytes_equal": false,
+    "original_gold_sha256": "78e2bdc6a203fcd1e2d1c927f7f445c0d72b53bde9c1ada1d795ace772bc98d0",
+    "new_gold_sha256": "fc45cefcd81ecd48b29d700550c08e9d170902c0cdc4bc15acd6132e4bf5b4f6"
+  },
+  "admission": "根用本项目真实任一未保留节点，确认当前父作业/独立标签/输出路径不存在后，只提交一次零卡新 scope。沿用 .7302 的 Python 3.10 NumPy/Pillow 环境和固定两源码；全量训练/开发图在唯一执行时做原入口 SHA/GeoTIFF 核。"
+}

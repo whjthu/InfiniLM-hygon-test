@@ -1,0 +1,92 @@
+{
+  "apptainer": "/public/software/apps/apptainer/1.3.4/bin/apptainer",
+  "backend_sha256": "49bfe39b7aa6a14df9fdf1dda73e6db00836a81d2806012b312c16b2d3fbed6c",
+  "bundle": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/vggt-tum-freiburg3-dense48-camera-research384-v2",
+  "cards": 1,
+  "container": "containers/dtk26-sandbox-r1",
+  "data_step": "1194900.4279",
+  "dataset": "datasets/multimodal-releases/vggt-tum-freiburg3-dense48-data-v1-r4",
+  "evidence": {
+    "data_claim": "coordination/tasks/vggt-tum-freiburg3-dense48-data-r4-20261203.json",
+    "failure_log_request": "84647e74f7d34d5999f060f7ff8ccb3b",
+    "fully_new_training_pairs": 72,
+    "observed_at": "2026-12-03T08:31:28.184327+00:00",
+    "original_claim": "coordination/tasks/training-vggt-tum-freiburg3-camera-epoch-20261203.json",
+    "original_training_elapsed_s": 78,
+    "original_training_step": "1103606.7274",
+    "original_training_updates": 24,
+    "prior_attempt": "1103606.7316 FAILED 1:0 before the first update. MIOpen could not create its lock directory under read-only HOME.",
+    "readback_local_sha256": "622cd4a9467c2c4638d159b9796fcf1854d9d91ed47f4060b5933824a6a5f6f6",
+    "retry_change": "Set HOME, XDG configuration, MIOpen DB and cache under the existing per-run shared writable mount.",
+    "training_pairs_with_prior_overlap": 24
+  },
+  "expected_data_counts": {
+    "development": 12,
+    "train": 96
+  },
+  "expected_development_pairs": 12,
+  "expected_optimizer_updates": 384,
+  "expected_training_recordings": {
+    "freiburg3_nostructure_texture_near_withloop": 48,
+    "freiburg3_structure_texture_far": 48
+  },
+  "framework": "results/training-qwen-a68952c-swift-initial-CPU-v1/framework",
+  "gradient_clip": 1.0,
+  "hip": "6.3.26113",
+  "immediate_seconds": 12,
+  "initial_sample_sha256": "f1a5e3c2f02b25c370a645898f64afabad8590f70804e8213f8d530465abcf41",
+  "label": "vggt-tum-freiburg3-dense48-camera-research384-v2",
+  "launcher": "tools/launch_vggt_fr3_research.py",
+  "learning_rate": 2e-05,
+  "manifest_sha256": "1a3456692a169276cf25d384f2b1caefabc23cde262ed6f38a6af82580a0b88d",
+  "memory_MiB": 65536,
+  "minutes": 30,
+  "nodes": [
+    "f12r2n10"
+  ],
+  "output": "results/vggt-tum-freiburg3-dense48-camera-research384-v2",
+  "owner": "whjthu",
+  "parent": "1103606",
+  "project": "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+  "provider": {
+    "heads/camera_head.py": "d177f3d64d53210209b7bbb8496faaaec91f3fc51d04a4ee8d9d6b70f053e132",
+    "models/aggregator.py": "c994d7231eda2380f208355a64bce3cd7c4b97ef06393355e632415bfc1513e5",
+    "models/vggt.py": "dbc92d6214882161d9042b1bc60cc932a9fd6bb609fc913d14906328f7833607",
+    "utils/pose_enc.py": "845fc3a46cb851bebf0720b8fc2b9f34334ae8e11f1982376ba59f90ff18f22b",
+    "utils/rotation.py": "ad3a904e243c6654f0aa5f1d0206ace5f2d61011bc1bf8f492b40e0b76cb2070"
+  },
+  "python_site": "results/training-t06-sdxl-runtime-v1/site",
+  "receipt_sha256": "792af6d3ebeb8c272871f72fc9a8b97b1b08612e4b9f8b37505df04f8736f805",
+  "research": {
+    "authorise_independent_evaluation": false,
+    "blind_data_consumed": 0,
+    "comparison": "Original published weights and prior 24-update checkpoint. Development-only summary from this job. An equal-exposure control and new sealed independent scenes are needed to measure a causal benefit.",
+    "nonfinite_or_zero_gradient": "Abort immediately. Keep the failing step denominator and original partial loss trace.",
+    "objective": "Improve two-view relative pose for static indoor images while retaining zero-shot pose quality on unseen rooms.",
+    "planned_development_pair_count": 12,
+    "product": "checkpoint-384.pt containing the fine-tuned camera head, AdamW states and CPU/device RNG.",
+    "recovery": "This bounded candidate saves a final optimizer/RNG checkpoint. It does not implement mid-run resume and should not be labelled a recovery-qualified production long run."
+  },
+  "schema": 1,
+  "scope": "Four recording-interleaved epochs over 96 calibrated Freiburg3 training pairs from original weights, with one 12-pair development evaluation before and after. Train only the camera head and leave new and prior independent tests unused. Research checkpoint; adoption requires independent evidence.",
+  "scorer": "code/bw1000/training-domain-pilot-v1/score_vggt_tum_pair.py",
+  "scorer_sha256": "6454c9a5f10459e5f2eb8b268918d1303d3f04c2038a12cca22c20ac87b58e22",
+  "seed": 20261203,
+  "source": "tools/train_vggt_fr3_camera_epoch.py",
+  "source_files": {
+    "code/bw1000/training-domain-pilot-v1/score_vggt_tum_pair.py": "6454c9a5f10459e5f2eb8b268918d1303d3f04c2038a12cca22c20ac87b58e22",
+    "tools/launch_vggt_fr3_research.py": "1d5be605df89fb95fc7c4b5596d0457703fc8679b6ede6567f5e79373225ba5b",
+    "tools/score_vggt_tum_reprojected.py": "1dac293432878efdcc7f6904056cfb8c5677ffb024bebc8c6d83804fbd6f4049",
+    "tools/score_vggt_tum_saved_head.py": "4a5f0d971e9cc3c86b5e70e91dbf397d4c142cec3e17a7e04750397570cb519f",
+    "tools/train_vggt_fr3_camera_epoch.py": "29fc3df0dadcc368a1e71f6a89511bc507b12fc0349db8a523c42bd1113a401f",
+    "tools/train_vggt_fr3_camera_step.py": "82a7cb1b134d2b60c7723a4a30721406a77d7dcc2b26819d42427baea36fc50d"
+  },
+  "torch_distribution": "2.10.0+das.opt1.dtk2604.2606161421.g91a580",
+  "training_epochs": 4,
+  "update_pair": "freiburg3_nostructure_texture_near_withloop-w48-01",
+  "upstream": "results/training-vggt-native-provider-HIP-CPU-v1/upstream",
+  "weight_bytes": 5026874952,
+  "weight_decay": 0.01,
+  "weight_sha256": "d15bf50a8615c8225ed48b51ea5cac673d82442ec0309036df555a053253afe0",
+  "weights": "results/training-vggt-original-public-model-v1/model/model.pt"
+}

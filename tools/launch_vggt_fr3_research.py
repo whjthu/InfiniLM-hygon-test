@@ -21,6 +21,7 @@ def slurm_command(claim):
     paths = (project / claim['python_site'], framework / 'generation/src', framework)
     python_path = ':'.join(str(path) for path in paths)
     mounts = f'{project}:{project}:ro,{output}:{output}:rw,/opt/hyhal:/opt/hyhal:ro'
+    home_cache = output / 'runtime-home'
     return [
         'srun', f'--jobid={claim["parent"]}', '--exact', '--nodes=1', '--ntasks=1',
         f'--immediate={claim["immediate_seconds"]}', f'--nodelist={claim["nodes"][0]}',
@@ -29,6 +30,8 @@ def slurm_command(claim):
         '--bind', mounts, str(project / claim['container']),
         '/bin/bash', '-c', 'set -e; source /opt/dtk/env.sh; exec "$@"', 'vggt-epoch',
         'env', 'PYTHONNOUSERSITE=1', 'OMP_NUM_THREADS=2', 'OPENBLAS_NUM_THREADS=1',
+        f'HOME={home_cache}', f'XDG_CONFIG_HOME={home_cache / ".config"}',
+        f'MIOPEN_USER_DB_PATH={home_cache / "miopen-db"}', f'MIOPEN_CUSTOM_CACHE_DIR={home_cache / "miopen-cache"}',
         'HF_HUB_OFFLINE=1', 'TRANSFORMERS_OFFLINE=1', f'PYTHONPATH={python_path}',
         'python3', '-B', str(source), 'evaluate', str(project), str(home), str(output),
     ]
@@ -65,6 +68,8 @@ def main():
         return
     output = verify_install(args.claim, claim)
     output.mkdir()
+    for relative in ('.config', 'miopen-db', 'miopen-cache'):
+        (output / 'runtime-home' / relative).mkdir(parents=True)
     with (output / 'intent.json').open('x', encoding='utf-8') as stream:
         json.dump({'label': claim['label'], 'created_at': datetime.now(timezone.utc).isoformat(),
                    'claim_sha256': sha256(claim_bytes).hexdigest(), 'argv': command}, stream)

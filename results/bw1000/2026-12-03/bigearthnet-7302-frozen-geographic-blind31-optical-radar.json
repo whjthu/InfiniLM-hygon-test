@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "scope": "BigEarthNet v2 小样地理隔离多标签地表分类盲测",
+  "status": "SCORED_INCONCLUSIVE",
+  "original_step": {
+    "id": "1103606.7302",
+    "job_name": "bigearthnet-optical-radar-cpu-baseline-r2",
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "elapsed_seconds": 12,
+    "node": "f13r2n01",
+    "nodes": 1,
+    "cpu": 1,
+    "memory_gib": 8,
+    "cards": 0
+  },
+  "release": {
+    "directory": "datasets/multimodal-releases/bigearthnet-v2-native-prefix-pilot-v1",
+    "counts": {
+      "train": {
+        "plots": 128,
+        "geographic_groups": 43
+      },
+      "development": {
+        "plots": 48,
+        "geographic_groups": 13
+      },
+      "blind": {
+        "plots": 31,
+        "geographic_groups": 5
+      }
+    },
+    "receipt_sha256": "98e463fc596a254787f1b8e628ffbe29b1e40628aa64e635059ca676e5febe5e",
+    "gold_file": "gold.private.jsonl",
+    "gold_sha256": "78e2bdc6a203fcd1e2d1c927f7f445c0d72b53bde9c1ada1d795ace772bc98d0"
+  },
+  "protocol": {
+    "model": "固定 ridge 线性多标签基线，训练 split 内拟合归一化",
+    "threshold": 0.5,
+    "macro_f1": "对盲集中真实出现过的类别取宏平均，训练未见类别计零；共1个未见类别。缺失、非法、重复预测视为该图无预测标签，全部31图保留。",
+    "raw_test_labels_transferred": false,
+    "new_slurm_submissions": 0,
+    "new_training_updates": 0
+  },
+  "arms": {
+    "optical": {
+      "sensors": "12个原始光学波段",
+      "feature_columns": 60,
+      "development_macro_f1": 0.6167813360839028,
+      "blind_macro_f1": 0.5519836338801856,
+      "predictions_valid": 31,
+      "predictions_planned": 31,
+      "malformed_or_out_of_roster_rows": 0,
+      "prediction_sha256": "569578a37aa5d73951ddd96349d6752561e95ab37522af2e59007328643e8427"
+    },
+    "optical_radar": {
+      "sensors": "相同12个光学波段另加VH、VV",
+      "feature_columns": 70,
+      "development_macro_f1": 0.6492718317690269,
+      "blind_macro_f1": 0.5546139941301231,
+      "predictions_valid": 31,
+      "predictions_planned": 31,
+      "malformed_or_out_of_roster_rows": 0,
+      "prediction_sha256": "184cebd97d7fa1a75534b7d630dcc583bd530703ea31132ea7f7cb247517967e"
+    }
+  },
+  "blind_groups": [
+    {
+      "group": "g01",
+      "plots": 8,
+      "optical": 0.5224180581323438,
+      "optical_radar": 0.5347763347763348
+    },
+    {
+      "group": "g02",
+      "plots": 3,
+      "optical": 0.3611111111111111,
+      "optical_radar": 0.4166666666666667
+    },
+    {
+      "group": "g03",
+      "plots": 4,
+      "optical": 0.7466666666666667,
+      "optical_radar": 0.6533333333333333
+    },
+    {
+      "group": "g04",
+      "plots": 8,
+      "optical": 0.6024118738404453,
+      "optical_radar": 0.610204081632653
+    },
+    {
+      "group": "g05",
+      "plots": 8,
+      "optical": 0.655982905982906,
+      "optical_radar": 0.5941142191142191
+    }
+  ],
+  "comparison": {
+    "pooled_macro_f1_delta": 0.002630360249937569,
+    "equal_geography_weight_delta": -0.015899196042053164,
+    "equal_geography_weight_exact_bootstrap_ci95": [
+      -0.06590208204493919,
+      0.028723974438260202
+    ],
+    "paired_group_bootstrap_cases": 3125,
+    "decision": "5组中3组改善、2组下降。盲测总体只增加0.263个百分点，地理组等权下降1.590个百分点，当前不能确认稳定的雷达增量。"
+  },
+  "provenance": {
+    "baseline_directory": "results/bigearthnet-optical-and-radar-cpu-baseline-v1",
+    "baseline_result_sha256": "bcdf326cf267931ed549c799762191c589ddd183b4340d54da290870740afe8e",
+    "scorer": "tools/score_bigearthnet_frozen_blind.py",
+    "scorer_sha256": "b8114810c4da415f836b9d31e5620af0410eb00cdfc1594fa55e52fc8a97915f",
+    "terminal_and_input_pin_request": "918cea013bee4821bb392a79c8b2e7db",
+    "terminal_and_input_pin_wrapper_sha256": "ab4ec0b9b9a9fd4dd33e007e8ce0783235645706b7cc04958b64b85931f5f3a0",
+    "independent_score_request": "a97f4be6125f4cdfa27ec184f863252b",
+    "independent_score_utc": "2026-12-03T08:36:18.640249+00:00",
+    "independent_score_wrapper_sha256": "2b18a56f89a4558948155fefaa12dbf6dcd5ae4042f752c4267688cc9c610d60",
+    "shared_result": "results/bigearthnet-optical-radar-blind-31-7302-v1.json",
+    "shared_result_sha256": "9143fe2add5ae5beab6f7298841da3ef1bb251df1b22d38a765e45695f2d0a9d"
+  }
+}
