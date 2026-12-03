@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "prepare-sdxl-original-educational-diagrams-zero-dcu-v1",
+  "owner": "bw1000",
+  "state": "LOCAL_SOURCE_VERIFIED_REMOTE_PRECHECK_DECLINED",
+  "purpose": "在共享盘生成原创建模教学图及评分真值，供 SDXL 接线语言专项训练。",
+  "license_and_scope": "项目自主生成教学图形。生成器只依赖自身点、线、形状及颜色参数，不下载或使用外部图像、字体、权重或 COCO。训练、开发和盲测按布局分开。",
+  "dataset": {
+    "seed": 20261204,
+    "resolution": 512,
+    "rows": {"train": 6400, "dev": 160, "test": 160},
+    "distinct_layouts": {"train": 64, "dev": 8, "test": 8},
+    "groups": {"train": 320, "dev": 40, "test": 40},
+    "captions": "两个 manifest 共用同一份像素、行序、分组和种子。训练控制臂记录节点颜色及形状，结构化臂另描述哪些节点相连。开发和盲测 caption 逐字相同。",
+    "target_shared_path": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/sdxl-original-educational-diagrams-v1"
+  },
+  "source": {
+    "generator": "tools/sdxl_long_training/diagram_corpus.py",
+    "generator_sha256": "d485c2ab3a71565cda9dcd5dc045d0844095f1c58ad94060066b3d89e53a55ba",
+    "admitter": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-configurable-resolution-945f17eaff4b8eb2/tools/sdxl_long_training/data.py",
+    "admitter_sha256": "54fdfbc8246fbdeab29d80b3381c6e0ddb3c8cafc866d0ba38dd6b3d65004e05"
+  },
+  "slurm_scope": {
+    "parent": "1194900",
+    "selected_node": null,
+    "nodes": 1,
+    "tasks": 1,
+    "gres": "none",
+    "MiB": 4096,
+    "limit_minutes": 6,
+    "partition_notes": "采用默认 CPU。收到对现有 L20 有限通道的明确续接许可后，才核一台未被其他任务占用且未保留的实际节点。不采用过去快照来派发。",
+    "label": "sdxl-edu-diagram-corpus-zero-dcu-v1"
+  },
+  "worker_argv": [
+    "/usr/local/python3.12/bin/python3", "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-edu-diagram-corpus-zero-dcu-v1/tools/sdxl_long_training/diagram_corpus.py",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/sdxl-original-educational-diagrams-v1",
+    "--seed", "20261204", "--admission-source",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-configurable-resolution-945f17eaff4b8eb2/tools/sdxl_long_training/data.py",
+    "--admission-sha", "54fdfbc8246fbdeab29d80b3381c6e0ddb3c8cafc866d0ba38dd6b3d65004e05"
+  ],
+  "real_acceptance": "实际零卡终态退出0。原生 data.admit 对两个 manifest 均通过 long，保留每图 SHA、缺图/重复检查、逐布局互斥、两臂 caption 差异与实际总媒体字节。只保留标准小回执入库，图像均留在远端共享盘。",
+  "actual_local": {
+    "in_memory_png_total": 6720,
+    "unique_content_hashes": 6720,
+    "png_bytes": {"train": 69021693, "dev": 1733159, "test": 1678788},
+    "all_dev_test_reference_graphs_read_correctly": 320,
+    "reference_graph_failures": 0,
+    "pillow_version": "13.0.0",
+    "full_render_and_reference_score_seconds": 21.063,
+    "miniature_paired_native_admission_smoke_images": 30,
+    "large_local_export": false
+  },
+  "actual_remote": null,
+  "readiness_blocker": "前置 Slurm 只读查询被自动审批拒绝。未创建 shell，本范围无共享盘写入或 Slurm 调用。"
+}
