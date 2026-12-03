@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 
 
 ARMS = ("optical", "optical_radar")
-COUNTS = {"train": 128, "dev": 48, "test": 31}
+SPLITS = ("train", "dev", "test")
 TEST_GROUPS = 5
 THRESHOLD = 0.5
 
@@ -57,7 +57,8 @@ def labels(row):
 
 def manifest_rows(release, receipt):
     roster, groups, observed_ids, seen_groups = {}, {}, set(), set()
-    for split, count in COUNTS.items():
+    for split in SPLITS:
+        count = receipt["counts"][split]["rows"]
         name = split + ".jsonl"
         path = release / name
         pin(path, receipt["outputs"][name]["sha256"])
@@ -136,7 +137,8 @@ def assess(release, receipt_sha, baseline, baseline_sha, gold_name):
     baseline_path = baseline / "result.json"
     pin(baseline_path, baseline_sha)
     prior = document(baseline_path.read_bytes())
-    if (prior["schema"] != 1 or prior["input_sha256"] != receipt_sha or prior["counts"] != COUNTS
+    expected = {split: receipt["counts"][split]["rows"] for split in SPLITS}
+    if (prior["schema"] != 1 or prior["input_sha256"] != receipt_sha or prior["counts"] != expected
             or prior["threshold"] != THRESHOLD or prior["blind_scored"] is not False or prior["device"] != "CPU"
             or prior["prediction_sha256"].keys() != set(ARMS)):
         raise ValueError("Baseline result is not the frozen optical/radar run")
