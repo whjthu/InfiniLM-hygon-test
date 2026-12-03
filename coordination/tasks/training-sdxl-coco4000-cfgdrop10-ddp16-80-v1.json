@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "id": "sdxl-coco4000-cfgdrop10-ddp16-80-v1",
+  "state": "EXACT_CLUSTER_SOURCE_AND_DATA_PREVIEW_PASSED_UNINSTALLED",
+  "task": "验证训练期空提示监督是否改善 SDXL 原 512 图文模型在低 guidance 下的生成效果。",
+  "method": {
+    "reference": "https://arxiv.org/abs/2207.12598",
+    "sole_change": "根据独立的固定全局步/槽位 SHA 门，在训练期将约10%的文本提示置为空字符串。图片、原顺序、VAE/双文本塔、AdamW、LoRA 初始化、时间步、扩散噪声、未加权 MSE、开发原文本均保持同控制。",
+    "planned_dropped_total": 1061,
+    "planned_total_exposures": 10240,
+    "dropped_slots_sha256": "1247e343b5f97d441974f7f23ecb436f85f71c230996007d68b9866d8a4060e8"
+  },
+  "sources": {
+    "tools/sdxl_long_training/materialize_cfg_dropout.py": "7935986544a4fe73da04e22703a665a38c4c492c04c5aff1efe4c610252abf2c",
+    "tools/sdxl_long_training/materialize_min_snr.py": "8466cd81baa255e78e75ce148a22a6ed68a1e8a1e39aca22ae2aa28a50f62103",
+    "coordination/tasks/training-sdxl512-cp80-blind-denoising-20261203.json": "c6c59f56c3e88a29b72ffe33088e47210ecd20714050b126e2f169617dc9b045"
+  },
+  "preview": {
+    "request": "335b0d79908a47978a4008b41a7d90ae",
+    "wrapper_sha256": "8ded588a33002272643ef1a3860674f05eb8f79611516bb14a5b1fed4693365f",
+    "materialized_worker_sha256": "a125e8652fc74bea8f81a00a5cb4825b01d90c0c378d887e654eec434c193ef2",
+    "materialized_launcher_sha256": "ad7d4fc7071453be80ed019013df603d3d2f7118d3712799bc20d4f92c3c7ee5",
+    "source_files_verified": 15,
+    "ro_data_manifest_verified": true,
+    "artifacts_written_on_cluster": false
+  },
+  "data": {
+    "root": "datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1",
+    "manifest_sha256": "098ce415505a1d3b4ea52f12e33bebc993f43d59d3bbe9ad3e5e904bdf49748c",
+    "expected_admitted_sha256": "90a9e12bf6abb2acb5a2ddb905a8d10fd58014cb3888677d7eb300b9d296c982",
+    "counts": [4000, 256, 256],
+    "usage": "沿用原有 COCO4000 小规模内部研究许可。不得扩大为 COCO6000 或开放发布。"
+  },
+  "control": {
+    "native_step": "1194900.4214",
+    "complete_result_sha256": "cf68a20903f07188ff139fe91175610f060d878fddffed00ee8b57644e493862",
+    "initial_adapter_sha256": "8784eab675398e9be2eb382d21e3765f0f7973d77a23ba234f5b64051187ba78",
+    "duration_minutes": 97
+  },
+  "resources": {"nodes": 2, "cards": 16, "mib_per_node": 224000, "wall_minutes": 150, "steps": 80},
+  "install_argv": [
+    "/usr/local/python3.12/bin/python3", "-B", "$STAGED/tools/sdxl_long_training/materialize_cfg_dropout.py",
+    "$R/incoming/sdxl-configurable-resolution-945f17eaff4b8eb2/tools",
+    "$STAGED/coordination/tasks/training-sdxl512-cp80-blind-denoising-20261203.json",
+    "--install", "$R/incoming/sdxl-coco4000-cfgdrop10-native-v1"
+  ],
+  "training_argv": [
+    "/usr/local/python3.12/bin/python3", "-B",
+    "$R/incoming/sdxl-coco4000-cfgdrop10-native-v1/tools/sdxl_long_training/launch.py",
+    "execute", "$R", "$R/results/sdxl-coco4000-cfgdrop10-ddp16-80-v1",
+    "$R/datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1",
+    "$R/datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1/manifest.jsonl",
+    "--manifest-sha", "098ce415505a1d3b4ea52f12e33bebc993f43d59d3bbe9ad3e5e904bdf49748c",
+    "--parent", "$ACTUAL_PARENT", "--nodes", "$ACTUAL_NODE1", "$ACTUAL_NODE2",
+    "--scope", "pilot", "--port", "$AVAILABLE_PORT", "--minutes", "150",
+    "--steps", "80", "--save-steps", "20", "--resolution", "512", "--seed", "20260911", "--learning-rate", "1e-4",
+    "--reference-initial-adapter", "8784eab675398e9be2eb382d21e3765f0f7973d77a23ba234f5b64051187ba78"
+  ],
+  "acceptance": "检查实际 16 个 rank、80 次 AdamW 更新、CP20/40/60/80 与空提示槽位计划。沿用已消费的原盲去噪口径，视觉效益须另先冻结独立生成提示、种子和低/标准 guidance 的同图条件元素评分，未取得视觉盲评前不主张改善。此试验为完整80步内部配对，未满足正式长训范围。"
+}

@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "related_portfolio_id": "D-VLM02",
+  "candidate": "Qwen3-VL-8B-Instruct original BF16 teacher–student retention",
+  "state": "ZERO_GRES_NATIVE_TEMPLATE_COMPLETED_TEACHER_DEVICE_PROBE_NOT_SUBMITTED",
+  "ready_formal_training_cards": 0,
+  "source": {
+    "path": "tools/vlm_long_training/qwen_retention_native.py",
+    "sha256": "e23839994c8b5d49c14ae62980cfb6cd5fb60a2b865934494d60e85b093de611",
+    "staged_root": "incoming/qwen-textvqa-retention-native-cpu-v1"
+  },
+  "native_cpu": {
+    "terminal_row": "1194900.4401|COMPLETED|0:0|42|f12r3n20|cpu=1,mem=8G,node=1|qwen-textvqa-retention-native-cpu-v1",
+    "first_request": "e1f7015e605b49938876473c7b5414a2",
+    "first_receipt_sha256": "4bdbc5b23354cf1d3a6d0694c8771dd19d908ae60b4fda432b252a7fe4e784b3",
+    "terminal_request": "da5f5413bff84d5e89ceeff668fb90e8",
+    "terminal_receipt_sha256": "5fff01e04b6b95fa9796720e609b9eada93f74c0386218941e39d5214e9c35a7",
+    "stdout_sha256": "42511d8eebed39cd23e3db0f8eb8fd6d76d7b69b69a51a69ecbe480fad3a4a1e",
+    "intent_sha256": "924038a451c80d23e5744eb0335dc62348ce773a4a09cceb7f1fe5396ecbcc5e",
+    "formal_training_ready": false,
+    "mode": "encode",
+    "optimizer_updates": 0,
+    "plan_sha256": "6f485fd83458b01d24ac2d0da11eb9963b6260f19739ece3d06b6ec24937bf59",
+    "records": [
+      {
+        "binding_sha256": "de971abae7fb96f184dd572b04d19695b6fe0fd287b449f1f6c61950f3b8647a",
+        "ordinal": 1,
+        "supervised_tokens": 4,
+        "tokens": 280
+      },
+      {
+        "binding_sha256": "a9d3478cf6c5eb106891b9d1c44d9dcb8aa07bed20497a2291489850742619bd",
+        "ordinal": 5,
+        "supervised_tokens": 4,
+        "tokens": 289
+      },
+      {
+        "binding_sha256": "dea4327707338452763e2d899bec4983542e3de870f82c8173fab207987f7f20",
+        "ordinal": 6,
+        "supervised_tokens": 4,
+        "tokens": 273
+      },
+      {
+        "binding_sha256": "34eb744463df9020a4d99a5b263bc4c62471fc947b0d2c6f0d015817a829e767",
+        "ordinal": 9,
+        "supervised_tokens": 3,
+        "tokens": 287
+      }
+    ],
+    "step": "1194900.4401",
+    "weights_loaded": false
+  },
+  "data": {
+    "use": "Same four selected, distinct photographs from the existing successful mixed train release. No development or holdout images enter teacher. New teacher cache stays private.",
+    "train_count_textvqa": 30000,
+    "train_count_regional_ocr": 30000,
+    "archived_training_step": "1103606.7294",
+    "teacher_step": "1103606.7193",
+    "teacher_adapter_sha256": "6f5f9f4fa0a87b8868f0f12d39d154f9421df2020fe1a42ef902308ef3b78309"
+  },
+  "next_bounded_teacher": {
+    "purpose": "Single foreground causal logits pass per frozen input. Full original teacher weights loaded once. Optimization updates stay zero.",
+    "nodes": 1,
+    "cards": 1,
+    "memory_MiB": 64000,
+    "time_limit_minutes": 20,
+    "rows": 4,
+    "top_k": 64,
+    "expected_teacher_positions": 15,
+    "native_label": "qwen-textvqa-retention-cp960-teacher4-dcu1-v1",
+    "argv": [
+      "python3",
+      "-B",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/qwen-textvqa-retention-native-cpu-v1/tools/vlm_long_training/qwen_retention_native.py",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+      "teach",
+      "--mixture",
+      "results/qwen-textvqa-region-replay-balanced60000-v1/data/data.json",
+      "--mixture-sha256",
+      "9962f4b6f4824fff5436ac587b3bacbba9ef7dd41c96e0c0d105077584c573be",
+      "--spec",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/qwen-textvqa-retention-native-cpu-v1/coordination/tasks/training-qwen-mixed-ocr-retention-data-freeze-20261203.json",
+      "--spec-sha256",
+      "0ab5aa8fcd1723a890494b16722b75444e0b540352c56a25a943f732595633ca",
+      "--identity",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/qwen-textvqa-retention-native-cpu-v1/coordination/training/qwen-textvqa-cp960-retention-cache-identity-v1.json",
+      "--identity-sha256",
+      "6bed9983798244546918701a14dfed02bc9f468ff284363940bb5182ff7667cb",
+      "--rows",
+      "4",
+      "--top-k",
+      "64",
+      "--output",
+      "results/qwen-retention-teacher-4-train-photos-pilot-v1"
+    ],
+    "container": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/containers/dtk26-sandbox-r1",
+    "runtime_environment": "Reuse exactly the CPU intent read-only project bind, DTK environment and Qwen/Swift/vision overlays. Set visible device to Slurm’s single granted DCU rather than the zero-card mask.",
+    "admission": "At root, pick a fresh owned node with a free single DCU and clean conflicting steps/holds, verify unique label and absent output, preserve terminal and private manifest. Compare recorded ordinal and binding SHA with native_cpu before adopting."
+  },
+  "formal_training_hypothesis": {
+    "treatment": "Distill the archived textbook-independent scene-TextVQA CP960 on only actual assistant target positions. Regional OCR CE, rows, optimizer, original-size base, 960-step schedule and global batch 128 stay fixed.",
+    "control": "Identical training at coefficient 0. Historical .7294 is an external engineering/reference run; its negative 101-question retention result is not the new holdout.",
+    "success": "Retain at least 75% of regional OCR word F1 gain over base, and keep TextVQA within 1 absolute percentage point of base; preserve every wrong / missing / capped output.",
+    "independent_evaluation": "Retain the frozen independent TextOCR 1,000-image/16,000-region panel. Freeze a new TextVQA photo group panel before any positive-weight validation, excluding SHA and image IDs from teacher/mixed train+dev and prior scored 101. Root will need exact new holdout before formal queue."
+  },
+  "native_teacher_launched": false,
+  "full_training_launched": false
+}

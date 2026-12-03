@@ -1,0 +1,1125 @@
+{
+  "schema": "hpc.professional-domain-planning/v1",
+  "version": "2026-12-04.1",
+  "workspace_storage": "cluster_shared_filesystem",
+  "count": 30,
+  "original_base_task_count": 25,
+  "priority_candidate_ids": [
+    "PPT-01",
+    "EDU-01",
+    "MED-02",
+    "DOC-02",
+    "LAW-01",
+    "FIN-01",
+    "ART-02"
+  ],
+  "entries": [
+    {
+      "id": "MED-01",
+      "domain": "医学",
+      "base_model": "Gemma-3-4B-IT",
+      "original_12": true,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "医学影像识别解剖部位、模态和切面",
+      "data_request": {
+        "description": "SLAKE 官方图像及图像相关标注",
+        "unit": "影像",
+        "target": {
+          "train": 450,
+          "dev": 96,
+          "test": 96
+        },
+        "split_group": "图像、病例和近重复",
+        "source_urls": [
+          "https://arxiv.org/abs/2102.09542"
+        ],
+        "note": "官方划分容量，回执同时报告筛后图像/题数。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "图像证据定位辅助损失对比同剂量 CE",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 1,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 384
+      },
+      "evaluation": "宏准确率 +5 个百分点，按模态及切面分报"
+    },
+    {
+      "id": "MED-02",
+      "domain": "医学",
+      "base_model": "Qwen3-VL-8B-Instruct",
+      "original_12": true,
+      "priority": "first",
+      "state": "planned",
+      "deliverable": "从检验报告抽取项目、数值、单位和证据框",
+      "data_request": {
+        "description": "原创检验单渲染，字段词表来自可复用公开术语",
+        "unit": "报告页",
+        "target": {
+          "train": 24000,
+          "dev": 2000,
+          "test": 2000
+        },
+        "split_group": "版式家族和检验组合",
+        "source_urls": [],
+        "note": "全部姓名、编号、结果为合成数据。先以 32 页打通现有票据渲染入口。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "结构化字段监督加单位约束，对照普通图文 SFT",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 2,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 768
+      },
+      "evaluation": "字段完全匹配率 +5 点，错误单位率减半"
+    },
+    {
+      "id": "MED-03",
+      "domain": "医学",
+      "base_model": "MiniCPM-V-4.6",
+      "original_12": true,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "发现医学科普材料里没有证据的说法",
+      "data_request": {
+        "description": "MedlinePlus 可复用摘要与来源固定图文卡片",
+        "unit": "证据对",
+        "target": {
+          "train": 20000,
+          "dev": 2000,
+          "test": 2000
+        },
+        "split_group": "健康主题、页面版本和来源",
+        "source_urls": [
+          "https://medlineplus.gov/xml.html",
+          "https://medlineplus.gov/about/using/usingcontent/"
+        ],
+        "note": "只使用 NLM 明确允许复用的内容，保留源 URL 和发布时间。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "同题真实证据与交换证据做 DPO，对照证据 SFT",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 2,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 768
+      },
+      "evaluation": "引用支持率 +5 点，错误接受率下降"
+    },
+    {
+      "id": "MED-04",
+      "domain": "医学",
+      "base_model": "MedGemma-4B-IT",
+      "original_12": false,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "研究用胸片多标签与不确定性校准",
+      "data_request": {
+        "description": "合规授权的 CheXpert 或同等影像库",
+        "unit": "影像检查",
+        "target": {
+          "train": 50000,
+          "dev": 5000,
+          "test": 5000
+        },
+        "split_group": "患者、检查，另设外部机构验证",
+        "source_urls": [
+          "https://stanfordmlgroup.github.io/competitions/chexpert/"
+        ],
+        "note": "补充基座。必须验证官方权重和数据使用范围。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "保留不确定标签的软目标，对照二分类硬标签",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 4,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 1200
+      },
+      "evaluation": "宏 AUROC +0.02，同时报告 ECE 和标签覆盖率"
+    },
+    {
+      "id": "EDU-01",
+      "domain": "教育",
+      "base_model": "Gemma-3-4B-IT",
+      "original_12": true,
+      "priority": "first",
+      "state": "planned",
+      "deliverable": "说明数学图表里的数值来源及单位",
+      "data_request": {
+        "description": "原创分数、比例、坐标、单位换算图表",
+        "unit": "图题",
+        "target": {
+          "train": 12000,
+          "dev": 1000,
+          "test": 1000
+        },
+        "split_group": "题型模板与参数组合",
+        "source_urls": [],
+        "note": "直接生成，先做 48 图图文入口试训。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "终值和证据定位联合监督，对照只答终值",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 2,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 768
+      },
+      "evaluation": "数值及单位联合正确率 +5 点"
+    },
+    {
+      "id": "EDU-02",
+      "domain": "教育",
+      "base_model": "InternVL3.5-8B-HF",
+      "original_12": true,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "识别科学示意图的部件、箭头和因果关系",
+      "data_request": {
+        "description": "原创图与许可已明确的 AI2D 子集",
+        "unit": "图",
+        "target": {
+          "train": 6000,
+          "dev": 600,
+          "test": 600
+        },
+        "split_group": "知识主题、图形来源和模板家族",
+        "source_urls": [
+          "https://registry.opendata.aws/allenai-diagrams/"
+        ],
+        "note": "AI2D 当前清点资产先做用途与逐图筛选，原创图单独登记。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "图关系正反问一致性损失，对照独立题 CE",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 2,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 512
+      },
+      "evaluation": "关系 F1 +5 点，正反一致性 +5 点"
+    },
+    {
+      "id": "EDU-03",
+      "domain": "教育",
+      "base_model": "MiniCPM-V-4.6",
+      "original_12": true,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "逐步找出学生解题过程中的第一个错误",
+      "data_request": {
+        "description": "原创可执行代数和几何题，规则生成有标记的错误步骤",
+        "unit": "解题轨迹",
+        "target": {
+          "train": 24000,
+          "dev": 2000,
+          "test": 2000
+        },
+        "split_group": "方程族、参数与错误模板",
+        "source_urls": [],
+        "note": "用符号规则复算，不收集学生个人作业。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "步骤监督，比较首错位置损失与仅最终答案 SFT",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 2,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 768
+      },
+      "evaluation": "首错定位准确率 +5 点，正确解误判率下降"
+    },
+    {
+      "id": "EDU-04",
+      "domain": "教育",
+      "base_model": "HY-Motion 1.0",
+      "original_12": true,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "生成教学用体操分解动作",
+      "data_request": {
+        "description": "经过采集授权的人体动作与文本；原动作格式缓存",
+        "unit": "128 帧序列",
+        "target": {
+          "train": 3200,
+          "dev": 400,
+          "test": 400
+        },
+        "split_group": "表演者、动作家族",
+        "source_urls": [],
+        "note": "先收 200 个原始序列验骨架和 201 维流程。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "Flow Matching 加关节速度与脚接触约束，对照原损失",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 1,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 640
+      },
+      "evaluation": "足部滑移 −15%，R@1 / MotionFD 分报"
+    },
+    {
+      "id": "EDU-05",
+      "domain": "教育",
+      "base_model": "HunyuanVideo 1.5",
+      "original_12": true,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "生成镜头稳定、步骤顺序正确的短教学演示",
+      "data_request": {
+        "description": "原创程序化演示与明确允许的自制视频",
+        "unit": "480p 短片",
+        "target": {
+          "train": 4000,
+          "dev": 400,
+          "test": 400
+        },
+        "split_group": "原场景、步骤模板与摄制人",
+        "source_urls": [],
+        "note": "先交 128 条视频和原生缓存；动作边界逐帧可核。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "时序顺序奖励的 SAGE-GRPO，对照同起点 SFT",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 4,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 640
+      },
+      "evaluation": "顺序通过率 +5 点，视频 CLIP 与指定 VBench 保持"
+    },
+    {
+      "id": "PPT-01",
+      "domain": "PPT 制作",
+      "base_model": "Qwen3-VL-8B-Instruct",
+      "original_12": true,
+      "priority": "first",
+      "state": "planned",
+      "deliverable": "截图转可编辑 PPTX，恢复元素位置和文本",
+      "data_request": {
+        "description": "原创幻灯片 JSON、PPTX 及相同渲染截图",
+        "unit": "幻灯片",
+        "target": {
+          "train": 12000,
+          "dev": 1000,
+          "test": 1000
+        },
+        "split_group": "至少 120 个模板家族，按家族拆分",
+        "source_urls": [],
+        "note": "主交付实际可编辑 PPTX、JSON 与同页 PNG。先交 96 页。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "结构化监督加渲染反馈，对照仅 JSON SFT",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 4,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 768
+      },
+      "evaluation": "可编辑转换率、文本 F1、元素 IoU；越界/误重叠率下降"
+    },
+    {
+      "id": "PPT-02",
+      "domain": "PPT 制作",
+      "base_model": "InternVL3.5-8B-HF",
+      "original_12": true,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "检测裁切、遮挡和字号过小并定位具体对象",
+      "data_request": {
+        "description": "同一原创幻灯片的正确/缺陷配对",
+        "unit": "幻灯片对",
+        "target": {
+          "train": 10000,
+          "dev": 1000,
+          "test": 1000
+        },
+        "split_group": "原稿和模板家族",
+        "source_urls": [],
+        "note": "同稿不同缺陷只进一个划分，保留无缺陷负例。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "定位辅助损失，对照只分类",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 2,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 640
+      },
+      "evaluation": "缺陷宏 F1 +5 点，定位 mAP +5 点"
+    },
+    {
+      "id": "PPT-03",
+      "domain": "PPT 制作",
+      "base_model": "LLaVA-OneVision-1.5-8B-Instruct",
+      "original_12": true,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "把自然语言修改要求变成可回放的元素编辑",
+      "data_request": {
+        "description": "原创前后 PPTX、编辑指令及对象 ID",
+        "unit": "编辑对",
+        "target": {
+          "train": 12000,
+          "dev": 1000,
+          "test": 1000
+        },
+        "split_group": "模板家族、原始稿和改动类型",
+        "source_urls": [],
+        "note": "先支持移动、改文本、换色和调整对齐四类。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "动作序列 SFT 加同图偏好优化，对照只做 SFT",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 4,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 768
+      },
+      "evaluation": "指令完成率 +5 点，未指示元素误改变下降"
+    },
+    {
+      "id": "PPT-04",
+      "domain": "PPT 制作",
+      "base_model": "Qwen2.5-Coder-7B-Instruct",
+      "original_12": false,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "从材料和提纲生成整套可编辑商务或科研幻灯片",
+      "data_request": {
+        "description": "原创/明确可复用的演示稿、提纲、引用和对象结构",
+        "unit": "演示稿",
+        "target": {
+          "train": 4000,
+          "dev": 400,
+          "test": 400
+        },
+        "split_group": "主题、模板及源稿",
+        "source_urls": [
+          "https://aclanthology.org/2025.emnlp-main.728/"
+        ],
+        "note": "补充基座。复用训练管线，先验证执行器输出 PPTX。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "复现 PPTAgent 的规划与编辑分离，比较直接生成",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 4,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 768
+      },
+      "evaluation": "事实覆盖、结构连贯、设计合格率；可编辑和渲染成功率"
+    },
+    {
+      "id": "DOC-01",
+      "domain": "文档生成",
+      "base_model": "Qwen3-VL-8B-Instruct",
+      "original_12": true,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "扫描文档转可编辑 DOCX，保留标题、清单和表格",
+      "data_request": {
+        "description": "原创 DOCX 页与 DocLayNet 可用样本",
+        "unit": "页面",
+        "target": {
+          "train": 30000,
+          "dev": 3000,
+          "test": 3000
+        },
+        "split_group": "文档来源、原件和页模板",
+        "source_urls": [
+          "https://github.com/DS4SD/DocLayNet"
+        ],
+        "note": "DocLayNet 用于版面证据，DOCX 结构真值来自原创稿。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "正文 SFT 加阅读顺序目标，对照扁平 OCR 文本",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 4,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 1024
+      },
+      "evaluation": "阅读顺序、文字错误率、DOCX 重渲染一致率"
+    },
+    {
+      "id": "DOC-02",
+      "domain": "文档生成",
+      "base_model": "MiniCPM-V-4.6",
+      "original_12": true,
+      "priority": "first",
+      "state": "planned",
+      "deliverable": "从票据抽取金额、币种和原图证据框",
+      "data_request": {
+        "description": "原创票据训练并经核实使用 CORD 官方集做外部评估",
+        "unit": "票据",
+        "target": {
+          "train": 20000,
+          "dev": 2000,
+          "test": 2000
+        },
+        "split_group": "发行方/原创模板家族；外部真实票据另报",
+        "source_urls": [],
+        "note": "原 93 张官方总额票据固定只评估，另列不计入本表目标。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "数值一致性损失，对照仅字段 SFT",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 2,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 768
+      },
+      "evaluation": "数值 + 币种 + 证据联合准确率 +5 点"
+    },
+    {
+      "id": "DOC-03",
+      "domain": "文档生成",
+      "base_model": "LLaVA-OneVision-1.5-8B-Instruct",
+      "original_12": true,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "把扫描表格变成保留合并单元格的 HTML",
+      "data_request": {
+        "description": "PubTables-1M 有来源记录的表格子集",
+        "unit": "表格",
+        "target": {
+          "train": 40000,
+          "dev": 4000,
+          "test": 4000
+        },
+        "split_group": "源论文、模板与近图",
+        "source_urls": [
+          "https://github.com/microsoft/table-transformer"
+        ],
+        "note": "按原文献标识去重，标注和媒体来源分别核对。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "结构序列监督加行列约束，对照普通 HTML 监督",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 4,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 1024
+      },
+      "evaluation": "GriTS 与合并单元格 F1，提高至少一个指标 5 点"
+    },
+    {
+      "id": "DOC-04",
+      "domain": "文档生成",
+      "base_model": "PaddleOCR-VL",
+      "original_12": false,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "恢复长文档读序和页间表格",
+      "data_request": {
+        "description": "原创跨页文档与已确认用途的文档样本",
+        "unit": "多页文档",
+        "target": {
+          "train": 12000,
+          "dev": 1200,
+          "test": 1200
+        },
+        "split_group": "文档来源和版式家族",
+        "source_urls": [],
+        "note": "补充基座，核实发布版本及原生依赖后固定。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "多页结构微调，对照逐页模型和规则拼接",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 2,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 768
+      },
+      "evaluation": "跨页链接 F1 +5 点，OCR 错误率和失败分母"
+    },
+    {
+      "id": "ART-01",
+      "domain": "风格画图",
+      "base_model": "SDXL 1.0",
+      "original_12": true,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "稳定生成水彩、版画和平涂风格的题材插画",
+      "data_request": {
+        "description": "原创绘制及逐件可复用的开放馆藏",
+        "unit": "图像",
+        "target": {
+          "train": 18000,
+          "dev": 1500,
+          "test": 1500
+        },
+        "split_group": "画作、作者和物体家族",
+        "source_urls": [
+          "https://www.metmuseum.org/hubs/open-access"
+        ],
+        "note": "保留逐图作者、许可和原件；原创与馆藏分报。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "调色与纹理条件分离，对照统一风格 LoRA",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 4,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 1000
+      },
+      "evaluation": "风格盲偏好 +5 点，同时报告内容一致与多样性"
+    },
+    {
+      "id": "ART-02",
+      "domain": "风格画图",
+      "base_model": "Z-Image-Turbo",
+      "original_12": true,
+      "priority": "first",
+      "state": "planned",
+      "deliverable": "生成物体数量和位置正确的教学插画",
+      "data_request": {
+        "description": "程序化原创形状、教材图标与布局",
+        "unit": "图像",
+        "target": {
+          "train": 6400,
+          "dev": 512,
+          "test": 512
+        },
+        "split_group": "对象家族、构图模板和组合",
+        "source_urls": [],
+        "note": "与 SDXL 旧流程图任务按对象及评分器去重。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "原 LoRA 后接几何奖励 Flow GRPO，对照同底座 SFT",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 2,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 640
+      },
+      "evaluation": "数量/位置通过率 +5 点，CLIP Score/FID 同口径报告"
+    },
+    {
+      "id": "ART-03",
+      "domain": "风格画图",
+      "base_model": "TRELLIS.2",
+      "original_12": true,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "从风格化角色参考图生成结构正确的 3D 形状",
+      "data_request": {
+        "description": "原创或 CC0 网格与多视角渲染",
+        "unit": "网格对象",
+        "target": {
+          "train": 8000,
+          "dev": 800,
+          "test": 800
+        },
+        "split_group": "网格家族及语义类别",
+        "source_urls": [],
+        "note": "先交 128 个经原 Shape Flow 编码的缓存。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "形状 Flow LoRA 加轮廓一致性监督，对照原目标",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 4,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 768
+      },
+      "evaluation": "Chamfer-L1 下降，F-score@1% 相对提高"
+    },
+    {
+      "id": "ART-04",
+      "domain": "风格画图",
+      "base_model": "Stable Fast 3D（SF3D）",
+      "original_12": true,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "恢复风格化道具的颜色、金属度和粗糙度",
+      "data_request": {
+        "description": "带 PBR 真值的原创/CC0 材质与多视角对象",
+        "unit": "物体",
+        "target": {
+          "train": 4000,
+          "dev": 400,
+          "test": 400
+        },
+        "split_group": "对象、网格和材质族",
+        "source_urls": [],
+        "note": "冻结原 36 张量范围，准备原格式缓存。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "材质头分项训练加入跨视角一致性，对照原分项 MAE",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 1,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 640
+      },
+      "evaluation": "固定视角 LPIPS 和三项材质 MAE，分材质族评分"
+    },
+    {
+      "id": "ART-05",
+      "domain": "风格画图",
+      "base_model": "HunyuanVideo 1.5",
+      "original_12": true,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "保持多帧画风和主体颜色一致的短片",
+      "data_request": {
+        "description": "原创程序化动画与明确可复用片段",
+        "unit": "480p 短片",
+        "target": {
+          "train": 5000,
+          "dev": 500,
+          "test": 500
+        },
+        "split_group": "视频源、主题和风格族",
+        "source_urls": [],
+        "note": "与教学短片分别定义动作、提示和评分。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "以时间一致性奖励做 SAGE-GRPO，对照同剂量 SFT",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 4,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 640
+      },
+      "evaluation": "跨帧风格保持、主题保持、Video CLIP/VBench"
+    },
+    {
+      "id": "LAW-01",
+      "domain": "法律",
+      "base_model": "Qwen3-VL-8B-Instruct",
+      "original_12": true,
+      "priority": "first",
+      "state": "planned",
+      "deliverable": "找出合同条款并给页码、引文及未找到选项",
+      "data_request": {
+        "description": "CUAD 原始合同和专家条款标注",
+        "unit": "合同",
+        "target": {
+          "train": 360,
+          "dev": 48,
+          "test": 102
+        },
+        "split_group": "合同及模板家族",
+        "source_urls": [
+          "https://www.atticusprojectai.org/datasets/"
+        ],
+        "note": "官方 510 合同容量；保留官方测试，训练和开发再分组。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "页码与引文联合监督，对照 OCR + 检索和同剂量 SFT",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 2,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 640
+      },
+      "evaluation": "AUPR +0.05，证据页 Recall@1 与逐字引用"
+    },
+    {
+      "id": "LAW-02",
+      "domain": "法律",
+      "base_model": "Gemma-3-4B-IT",
+      "original_12": true,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "从公开法规页面识别条号、版本、交叉引用",
+      "data_request": {
+        "description": "GovInfo 版本化法规、公文与固定渲染",
+        "unit": "条款页",
+        "target": {
+          "train": 20000,
+          "dev": 2000,
+          "test": 2000
+        },
+        "split_group": "法域、法规标题和版本时间",
+        "source_urls": [
+          "https://www.govinfo.gov/bulkdata/xml"
+        ],
+        "note": "保留发布日期、有效版本和原 URL；限定文档查证。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "跨版本反例监督，对照只见现行文本",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 2,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 768
+      },
+      "evaluation": "条号/版本/引文联合准确率 +5 点"
+    },
+    {
+      "id": "LAW-03",
+      "domain": "法律",
+      "base_model": "Qwen2.5-7B-Instruct",
+      "original_12": false,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "从一组合同中检索最相关条款并拒绝无证据匹配",
+      "data_request": {
+        "description": "ACORD 的专家相关度标签及原合同来源",
+        "unit": "查询",
+        "target": {
+          "train": 5000,
+          "dev": 500,
+          "test": 500
+        },
+        "split_group": "查询和合同家族",
+        "source_urls": [
+          "https://www.atticusprojectai.org/datasets/"
+        ],
+        "note": "补充基座；只在许可确认和组分冻结后消费。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "按分级相关度做成对排序，对照 BM25 与文本 CE",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 2,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 640
+      },
+      "evaluation": "nDCG@10 +0.05，报告无证据拒答"
+    },
+    {
+      "id": "FIN-01",
+      "domain": "金融",
+      "base_model": "InternVL3.5-8B-HF",
+      "original_12": true,
+      "priority": "first",
+      "state": "planned",
+      "deliverable": "计算财报表格里的金额、同比并引用输入单元格",
+      "data_request": {
+        "description": "FinQA 官方划分与源财报；确定性表格渲染",
+        "unit": "题",
+        "target": {
+          "train": 6251,
+          "dev": 883,
+          "test": 1147
+        },
+        "split_group": "原报告、公司/年份，另报严格公司留出",
+        "source_urls": [
+          "https://aclanthology.org/2021.emnlp-main.300/"
+        ],
+        "note": "数量为官方题目上限，图文版保留充分证据后按实际分母。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "程序执行和数值单位联合监督，对照只答数值",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 2,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 640
+      },
+      "evaluation": "程序执行准确率和证据 F1，数值+单位 +5 点"
+    },
+    {
+      "id": "FIN-02",
+      "domain": "金融",
+      "base_model": "Qwen3-VL-8B-Instruct",
+      "original_12": true,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "跨页核对财报原文、单位和会计期间",
+      "data_request": {
+        "description": "SEC EDGAR 财报 + Company Facts 对齐记录",
+        "unit": "问答证据对",
+        "target": {
+          "train": 30000,
+          "dev": 3000,
+          "test": 3000
+        },
+        "split_group": "发行人和报告时间",
+        "source_urls": [
+          "https://www.sec.gov/search-filings/edgar-application-programming-interfaces"
+        ],
+        "note": "用 SEC 官方 API；先交 500 个可复算字段，注明更正与重报。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "证据检索加选择性拒答，对照普通 SFT",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 4,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 1024
+      },
+      "evaluation": "原文证据定位和事实完全匹配率 +5 点"
+    },
+    {
+      "id": "FIN-03",
+      "domain": "金融",
+      "base_model": "Gemma-3-4B-IT",
+      "original_12": true,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "检查发票汇总、税额与分项是否一致",
+      "data_request": {
+        "description": "原创正确/错误发票配对",
+        "unit": "发票对",
+        "target": {
+          "train": 16000,
+          "dev": 1600,
+          "test": 1600
+        },
+        "split_group": "发行者与模板家族",
+        "source_urls": [],
+        "note": "税率与号码全合成，原算式是金标。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "字段结构及算术检验多任务，对照答案分类",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 2,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 768
+      },
+      "evaluation": "异常召回和复核精确率 +5 点，报告误报"
+    },
+    {
+      "id": "FIN-04",
+      "domain": "金融",
+      "base_model": "Whisper-large-v3",
+      "original_12": false,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "准确转写公开业绩说明会中的数字、币种和专有名词",
+      "data_request": {
+        "description": "确实允许训练的业绩说明会原音及人工文本",
+        "unit": "音频片段",
+        "target": {
+          "train": 25000,
+          "dev": 2500,
+          "test": 2500
+        },
+        "split_group": "公司、会议、说话人",
+        "source_urls": [],
+        "note": "补充基座；无可核许可的音频不纳入，先交 1,000 条验证。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "数字与专有词重加权，对照原 CE 和原版",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 2,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 1000
+      },
+      "evaluation": "数字词错误率相对下降 10%，总 WER 和失败保留"
+    },
+    {
+      "id": "ENG-01",
+      "domain": "工程文档",
+      "base_model": "VGGT-1B",
+      "original_12": true,
+      "priority": "normal",
+      "state": "planned",
+      "deliverable": "从多视图片稳定估计工业装配场景深度与位姿",
+      "data_request": {
+        "description": "自采许可的装配演示或程序化场景，附真实尺度",
+        "unit": "录制配对",
+        "target": {
+          "train": 16000,
+          "dev": 1600,
+          "test": 1600
+        },
+        "split_group": "完整录制、场景和相机",
+        "source_urls": [],
+        "note": "结合已有 TUM 72 条固定开发对照验证软件，工业场景另建留出。",
+        "expected_artifacts": [
+          "receipt.json",
+          "train.jsonl",
+          "dev.jsonl",
+          "test.jsonl",
+          "gold.private.jsonl"
+        ]
+      },
+      "training": {
+        "method": "冻结深度特征加米制残差头，对照无学习校准",
+        "baseline": "原版模型及同起点同剂量现行方法；可确定计算的任务另加规则对照",
+        "initial_layout_nodes": 2,
+        "cards_per_node": 8,
+        "optimizer_updates_proposed": 768
+      },
+      "evaluation": "未观测像素 MAE −10%，AUC@30 分报"
+    }
+  ]
+}
