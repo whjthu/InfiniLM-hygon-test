@@ -157,8 +157,22 @@ def require_full_data_use(project, case):
     authorization = data_use.get("full_scope_receipt")
     if "full_scope_review_needed" in data_use and (data_use["full_scope_review_needed"] is not False or not authorization):
         raise ValueError("The data-use review does not cover the full training dose")
-    if authorization and digest(under(project, authorization["path"])) != authorization["sha256"]:
-        raise ValueError("The full-dose data-use evidence changed")
+    if authorization:
+        receipt = under(project, authorization["path"])
+        if digest(receipt) != authorization["sha256"]:
+            raise ValueError("The full-dose data-use evidence changed")
+        decision = read(receipt)
+        frozen = decision.get("frozen_training", {})
+        dose = decision.get("dose", {})
+        if (decision.get("decision") != "authorized_for_requested_dose"
+                or (decision.get("formal_training_authorized") is not True
+                    and decision.get("internal_research_full_dose_authorized") is not True)
+                or frozen.get("receipt_sha256") != case["dataset_sha256"]
+                or not case.get("train_sha256") or frozen.get("manifest_sha256") != case["train_sha256"]
+                or dose.get("devices") != case["cards"] or dose.get("nodes") != len(case["nodes"])
+                or dose.get("optimizer_updates") != case["steps"] or dose.get("effective_batch") != case["global_batch"]
+                or dose.get("sample_presentations") != case["steps"] * case["global_batch"]):
+            raise ValueError("The data-use decision does not approve this frozen training input and exact dose")
 
 
 def acceptance_ticket(project, home, key, case, plan_sha, approved_preflight, approval_sha, approval_end, now):
@@ -280,9 +294,15 @@ def inventory(plan, snapshot):
     unresolved = [key for key, count in requested_nodes.items() if count is None]
     lower_bound = sum(count for count in requested_nodes.values() if count is not None)
     target = len(nodes) * 3
+    target_cards = plan.get('ready_card_target', target * 8)
+    if type(target_cards) is not int or target_cards <= 0:
+        raise ValueError('Ready card target must be a positive integer')
+    ready_cards = sum(plan['jobs'][key]['cards'] for key in approved)
     return dict(owned_nodes=len(nodes), inventory_unit='nodes', desired_ready=target,
                 approved_ready=None if unresolved else lower_bound,
                 approved_ready_nodes_lower_bound=lower_bound, unresolved_node_requests=unresolved,
+                owned_cards=len(nodes)*8, desired_ready_cards=target_cards, approved_ready_cards=ready_cards,
+                ready_card_deficit=max(0, target_cards-ready_cards),
                 approved_ready_tasks=len(approved), pending_review=len(production) - len(approved),
                 accepted_waiting_tasks=sum(bool(r.get('acceptance_recorded')) for r in ready.values()),
                 verified_nonproduction=sum(r['status'] == 'READY' and not r['production_scope'] for r in ready.values()),

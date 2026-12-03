@@ -87,6 +87,8 @@ def validate(config):
                 or type(batch) is not int or batch < ranks or batch % ranks
                 or config.get("resume_from") or not config.get("data_contract")):
             raise ValueError("Pilot needs a fresh fixed-data start, an early stop and an integral global batch")
+    if "pilot_train_only" in config and (config["pilot_train_only"] is not True or "pilot_updates" not in config):
+        raise ValueError("Train-only mode is limited to bounded qualification")
     learning_rate = config.get("learning_rate", 0.0001)
     if type(learning_rate) not in (int, float) or not math.isfinite(learning_rate) or learning_rate <= 0:
         raise ValueError("Learning rate must be positive and finite")
@@ -146,11 +148,15 @@ def swift_args(config, train, dev, directory, resume=None, init_adapter=None):
                     if "pilot_updates" in config else {1: "4", 8: "2", 16: "1"}[len(config["nodes"])])
     args = ["python3", "-B", "-m", "swift.cli.main", "sft", *FIXED, "--model", config["assets"]["model"],
             "--learning_rate", str(config.get("learning_rate", "0.0001")),
-            "--dataset", str(train), "--val_dataset", str(dev), "--output_dir", str(directory / "model"),
+            "--dataset", str(train), "--output_dir", str(directory / "model"),
             "--max_steps", str(config["steps"]), "--gradient_accumulation_steps", accumulation,
             "--save_steps", str(config["save_steps"]), "--eval_steps", str(config["save_steps"]),
             "--save_total_limit", "3", "--external_plugins", str(Path(__file__).with_name("minicpm_progress.py")),
             "--callbacks", "minicpm_long_progress"]
+    if config.get("pilot_train_only"):
+        args.extend(("--eval_strategy", "no"))
+    else:
+        args.extend(("--val_dataset", str(dev)))
     if "pilot_updates" in config:
         args.extend(("--remove_unused_columns", "false"))
     if resume:
@@ -160,12 +166,13 @@ def swift_args(config, train, dev, directory, resume=None, init_adapter=None):
     return args
 
 
-def resolve_inputs(run):
+def resolve_inputs(run, *, training_only=False):
     ready = json.loads((run / "dataset/receipt.json").read_bytes())
     if ready["model"] != "minicpm" or not min(ready["rows"]["train"], ready["rows"]["dev"]):
         raise ValueError("MiniCPM needs train and development data")
-    paths = [dataset.pinned(run, ready["outputs"][split], ready["output_sha256"][split]) for split in ("train", "dev")]
-    return ready, *paths
+    train = dataset.pinned(run, ready["outputs"]["train"], ready["output_sha256"]["train"])
+    dev = None if training_only else dataset.pinned(run, ready["outputs"]["dev"], ready["output_sha256"]["dev"])
+    return ready, train, dev
 
 
 def check_training_data(config, run, ready):
@@ -220,7 +227,7 @@ def worker(config, run, directory, project):
             json.dump({"step": step, "started": started}, marker)
             marker.write("\n")
         register(project, directory.relative_to(project).as_posix(), step, label, started)
-    _, train, dev = resolve_inputs(run)
+    _, train, dev = resolve_inputs(run, training_only=config.get("pilot_train_only", False))
     cache = directory / "runtime-cache" / f"node-{rank}"
     for item in ("miopen-db", "miopen-kernels", "xdg"):
         (cache / item).mkdir(parents=True, exist_ok=True)
@@ -379,7 +386,7 @@ def launch(config, config_path, run, directory, project, output):
         raise ValueError("Requested nodes are outside the owned Slurm allocation")
     if not all(Path(loc).exists() for loc in config["assets"].values()):
         raise ValueError("The exact reviewed model or host runtime is not installed")
-    ready, train, _ = resolve_inputs(run)
+    ready, train, _ = resolve_inputs(run, training_only=config.get("pilot_train_only", False))
     check_training_data(config, run, ready)
     label = training_label(project, directory)
     if any(fields(line).get("Name") == label for line in read("scontrol", "show", "step", "-o", config["parent"])):
@@ -398,7 +405,9 @@ def launch(config, config_path, run, directory, project, output):
     dataset.write(directory / "workbench.json", dict(schema=1, title="MiniCPM · " + dataset_name, model="MiniCPM-V-4.6",
                   method="归档 LoRA 初始化 SFT" if init_adapter else "原生语言 LoRA SFT 对照",
                   target_steps=config.get("pilot_updates", config["steps"]),
-                  dataset=dict(name=dataset_name, **ready["rows"], sha256=ready["manifest_sha256"], manifest="dataset/receipt.json"),
+                  dataset=dict(name=dataset_name, **ready["rows"],
+                               sha256=ready.get("manifest_sha256", ready["output_sha256"]["train"]),
+                               manifest="dataset/receipt.json"),
                   metrics=dict(path="loss.jsonl", format="jsonl"), script=Path(__file__).resolve().relative_to(project).as_posix(),
                   repo_script="tools/gen_long_training/minicpm.py"))
     n = len(config["nodes"])
@@ -438,7 +447,7 @@ def main():
         need_shared_storage(run)
         if not output.is_relative_to(run) or not run.is_relative_to(project):
             raise ValueError("Expected a shared project and output")
-        ready, train, dev = resolve_inputs(run)
+        ready, train, dev = resolve_inputs(run, training_only=config.get("pilot_train_only", False))
         check_training_data(config, run, ready)
         claimed = set(config["nodes"])
         members = set(read("scontrol", "show", "hostnames", _parent_node_list(config["parent"])))
@@ -451,7 +460,7 @@ def main():
                                    data_sha256=dataset.file_hash(run / "dataset/receipt.json"), scope="host preflight",
                                    **({"init_adapter_source": init_adapter} if init_adapter else {})))
     elif args.action == "render":
-        _, train, dev = resolve_inputs(args.run)
+        _, train, dev = resolve_inputs(args.run, training_only=config.get("pilot_train_only", False))
         init_adapter = adapter_initialization(config, args.project.resolve(strict=True))
         print(json.dumps(swift_args(config, train, dev, args.directory, config.get("resume_from"), init_adapter)))
     elif args.action == "worker":

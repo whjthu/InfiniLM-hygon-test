@@ -131,6 +131,8 @@ def stage(project, home, cases):
                     raise ValueError("An early-stop pilot cannot enter production inventory")
                 recipe["pilot_updates"] = case["pilot_updates"]
                 recipe["pilot_global_batch"] = case["global_batch"]
+                if case.get("pilot_train_only") is True:
+                    recipe["pilot_train_only"] = True
             recipe["data_contract"] = {"receipt_sha256": case["dataset_sha256"], "minimum_rows": case["rows"],
                                        "minimum_training_groups": case["groups"]["train"]}
             cfg = home / f"{key}-recipe.json"

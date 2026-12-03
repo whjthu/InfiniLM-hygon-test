@@ -3,6 +3,18 @@
 from pathlib import Path
 
 
+def check_pilot_use(case, authorization):
+    limit = authorization.get("two_update_limit", {})
+    expected = {"hosts": len(case["nodes"]), "devices": case["cards"], "effective_batch": case["global_batch"],
+                "updates": case["pilot_updates"], "sample_presentations": case["pilot_updates"] * case["global_batch"]}
+    if (authorization.get("data_use_two_optimizer_updates") is not True
+            or authorization.get("full_192_updates_allowed") is not False
+            or case.get("pilot_train_only") is not True or case.get("production_inventory") is not False
+            or authorization.get("dataset_receipt_sha256") != case["dataset_sha256"]
+            or authorization.get("train_sha256") != case["train_sha256"] or limit != expected):
+        raise ValueError("The signed data-use decision does not authorize this exact train-only pilot")
+
+
 def check(case, worker, swift_args):
     ranks = len(case["nodes"]) * 8
     updates = case["pilot_updates"]
@@ -23,3 +35,6 @@ def check(case, worker, swift_args):
             or arg("--callbacks") != "minicpm_long_progress" or arg("--remove_unused_columns") != "false"
             or Path(arg("--external_plugins")).name != "minicpm_progress.py"):
         raise ValueError("Rendered MiniCPM callback, horizon or microbatch disagrees with the qualification")
+    if case.get("pilot_train_only") is True and (worker.get("pilot_train_only") is not True
+            or "--val_dataset" in swift_args or arg("--eval_strategy") != "no"):
+        raise ValueError("The authorized MiniCPM pilot cannot read evaluation inputs")

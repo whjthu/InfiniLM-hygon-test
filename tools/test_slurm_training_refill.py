@@ -10,6 +10,30 @@ import slurm_training_refill as refill
 
 
 class RefillTests(TestCase):
+    def test_pinned_denial_or_short_use_cannot_authorize_full_training(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            p = root / 'data-use.json'
+            case = dict(dataset_sha256='a'*64, train_sha256='b'*64, cards=8, nodes=['one'], steps=192, global_batch=32)
+            full = dict(frozen_training={'receipt_sha256': 'a'*64, 'manifest_sha256': 'b'*64},
+                        dose=dict(nodes=1, devices=8, optimizer_updates=192, effective_batch=32, sample_presentations=6144))
+            candidates = [dict(full, decision='held_not_authorized_for_requested_dose', formal_training_authorized=False),
+                          dict(data_use_two_optimizer_updates=True, dataset_receipt_sha256='a'*64, train_sha256='b'*64,
+                               formal_training_authorized=False, two_update_limit={'updates': 2, 'effective_batch': 32}),
+                          dict(full, decision='authorized_for_requested_dose', internal_research_full_dose_authorized=True)]
+            for i, receipt in enumerate(candidates):
+                refill.publish(p, receipt)
+                case['data_use'] = {'full_scope_review_needed': False,
+                                    'full_scope_receipt': {'path': p.name, 'sha256': refill.digest(p)}}
+                if i < 2:
+                    with self.assertRaisesRegex(ValueError, 'does not approve'):
+                        refill.require_full_data_use(root, case)
+                else:
+                    refill.require_full_data_use(root, case)
+            case['global_batch'] = 64
+            with self.assertRaisesRegex(ValueError, 'exact dose'):
+                refill.require_full_data_use(root, case)
+
     def test_superseded_terminal_entry_cannot_be_scheduled_again(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -102,7 +126,8 @@ class RefillTests(TestCase):
     def test_inventory_counts_required_nodes_and_excludes_pilots_running_and_expired_jobs(self):
         names = {'small': 8, 'large': 47, 'pilot': 16, 'running': 32, 'expired': 8, 'review': 2}
         plan = {'owned_parents': ['1'], 'jobs': {
-            key: {'nodes': [f'n{i}' for i in range(count)], 'cards': count * 8} for key, count in names.items()}}
+            key: {'nodes': [f'n{i}' for i in range(count)], 'cards': count * 8} for key, count in names.items()},
+                'ready_card_target': 2000}
         entries = {key: {'status': 'READY', 'valid_until': '2099-01-02T00:00:00+00:00',
                          'production_scope': key != 'pilot', 'review_passed': key != 'review',
                          'acceptance_checked': key not in {'pilot', 'review'}} for key in names}
@@ -119,6 +144,9 @@ class RefillTests(TestCase):
         self.assertEqual(counts['approved_ready'], 55)
         self.assertEqual(counts['approved_ready_tasks'], 2)
         self.assertEqual(counts['deficit'], 185)
+        self.assertEqual(counts['desired_ready_cards'], 2000)
+        self.assertEqual(counts['approved_ready_cards'], 440)
+        self.assertEqual(counts['ready_card_deficit'], 1560)
         self.assertEqual(counts['verified_nonproduction'], 1)
 
     def test_accept_twice_without_slurm_then_launch_only_after_resource_release(self):
