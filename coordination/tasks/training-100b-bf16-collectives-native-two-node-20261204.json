@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "training-100b-native-bf16-collectives-two-node-v1",
+  "purpose": "Verify BF16 all-reduce, expert-style all-to-all and its gradient route within a node and across nodes before loading the full-size Qwen3-235B, GLM-5.3 and DeepSeek training models.",
+  "source": {
+    "path": "tools/validate_training_collectives.py",
+    "sha256": "fbde8fb53f29a54dc0e94d005ecc713ef444ef2301c49bad221a139854f0c143"
+  },
+  "resource_scope": {
+    "candidate_parent": "1194900",
+    "nodes": 2,
+    "devices_per_node": 8,
+    "cards": 16,
+    "minutes": 8,
+    "node_memory_mib": 8192,
+    "requirements": "Select two actually eligible same-parent nodes at launch, respect all holds, confirm no conflicting numbered GPU step, use one launcher per node with eight local PyTorch ranks."
+  },
+  "runtime": {
+    "container": "containers/dtk26-sandbox-r1",
+    "apptainer": "/public/software/apps/apptainer/1.3.4/bin/apptainer",
+    "native_environment": "/opt/dtk/env.sh",
+    "weights_loaded": false
+  },
+  "acceptance": {
+    "require": [
+      "Actual numbered Slurm step exits with code zero.",
+      "All 16 ranks on two nodes match the exact BF16 forward and gradient references.",
+      "Keep the original provider and per-rank receipts for the full-size provider qualification."
+    ],
+    "formal_training_ready": false,
+    "limits": "Checks the shared communication path. Model sharding, actual expert capacity, point-to-point pipeline transfers, full optimizer steps and performance at larger scales are separate tests."
+  }
+}
