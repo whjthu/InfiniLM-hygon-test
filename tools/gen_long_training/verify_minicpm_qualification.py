@@ -1,6 +1,7 @@
 """Independently reopen a completed MiniCPM qualification checkpoint on the CPU."""
 
 from argparse import ArgumentParser
+from contextlib import nullcontext
 from pathlib import Path
 import json
 import math
@@ -25,29 +26,40 @@ def verify(run, review_claim, output):
     if (state["global_step"] != updates or state["max_steps"] != case["steps"]
             or list(train) != list(range(1, updates + 1))):
         raise ValueError("Trainer state or loss does not cover the planned pilot updates")
-    init = result["init_adapter_source"]
-    if (any(init.get(k) != v for k, v in case["init_adapter"].items())
-            or init["adapter_files_sha256"] != case["parent_checkpoint_hashes"]):
-        raise ValueError("Mismatch in the observed archived initializer")
+    init = result.get("init_adapter_source")
+    expected_init = case.get("init_adapter")
+    if bool(init) != bool(expected_init):
+        raise ValueError("The checkpoint did not use the expected initialization mode")
+    source = None
+    if expected_init:
+        if (any(init.get(k) != v for k, v in expected_init.items())
+                or init["adapter_files_sha256"] != case["parent_checkpoint_hashes"]):
+            raise ValueError("Mismatch in the observed archived initializer")
+        source = pinned(Path(init["path"]), "adapter_model.safetensors",
+                        case["parent_checkpoint_hashes"]["adapter_model.safetensors"])
     ordered_losses = [train[step] for step in sorted(train)]
-    source = pinned(Path(init["path"]), "adapter_model.safetensors",
-                    case["parent_checkpoint_hashes"]["adapter_model.safetensors"])
     target = checkpoint / "adapter_model.safetensors"
-    changed, tensors, parameters = 0, 0, 0
-    with (safe_open(str(source), framework="pt", device="cpu") as before,
+    changed, nonzero_lora_b, tensors, parameters = 0, 0, 0, 0
+    initial = safe_open(str(source), framework="pt", device="cpu") if source else nullcontext()
+    with (initial as before,
           safe_open(str(target), framework="pt", device="cpu") as after):
-        names = before.keys()
-        if not names or names != after.keys() or not all("lora_" in name for name in names):
+        names = after.keys()
+        if not names or (before is not None and names != before.keys()) or not all("lora_" in name for name in names):
             raise ValueError("Adapter trainable tensor inventory changed")
         for name in names:
-            a, b = before.get_tensor(name), after.get_tensor(name)
-            if a.shape != b.shape or not torch.isfinite(b).all():
-                raise ValueError("Adapter tensor shape or values are invalid")
-            changed += not torch.equal(a.to(dtype=b.dtype), b)
+            b = after.get_tensor(name)
+            if not torch.isfinite(b).all():
+                raise ValueError("Adapter contains non-finite values")
+            if before is not None:
+                a = before.get_tensor(name)
+                if a.shape != b.shape:
+                    raise ValueError("Archived adapter tensor shape changed")
+                changed += not torch.equal(a.to(dtype=b.dtype), b)
+            nonzero_lora_b += ".lora_B." in name and bool(torch.count_nonzero(b))
             tensors += 1
             parameters += b.numel()
-    if not changed:
-        raise ValueError("Loaded adapter did not change")
+    if not (changed if source else nonzero_lora_b):
+        raise ValueError("No change from the archived adapter or fresh zero-initialized LoRA B was observed")
     optimizer = torch.load(checkpoint / "optimizer.pt", map_location="cpu", weights_only=True)
     scheduler = torch.load(checkpoint / "scheduler.pt", map_location="cpu", weights_only=True)
     states = optimizer["state"]
@@ -61,7 +73,8 @@ def verify(run, review_claim, output):
         raise ValueError("Pilot receipt omits sampled images or scheduler horizon")
     write(output, dict(schema=1, step=result["slurm"], training_receipt_sha256=file_hash(run / "result.json"),
                        claim_sha256=file_hash(review_claim), steps=updates, losses=ordered_losses,
-                       images_per_step=rows, tensors=tensors, parameters=parameters, changed_tensors=changed,
+                       images_per_step=rows, tensors=tensors, parameters=parameters,
+                       changed_tensors=changed if source else None, nonzero_lora_b_tensors=nonzero_lora_b,
                        optimizer_parameter_states=len(states), scheduler_last_epoch=scheduler["last_epoch"],
                        scheduler_last_lr=scheduler["_last_lr"], checkpoint_sha256=result["checkpoint_sha256"]))
 
