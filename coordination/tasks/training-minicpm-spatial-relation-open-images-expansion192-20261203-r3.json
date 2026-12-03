@@ -1,0 +1,77 @@
+{
+  "baseline": {
+    "archive": "models/domain-model-archive/1103606.7219",
+    "base_correct": 119,
+    "correct": 194,
+    "evidence": "results/bw1000/2026-12-03/minicpm-coco-relation-and-size-eval-outcome.json",
+    "holdout_photos": 73,
+    "recipe": "incoming/coco-count-relation-size-1f462520296f8950/coco_relation-recipe.json",
+    "recipe_sha256": "ad6c501aa6f24b05994f2ed894e5caf340442bfa245a6bd9770951e776178976",
+    "total": 210,
+    "trained_steps": 192,
+    "training_step": "1103606.7219"
+  },
+  "change": "In the same from-base 192-step MiniCPM recipe, add independently licensed, deduplicated spatial-relation supervision from Open Images; keep the training dose, optimizer and frozen layers constant. Do not mix the different apparent-size task into this comparison.",
+  "data": {
+    "increment": "datasets/multimodal-releases/minicpm-open-images-geometry-dual-license-v1",
+    "increment_files": {
+      "dev.jsonl": "898635e57bc26a904f78eadd84ed2256c3fbfe5245a2d40fa8c6eb75b0f96fca",
+      "photo-attribution.jsonl": "1596b00713ec438f5d57b53be569df2b97529a1f6f0e12f7c363f59e96dc28aa",
+      "questions-evidence.jsonl": "c24bcb12d8e9936371c7a794726987802f02600cdb303fe22992429131aa7bca",
+      "test.jsonl": "d9f4048709af0e3fa43fa8cf3ef9f6e0687da5e15e9fe8135070229e35140490",
+      "train.jsonl": "4a17b19c189339bdad8eeb75d27bf9fdc6b4db527cc5148a92007ea27bcb381d"
+    },
+    "increment_receipt_sha256": "212cc9fc159888a0bf573ff61f014b3a688dfd0bf09ad089434cdc6650424aad",
+    "increment_train_manifest_sha256": "4a17b19c189339bdad8eeb75d27bf9fdc6b4db527cc5148a92007ea27bcb381d",
+    "incremental_relation_photos_before_cross_source_dedup": 419,
+    "incremental_relation_rows_before_cross_source_dedup": 1704,
+    "license_purpose_receipt": "control/multimodal-data-observation/research-use-reviews/minicpm-open-images-geometry-internal-research-20261203-v1.json",
+    "original": "results/coco-object-questions-v1/relation",
+    "original_receipt_sha256": "030d988fd5fd74c4b1a70254dbae71698ac951c573ce356a8fbb9a1dfde20cbe",
+    "original_source": "datasets/multimodal-releases/gen02-coco2017-captions-2500-256-candidate-v1",
+    "original_source_receipt_sha256": "8f1f0d1c6851e92feb6c7be352db50149a4fdd455188670c24aaed8d40b8c8e9",
+    "original_train_photos": 751,
+    "original_train_rows": 2304,
+    "research_use_sha256": "69340980c627a1f97f14523f01f7f46ca14e5329f0c46806ec902d56d3ffcb00"
+  },
+  "evaluation": {
+    "decision": "Open Images generalization must improve against the identical old CP192 with no material decrease on original COCO. Reuse the old baseline prediction when it is bound to this same CP and frozen inputs.",
+    "metrics": [
+      "exact match",
+      "direction macro accuracy",
+      "missing or invalid outputs",
+      "inverse-pair consistency"
+    ],
+    "new_domain": "360 relation questions in 92 independent Open Images photo groups",
+    "original_retention": "210 COCO questions in 73 original held-out photos"
+  },
+  "id": "minicpm-spatial-relation-coco-open-images-192-research-v1",
+  "materializer": {
+    "correction": "Parse COCO Flickr photo.gne ID-only provenance. Report author coverage separately, and audit Open Images holdouts against COCO.",
+    "execution": "one zero-card step; existing project data, outputs on shared storage",
+    "path": "tools/gen_long_training/prepare_minicpm_relation_expansion.py",
+    "previous_failed_step": "1103606.7374",
+    "sha256": "0b04aeb48075cf79d6c0738960e82bc2838472db019572c560fc62f9863ad62a"
+  },
+  "remaining": [
+    "Materialize the relation-only mixed Swift dataset and recheck cross-source content and author isolation",
+    "Verify one update and separate checkpoint readback under the 192-step horizon",
+    "Review full bounded internal research execution after materialization and record native fresh layout"
+  ],
+  "resources": {
+    "batch": 32,
+    "checkpoint_every": 48,
+    "minutes": 240,
+    "node": "f13r1n18",
+    "parent": "1103606",
+    "requested_cards": 8,
+    "requested_nodes": 1,
+    "source_live_admission": "4cf581420fae420593b82e7a4bfaaf08",
+    "steps": 192,
+    "total_exposures": 6144,
+    "trainer": "tools/gen_long_training/minicpm.py"
+  },
+  "schema": 1,
+  "state": "DESIGN_REVIEWED_DATA_AND_NATIVE_PILOT_PENDING",
+  "type": "expand_existing_positive_method"
+}

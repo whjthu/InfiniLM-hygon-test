@@ -5,7 +5,7 @@ from collections import Counter
 import json
 from pathlib import Path
 import re
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from PIL import Image, ImageOps
 
@@ -19,11 +19,17 @@ ANSWERS = {"left", "right", "above", "below"}
 
 def flickr(url):
     parts = urlsplit(url)
+    if parts.hostname not in {"www.flickr.com", "flickr.com"}:
+        raise ValueError("Expected a Flickr provenance URL")
     match = FLICKR_PHOTO.fullmatch(unquote(parts.path))
-    if parts.hostname not in {"www.flickr.com", "flickr.com"} or match is None:
-        raise ValueError("Cannot attribute a source photo to its Flickr account and photo ID")
-    author, photo = match.groups()
-    return author.casefold(), photo
+    if match:
+        author, photo = match.groups()
+        return author.casefold(), photo
+    if parts.path == "/photo.gne":
+        values = parse_qs(parts.query).get("id", [])
+        if len(values) == 1 and re.fullmatch(r"[0-9]+", values[0]):
+            return None, values[0]
+    raise ValueError("Cannot verify the Flickr photo ID")
 
 
 def hashes(path, rotations):
@@ -78,16 +84,17 @@ def build(project, claim):
             raise ValueError("Original COCO relation split changed")
 
     protected_flickr = [flickr(row["attribution"]["photo_page"]) for row in coco_manifest]
-    protected_authors = {author for author, _ in protected_flickr}
+    protected_authors = {author for author, _ in protected_flickr if author is not None}
     protected_ids = {ident for _, ident in protected_flickr}
     protected_sha = {row["sha256"] for row in coco_manifest}
-    protected_hash = []
+    protected_hash = set()
     for path, row in coco_photos.items():
-        protected_hash.extend(hashes(dataset.pinned(coco_source, member(coco_source, path), row["sha256"]), 1))
+        protected_hash.update(hashes(dataset.pinned(coco_source, member(coco_source, path), row["sha256"]), 1))
 
     open_rows = {s: lines(members[f"{s}.jsonl"]) for s in dataset.SPLITS}
     authors, contents, photograph_ids = {}, {}, {}
-    chosen, decisions, open_holdout_hashes, paths = [], {}, [], {}
+    chosen, decisions, open_holdout_hashes, paths = [], {}, set(), {}
+    holdout_collisions = {"dev": set(), "test": set()}
     for split in ("dev", "test", "train"):
         for row in open_rows[split]:
             item = evidence[row["id"]]
@@ -100,25 +107,30 @@ def build(project, claim):
                 raise ValueError("Photo group has multiple source paths")
             if group not in decisions:
                 author, ident = flickr(photo["attribution"]["OriginalLandingURL"])
+                if author is None:
+                    raise ValueError("Open Images must retain its per-image author account")
                 digest = photo["image_sha256"]
                 if any(index.setdefault(key, split) != split for index, key in
                        ((authors, author), (authors, photo["author_group_sha256"]),
                         (contents, digest), (photograph_ids, ident))):
                     raise ValueError("Open Images photo, account or content crosses held-out groups")
                 path = dataset.pinned(project, member(project, path), digest)
-                fingerprints = hashes(path, 4 if split == "train" else 1)
+                fingerprints = hashes(path, 4)
                 reasons = []
+                if author in protected_authors:
+                    reasons.append("flickr_account")
+                if ident in protected_ids:
+                    reasons.append("flickr_photo_id")
+                if digest in protected_sha:
+                    reasons.append("content_sha256")
+                if any((f ^ h).bit_count() <= 4 for f in fingerprints for h in protected_hash):
+                    reasons.append("coco_image_dhash_radius_4")
                 if split != "train":
-                    open_holdout_hashes.extend(fingerprints)
-                else:
-                    if author in protected_authors:
-                        reasons.append("flickr_account")
-                    if ident in protected_ids:
-                        reasons.append("flickr_photo_id")
-                    if digest in protected_sha:
-                        reasons.append("content_sha256")
-                    if any((f ^ h).bit_count() <= 4 for f in fingerprints for h in protected_hash + open_holdout_hashes):
-                        reasons.append("image_dhash_radius_4")
+                    open_holdout_hashes.add(fingerprints[0])
+                    if reasons:
+                        holdout_collisions[split].add(group)
+                elif any((f ^ h).bit_count() <= 4 for f in fingerprints for h in open_holdout_hashes):
+                    reasons.append("open_images_holdout_dhash_radius_4")
                 decisions[group] = reasons
             if split == "train" and item["task"] == "relation":
                 identity(row, split)
@@ -136,9 +148,11 @@ def build(project, claim):
     audit = dict(source_groups=len(before), source_questions=len(chosen), new_groups=len(after),
                  new_questions=len(accepted), exclusions=dict(Counter(reason for group in before for reason in decisions[group])),
                  existing_coco_photos_checked=len(coco_photos), open_images_photos_checked=len(decisions),
+                 coco_author_identity_count=sum(author is not None for author, _ in protected_flickr),
+                 open_images_holdout_groups_with_coco_collision={s: sorted(groups) for s, groups in holdout_collisions.items()},
                  open_images_development_and_test_used_for_training=False, blind_gold_opened=False,
                  direction_counts=dict(Counter(row["messages"][1]["content"] for _, row in accepted)),
-                 cross_source_author_identity="normalized Flickr account path; authors with aliases can remain unidentified")
+                 cross_source_author_identity="only Flickr account paths; photo.gne ID-only provenance has no author")
     return coco_rows, receipt, audit
 
 
