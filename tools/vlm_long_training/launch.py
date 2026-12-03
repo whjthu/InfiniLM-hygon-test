@@ -64,7 +64,8 @@ def forward(model):
 def swift_argv(model, runtime, run, nodes, steps, lr, resume=None, checkpoint_interval=None, initializer=None):
     options = forward(model)
     need(options["--per_device_train_batch_size"] == "1", "The frozen layout requires one sample per device")
-    interval = min(100, steps) if checkpoint_interval is None else checkpoint_interval
+    interval = (96 if "training_continuous_dose" in runtime else min(100, steps)
+                ) if checkpoint_interval is None else checkpoint_interval
     options.update({"--learning_rate": lr, "--model": str(runtime["model"]), "--dataset": str(run / "data/train.jsonl"),
                     "--val_dataset": str(run / "data/dev.jsonl"), "--output_dir": str(run / "model-output"),
                     "--max_steps": str(steps), "--gradient_accumulation_steps": str(ACCUMULATION_BY_NODES[nodes]),
@@ -78,6 +79,12 @@ def swift_argv(model, runtime, run, nodes, steps, lr, resume=None, checkpoint_in
         # Swift maps delete to a length exception; strict mode propagates it without replacing the row.
         options["--truncation_strategy"] = "delete"
         options["--strict"] = "true"
+    if "training_continuous_dose" in runtime:
+        need((model, nodes, steps, lr, interval, resume, initializer) == ("gemma", 2, 384, "5e-5", 96, None, None)
+             and runtime["training_max_length"] == 640 and options["--data_seed"] == "42",
+             "The exact GSM8K continuous dose requires its frozen fresh-start recipe")
+        options["--external_plugins"] = str(HERE / "gemma_gsm8k_full_dose_progress.py")
+        options["--callbacks"] = "gemma_gsm8k_full_dose"
     if resume:
         options["--resume_from_checkpoint"] = str(resume)
     elif initializer:
@@ -148,8 +155,14 @@ def effective_context_limit(project, runtime):
 
 def training_runtime(project, path, model, *, verify_weights):
     runtime = runtime_at(project, path, optional_fields=(
-        "training_initializer", "training_max_length", "training_context_receipt",
+        "training_initializer", "training_max_length", "training_context_receipt", "training_continuous_dose",
     ))
+    if "training_continuous_dose" in runtime:
+        members = ("continuous_sft_batches.py", "gemma_gsm8k_full_dose_progress.py", "progress.py")
+        pins = runtime["training_continuous_dose"]
+        need(isinstance(pins, dict) and set(pins) == set(members)
+             and all(re.fullmatch(r"[0-9a-f]{64}", str(pins[name])) and file_hash(HERE / name) == pins[name]
+                     for name in members), "GSM8K continuous sampler or callback bytes changed")
     if "training_max_length" in runtime:
         model_limit = effective_context_limit(project, runtime)
         requested = runtime["training_max_length"]
@@ -250,6 +263,14 @@ def terminal_result(run, total, complete, validation_updates=None):
     return False
 
 
+def verify_exact_dose(run, updates):
+    observed = [json.loads(line) for line in (run / "exposures.jsonl").read_text(encoding="utf-8").splitlines()]
+    need(len(observed) == updates and all(
+        (item["global_step"], item["actual_samples"], item["cumulative_presentations"]) == (step, 128, step * 128)
+        and len(item["ranks"]) == 16 and all(rank["total"] == step * 8 for rank in item["ranks"])
+        for step, item in enumerate(observed, 1)), "The original run did not deliver all exact GSM8K batches")
+
+
 def train(model, run, project, runtime_path, parent, nodes, steps, minutes, port, lr, *,
           initial_checkpoint=None, checkpoint_interval=None, runtime_attestation=None, validation_updates=None):
     need(not set(nodes) & user_held_nodes(REPO), "User/InfiniOps hold intersects the selected nodes")
@@ -293,8 +314,12 @@ def train(model, run, project, runtime_path, parent, nodes, steps, minutes, port
         need(submitted.is_file() and read(submitted)["attempt"] == read(previous_attempt)["attempt"],
              "A previous attempt has no scheduler receipt; reconcile its exact command before retry")
         status, code = prior_accounting(read(submitted)["step"])
-        if status == "COMPLETED" and code == "0:0" and terminal_result(run, steps, complete, validation_updates):
-            return
+        if status == "COMPLETED" and code == "0:0":
+            if "training_continuous_dose" in runtime:
+                verify_exact_dose(run, validation_updates or steps)
+            if terminal_result(run, steps, complete, validation_updates):
+                return
+        need("training_continuous_dose" not in runtime, "Reconcile the original continuous-dose attempt before retry")
         need(validation_updates is None, "Reconcile the original qualification rather than restart it")
         need(not (run / "stop.json").is_file(), "A stopped attempt requires its exact outcome to be reviewed")
     if runtime_digest != runtime_attestation:
@@ -308,6 +333,8 @@ def train(model, run, project, runtime_path, parent, nodes, steps, minutes, port
         saved = read(run / "submission.json")
         (run / "submission.json").replace(run / ("submission-" + saved["step"] + ".json"))
     resume = complete[max(complete)] if complete else initial_checkpoint
+    if "training_continuous_dose" in runtime:
+        swift_argv(model, runtime, run, len(nodes), steps, lr, resume, checkpoint_interval, initializer)
     from uuid import uuid4
     attempt = uuid4().hex
     write_snapshot(previous_attempt, {"attempt": attempt, "label": label, "parent": parent})
@@ -334,6 +361,8 @@ def train(model, run, project, runtime_path, parent, nodes, steps, minutes, port
     need(saved["attempt"] == attempt and wait_for_terminal(saved["step"]) == ("COMPLETED", "0:0"),
          "Missing exact scheduler success")
     complete = dict(verified_checkpoints(run, len(nodes) * 8))
+    if "training_continuous_dose" in runtime:
+        verify_exact_dose(run, validation_updates or steps)
     need(terminal_result(run, steps, complete, validation_updates), "Completed Slurm step misses the target optimizer and RNG state")
 
 
