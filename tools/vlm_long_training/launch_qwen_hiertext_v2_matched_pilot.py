@@ -8,6 +8,7 @@ from math import isfinite
 import os
 from pathlib import Path
 import shlex
+import socket
 import subprocess
 import sys
 import time
@@ -59,7 +60,7 @@ def load_input(project, claim, arm):
             for split in ("train", "dev")}
 
 
-def training_command(tools, model, output, dataset):
+def training_command(tools, model, output, dataset, port):
     tree = ast.parse((tools / "m01_training.py").read_text(encoding="utf8"))
     forward, = [ast.literal_eval(rec.value) for rec in tree.body if isinstance(rec, ast.Assign)
                 and any(isinstance(t, ast.Name) and t.id == "FORWARD" for t in rec.targets)]
@@ -72,7 +73,9 @@ def training_command(tools, model, output, dataset):
         "--logging_nan_inf_filter": "false", "--external_plugins": str(tools / "vlm_long_training/progress.py"),
         "--callbacks": "vlm_long_progress",
     })
-    return ["python3", "-B", "-m", "swift.cli.main", "sft", *(value for pair in opts.items() for value in pair)]
+    return ["python3", "-B", "-m", "torch.distributed.run", "--nnodes=1", "--nproc-per-node=8",
+            "--master-addr=127.0.0.1", f"--master-port={port}", "--rdzv-conf=timeout=60",
+            "/swift-runtime/site/swift/cli/sft.py", *(value for pair in opts.items() for value in pair)]
 
 
 def device(launch):
@@ -85,9 +88,13 @@ def device(launch):
         raise ValueError("The frozen one-node eight-DCU runtime was not admitted")
     if any(Path(path).exists() for path in p["forbidden"]):
         raise ValueError("Training container exposes excluded publisher files")
+    pinned(Path("/swift-runtime/site/swift/cli/sft.py"), p["swift_sft_sha256"])
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+        listener.bind(("127.0.0.1", p["port"]))
     path = launch.parent / "device-witness.json"
     write(path, {"step": p["parent"] + "." + os.environ["SLURM_STEP_ID"], "node": p["node"], "cards": 8,
-                 "private_files_absent": True, "initial_checkpoint": None, "arm": p["arm"]})
+                 "private_files_absent": True, "initial_checkpoint": None, "arm": p["arm"],
+                 "rendezvous": {"address": "127.0.0.1", "port": p["port"], "timeout_seconds": 60}})
     os.execvp(p["train"][0], p["train"])
 
 
@@ -114,7 +121,7 @@ def prepare(project, home, claim, arm):
         raise ValueError("This independent arm already has an original run or output")
     admit(home, {"parent": parent, "nodes": [node], "cards": 8, "minutes": claim["minutes"]})
     tools = home / "tools"
-    train = training_command(worker, model, output, data)
+    train = training_command(worker, model, output, data, port)
     # Keep the frozen M01 option definitions while selecting the reviewed two-update callback.
     train[train.index("--external_plugins") + 1] = str(tools / "vlm_long_training/progress.py")
     release = project / claim["release"]
@@ -130,12 +137,12 @@ def prepare(project, home, claim, arm):
     excludes.extend(str(photo_legacy / name) for name in ("assets.private.jsonl", "gold.private.jsonl", "test.jsonl", "test"))
     excludes.extend(str(crop_legacy / name) for name in ("assets.private.jsonl", "gold.private.jsonl", "test.jsonl", "test"))
     framework = project / runtime["framework"]
+    pinned(project / runtime["library_mounts"]["/swift-runtime"] / "site/swift/cli/sft.py", runtime["swift_sft_sha256"])
     mounts = [f"{p}:{p}:ro" for p in (home, model, framework, *media, *data.values())]
     mounts.extend(f"{project / value}:{target}:ro" for target, value in runtime["library_mounts"].items())
     mounts.extend((f"{output}:{output}:rw", "/opt/hyhal:/opt/hyhal:ro"))
     cache = output / "runtime-home"
     variables = {
-        "NNODES": 1, "NODE_RANK": 0, "NPROC_PER_NODE": 8, "MASTER_ADDR": node, "MASTER_PORT": port,
         "VLM_WORLD_SIZE": 8, "VLM_TARGET_STEPS": 640, "VLM_VALIDATION_UPDATES": 2, "TRAINING_FLOW_DIR": output,
         "HOME": cache, "HF_HOME": cache, "XDG_CACHE_HOME": cache / "xdg",
         "MIOPEN_USER_DB_PATH": cache / "miopen-db", "MIOPEN_CUSTOM_CACHE_DIR": cache / "miopen-kernels",
@@ -155,6 +162,7 @@ def prepare(project, home, claim, arm):
             "/bin/bash", "-c", shell]
     return output, {"arm": arm, "parent": parent, "label": label, "node": node, "argv": argv, "train": train,
                     "forbidden": excludes, "input_receipt_sha256": claim["input_receipt_sha256"],
+                    "port": port, "swift_sft_sha256": runtime["swift_sft_sha256"],
                     "optimizer_horizon": 640, "updates": 2, "global_batch": 128, "resume_from": None}
 
 
