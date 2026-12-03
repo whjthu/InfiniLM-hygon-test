@@ -68,7 +68,7 @@ def training_adapters(project, c):
         if (result["slurm"] != cfg["step"] or int(result["step"]) != c["steps"]
                 or result["phase"] != "target_completed" or Path(result["checkpoint"]).resolve(strict=True) != checkpoint
                 or read(checkpoint / "trainer_state.json")["global_step"] != c["steps"]
-                or sha(root / "data/data.json") != c["data_manifest_sha256"]):
+                or sha(root / "data/data.json") != cfg.get("data_manifest_sha256", c["data_manifest_sha256"])):
             raise ValueError("Final checkpoint differs from the frozen matched training")
         required = ("adapter_config.json", "adapter_model.safetensors", "trainer_state.json", "optimizer.pt", "scheduler.pt",
                     *(f"rng_state_{j}.pth" for j in range(64)))

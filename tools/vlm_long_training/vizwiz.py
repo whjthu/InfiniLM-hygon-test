@@ -223,10 +223,25 @@ def score_arm(raw, checkpoint, plan_sha, labels, evaluator):
 def score_scope(project, plan_raw, predictions_raw, evaluator):
     plan, predictions = json.loads(plan_raw), json.loads(predictions_raw)
     plan_sha = score_gqa.digest(plan_raw)
-    need(plan["schema"] == 1 and plan["metric"] == VOTE_METRIC and plan["split"] == "official_val_balanced_subset"
-         and plan["validation_sha256"] == VAL_LABELS_SHA and plan["training_view_sha256"] == TRAIN_VIEW_SHA
+    need(plan["metric"] == VOTE_METRIC and plan["split"] == "official_val_balanced_subset"
          and predictions["schema"] == 1 and predictions["plan_sha256"] == plan_sha, "Mismatched exact VizWiz plan")
-    labels = json.loads(score_gqa.exact(project, plan["gold"]))
+    gold = score_gqa.exact(project, plan["gold"])
+    if plan["schema"] == 1:
+        need(plan["validation_sha256"] == VAL_LABELS_SHA and plan["training_view_sha256"] == TRAIN_VIEW_SHA,
+             "Original VizWiz source changed")
+        labels = json.loads(gold)
+    else:
+        release = json.loads(score_gqa.exact(project, plan["release"]))
+        rows = [json.loads(line) for line in gold.splitlines()]
+        need(plan["schema"] == 2 and release["evaluation_only"] is True and release["official_votes_per_image"] == 10
+             and release["counts"]["test"]["groups"] == 256
+             and all(len(row["answers"]) == 10 for row in rows), "Unsupported frozen VizWiz release or vote count")
+        original = {row["question_id"]: {"answerable": row["answerable"],
+                                          "answers": [vote["answer"] for vote in row["answers"]]} for row in rows}
+        release_ids = {sample["release_id"] for sample in plan["samples"]}
+        need(original.keys() == release_ids and len(original) == len(rows) == 256,
+             "Frozen gold includes missing or repeated image IDs")
+        labels = {sample["question_id"]: original[sample["release_id"]] for sample in plan["samples"]}
     for row in plan["samples"]:
         need(VAL_NAME.fullmatch(row["question_id"]), "Expected official validation JPEG ID")
         score_gqa.exact(project, row["media"])
@@ -256,6 +271,43 @@ def score_scope(project, plan_raw, predictions_raw, evaluator):
             "predictions_manifest_sha256": score_gqa.digest(predictions_raw), "arms": summaries, "candidate_accuracy_delta": deltas,
             "paired_image_bootstrap_95_ci": intervals,
             "actual_full_validation_evaluation": False, "answers_exported": False, "samples": records}
+
+
+def build_release_scope(project, release, output):
+    """Convert pinned answer-free JSONL to the original Gemma predictor request format."""
+    meta = json.loads(score_gqa.exact(project, release["receipt"]))
+    need(meta["evaluation_only"] is True and meta["official_split"] == "val"
+         and meta["counts"]["test"]["groups"] == 256 and meta["official_votes_per_image"] == 10,
+         "Expected the frozen balanced official validation release")
+    raw = score_gqa.exact(project, release["inputs"])
+    samples, prompts = [], []
+    seen = set()
+    original_ids = set()
+    for line in raw.splitlines():
+        row = json.loads(line)
+        qid = row["question_id"]
+        [img], [message] = row["images"], row["messages"]
+        media = Path(img).resolve(strict=True)
+        need(qid == row["group_id"] and qid not in original_ids and media.name not in seen
+             and media.is_relative_to(project) and VAL_NAME.fullmatch(media.name)
+             and message["role"] == "user" and message["content"].startswith("<image>\n"),
+             "The blind release carries a repeated image or changed native prompt structure")
+        seen.add(media.name)
+        original_ids.add(qid)
+        image = {"path": media.relative_to(project).as_posix(), "sha256": row["media_sha256"]}
+        score_gqa.exact(project, image)
+        samples.append({"question_id": media.name, "release_id": qid, "media": image})
+        question = message["content"].removeprefix("<image>\n")
+        need(bool(question.strip()), "An official prompt is empty")
+        prompts.append({"question_id": media.name, "question": question, "media": image})
+    need(len(samples) == 256, "The native representation must preserve all 256 questions")
+    output.mkdir(mode=0o700)
+    plan = output / "score-plan.json"
+    prompt_file = output / "prompts.json"
+    gqa_predict.emit(plan, {"schema": 2, "metric": VOTE_METRIC, "split": "official_val_balanced_subset",
+                            "release": release["receipt"], "gold": release["gold"], "samples": samples})
+    gqa_predict.emit(prompt_file, {"schema": 1, "plan_sha256": file_hash(plan), "prompts": prompts, "model": "gemma"})
+    return {"plan_sha256": file_hash(plan), "prompts_sha256": file_hash(prompt_file), "gold_read": False, "images": len(samples)}
 
 
 def runtime_spec(project, requested, apptainer):
