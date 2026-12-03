@@ -1,0 +1,202 @@
+{
+  "schema": "bw1000.training.whisper-librispeech-matched-dose-queue.v1",
+  "id": "whisper-librispeech-6k20k-matched-asr",
+  "owner": "bw1000",
+  "state": "WAITING_NATIVE_MULTISTEP_AND_MEASURED_ADMISSION",
+  "ready": false,
+  "submitted": false,
+  "qualification": {
+    "task": "coordination/tasks/training-audio-whisper-librispeech-6k20k-preflight-20261203.json",
+    "task_sha256": "8c1fc594e3a8fd556770d53bcfc19aefb8c528aa913ac24c1949a814d4509b7a",
+    "result": "results/bw1000/2026-12-03/whisper7322-one-real-update-and-independent-readback.json",
+    "result_sha256": "5ce0d075615be3528a3563874a7d650de873a1183a14be6eb52c056bdd3876dc",
+    "slurm": "1103606.7322",
+    "state": "COMPLETED",
+    "exit": "0:0",
+    "scope": "1 DCU, 1 fixed utterance, 1 update; native loading, LoRA and optimizer readback proved.",
+    "adapter_and_restored_optimizer_tensors": 160,
+    "train_loss": 0.37301626801490784,
+    "reload_loss": 0.3568902015686035,
+    "torch_peak_allocated_bytes": 3619524096,
+    "readback_sha256": "1b7654d3dfbe6ec06920c0e2dfd7f0b85631665be5b85d23d5bca6c60ec5db3c"
+  },
+  "control": {
+    "model_sha256": "542566a422ae4f3fd23f1ba11add198fca01bbf82e66e6a2857b3f608b1eb9d1",
+    "runtime_claim_sha256": "952ff1edb09a284cd43582007443c142c36c12917e18a4ac8753a6369171ef11",
+    "same": {
+      "precision": "BF16 forward with FP32 loss",
+      "attention": "SDPA",
+      "lora": {
+        "target": [
+          "q_proj",
+          "v_proj"
+        ],
+        "rank": 8,
+        "alpha": 16,
+        "dropout": 0
+      },
+      "tokenizer": "pinned Whisper processor, English transcribe without timestamps",
+      "training_seed": 20261203,
+      "optimizer": "AdamW"
+    },
+    "arm_a": "librispeech-original-expanded-6000-v1",
+    "arm_b": "librispeech-original-expanded-20000-v1",
+    "reference": "One independently scored naked base; compare base-to-A, base-to-B and A-to-B.",
+    "data_manifest_pins": {
+      "librispeech-original-expanded-20000-v1": "0d3b7d82183b584b4ca52fe74fa896f445269d65c5f7e808441b5ba6da048e5d",
+      "librispeech-original-expanded-6000-v1": "7b4b2ac1bb15bdf3dd360441aa02166e176798181361eeca912653b8e39c0366"
+    },
+    "paired_isolation": {
+      "compared_holdouts": {
+        "dev": true,
+        "reference": true,
+        "test": true
+      },
+      "cross_release_train_to_holdout_group_overlap": 0,
+      "cross_release_train_to_holdout_pcm_overlap": 0,
+      "same_holdout": true,
+      "train_intersection": {
+        "groups": 56,
+        "ids": 6000,
+        "pcm": 6000
+      }
+    },
+    "scope": "Nested training corpora for data breadth, with speaker-disjoint shared LibriSpeech test-clean. Cross-corpus evaluation independent and unclaimed."
+  },
+  "dose": {
+    "examples_each": 20000,
+    "optimizer_updates_each": 1250,
+    "global_batch": 16,
+    "sample_rate_hz": 16000,
+    "cap_unpadded_seconds": 30,
+    "arm_b_order": "Each eligible train row once, ordering by SHA-256(seed, id); group isolation rechecked before compile.",
+    "arm_a_order": "Deterministic repeats within matched raw-frame and lexical-token buckets, cycle seeded ordered 6k rows before repeats within each bucket. Freeze the full ordered rank-assignment plan before training; no holdout files are inputs to planning.",
+    "feasibility_rule": "Use frozen waveform metadata and tokenized reference counts to choose matching repeats. If the available 6k pool cannot meet both tolerances, report the realized budgets and refreeze a feasible common scope before admission. No target/audio truncation or padding charged as evidence. If the planned 30-second audio limit excludes any B inputs, preserve exclusions and solve/re-freeze the matched exposure plan; never silently crop a transcript or waveform.",
+    "maximum_relative_mismatch": {
+      "raw_audio_frames": 0.0025,
+      "reference_lexical_tokens": 0.01
+    },
+    "reports": [
+      "per-update and accumulated unpadded audio frames and seconds",
+      "non-padding lexical reference tokens before BOS/language/task/EOS prefix",
+      "separate supervised tokens actually included in loss",
+      "planned vs valid repeated and unique utterances and speakers",
+      "missing, bad decode, cancelled and unexecuted steps"
+    ]
+  },
+  "blind": {
+    "inputs_sha256": "6832f81f3f175d45daafa5a4807088aed4c2b2316b6edfa2460536936be7a381",
+    "private_reference_sha256": "672bc099ae44030e5cc1841241a87248bb39f11360086b1af436624761c9552b",
+    "utterances": 512,
+    "speaker_groups": 9,
+    "prediction_columns": [
+      "id",
+      "pcm_sha256",
+      "status",
+      "text"
+    ],
+    "scorer": "tools/vlm_long_training/score_whisper_asr.py",
+    "scorer_sha256": "6cdc4b65dd0eb7bbc3405e984fa0298ee4a46040f1a6dc65b898e5a892301cea",
+    "normalizer": "Fixed Unicode NFKC and casefold; human/apostrophe variants normalized; report Unicode version; CER omits inter-word spaces.",
+    "metrics": [
+      "micro WER and CER, explicit substitution/deletion/insertion counts and reference word/character denominators",
+      "missing, empty, capped, rejected, cancelled, timeout or failed generation counts",
+      "speaker-paired bootstrap CI for A–base, B–base and B–A (nine clusters; treat uncertainty accordingly)"
+    ],
+    "failures": "Retain every frozen reference. Failures including missing or truncated output are scored as all deletions; explicit status retained. Foreign IDs, duplicates and mismatched PCM are artifact errors.",
+    "decoder": "Freeze one effective deterministic greedy English/transcribe config, max output 256 new tokens, stopping on natural EOS and recording cap separately; use identical settings across arms. Predictions never receive gold; separate scoring invocation runs after arms seal reports. Verify the published training duration cap and show reference-length coverage in the independent scorer, without feeding references to predictors or changing the cap after any predictions.",
+    "report_gate": {
+      "scope": "Exact paired set, smaller WER is better, first report point and paired uncertainty; target B improvement ≥1 absolute WER percentage point over A, and CER and failure rate must not regress by more than 1 absolute point."
+    },
+    "local_cpu_checks": {
+      "status": "PASS",
+      "fixture_utterances": 512,
+      "fixture_speakers": 9,
+      "conditions": [
+        "fixed-label Unicode normalization",
+        "substitution/deletion/insertion",
+        "missing/capped rows charged as full deletions",
+        "paired CI",
+        "wrong PCM and duplicate ID rejection"
+      ],
+      "scope": "local fixtures only, no actual heldout labels read or model evaluation this turn"
+    }
+  },
+  "work": [
+    {
+      "id": "dose_plan",
+      "state": "PENDING",
+      "entry": "audio_release_preflight.py",
+      "deliver": "Exact release, split/group/PCM receipts, deterministic matched dosage plans and SHA; add tokenizer-bound sampler and actual token/length inventory."
+    },
+    {
+      "id": "native_bounded",
+      "state": "PENDING",
+      "reuse": "tools/vlm_long_training/whisper_audio_update.py",
+      "deliver": "Add a full shared native dataloader, masked labels, accumulation and checkpoint. Run 16 true updates with a midpoint save at 8 and fresh-process continuation on 1 card; replay same subsequent IDs and report limits."
+    },
+    {
+      "id": "topology_qualification",
+      "state": "PENDING",
+      "deliver": "On candidate exact job geometry run one complete short forward/backward/collective/checkpoint interval, pin every rank mapping and capture complete communication, synchronization, memory and checkpoint numbers."
+    },
+    {
+      "id": "formal_a_b",
+      "state": "PENDING",
+      "requires": [
+        "dose_plan",
+        "native_bounded",
+        "topology_qualification",
+        "preflight_live"
+      ],
+      "deliver": "Two equal-budget 1250-update arms, complete checkpoints, all samples and full event logs. Keep distinct run IDs and prove original terminal accounting."
+    },
+    {
+      "id": "blind_prediction",
+      "state": "PENDING",
+      "requires": [
+        "formal_a_b"
+      ],
+      "deliver": "Native paired predictions for bare base, A and B on identical frozen decoded audio; pin output per rank and final manifests. No evaluation result from a partial run is promoted."
+    },
+    {
+      "id": "blind_score",
+      "state": "SCORER_CODE_PRESENT",
+      "requires": [
+        "blind_prediction"
+      ],
+      "deliver": "Standalone WER/CER and finite sample report; preserve all failures, hashes, subgroup spread and data/real device conditions."
+    }
+  ],
+  "restart_check": {
+    "at_steps": [
+      8,
+      128
+    ],
+    "fields": [
+      "adapter/full optimizer state, LR/scheduler, rank RNGs, dataloader/sampler epoch and cursor, exact global optimizer/microstep, pending accumulation and dose counters"
+    ],
+    "comparison": "At fresh process after qualified accumulation boundary, subsequent same inputs/orders and counters match exactly. Retain tolerance from real repeated BF16 first pilot before formal run; compare first suffix-step loss/logits and verify checkpoint-state identity. Report divergence with its offending rank and step."
+  },
+  "resource_admission": {
+    "warm_start_geometry": "1 owned node, 1 DCU, 16 GiB host baseline budget, 30-minute bounded scope from .7322. Diagnose 3.62 GB allocated Torch peak separately from driver free/peak or DDP memory.",
+    "formal_primary_topology": {
+      "nodes": 1,
+      "dcu": 8,
+      "distributed": "DDP",
+      "per_rank_microbatch": 1,
+      "accumulation": 2,
+      "global_batch": 16,
+      "not_a_reservation": true
+    },
+    "larger_topology_rule": "Do not claim 64/128-card same-recipe from this global batch16 geometry. Additional nodes need a separately frozen effective batch, a matching reference, real fabric/throughput gains, and distinct launch scope.",
+    "current_lease_and_hardware_proof": [
+      "Timestamped live scontrol parent state and EndTime, exact nodes/events, holds and competing positive-GRES steps",
+      "Same-node PCI identities, KFD owner/empty check, driver/software image/model/readable NFS hashes",
+      "Eight rank-to-card mapping and real collectives on the selected roster; no equivalent inference from mere card counts"
+    ],
+    "wall_budget": "From qualified warm steady-step P95, measured load, validation, checkpoint/restore and verified cleanup reserve. Add 20% before rounding up. Fit against current remaining lease; public plan stores explicit GPU and keeper deadlines plus attempted/completed denominator. Split only at verified accumulation boundaries with unchanged progress and scheduler horizon.",
+    "on_unknown": "Never replay an uncertain submission or free ownership based on transport timeout; reconcile original IDs/accounting before touching the scope."
+  },
+  "no_new_gpu_dispatch": true
+}

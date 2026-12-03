@@ -122,20 +122,8 @@ def selected_media(path, asset, pairs):
     return result
 
 
-def qualify(project, claim, rank, output, step):
-    item = claim["recordings"][rank]
-    asset = item["asset"]
-    source = (project / item["prior_report"]).read_bytes()
-    if sha256(source).hexdigest() != item["prior_report_sha256"]:
-        raise ValueError("Timestamp audit result changed")
-    previous = json.loads(source)
+def reproject_recording(project, asset, pairs, camera, output, step):
     name = asset["sequence"]
-    if (previous["sequence"], previous["slurm"], previous["archive_sha256"]) != (name, claim["prior_step"], asset["sha256"]):
-        raise ValueError("Timestamp audit provenance differs")
-    pairs = previous["pairs"]
-    if len(pairs) != item["expected_pairs"] or len(pairs) != previous["accepted_pairs"]:
-        raise ValueError("Original candidate count differs")
-    camera = CAMERAS[name]
     k, dist = CALIBRATION[camera]
     rays = inverse_rays(k, dist)
     selected = selected_media(project / asset["file"], asset, pairs)
@@ -166,10 +154,26 @@ def qualify(project, claim, rank, output, step):
         outputs.append(result)
         print(json.dumps(dict(sequence=name, pair=ordinal, state=result["state"], directions=directions),
                          allow_nan=False), flush=True)
-    report = dict(slurm=step, sequence=name, expected=len(outputs),
-                  passed=sum(x["state"]=="REPROJECTION_PASSED" for x in outputs), original_K=k,
-                  original_distortion=dist, calibration_source=calibration(camera)["source"], inverse_pixel_error=rays[3],
-                  depth_units_per_metre=5000, depth_scale_already_corrected=True, model_updates=0, pairs=outputs)
+    return dict(slurm=step, sequence=name, expected=len(outputs),
+                passed=sum(x["state"] == "REPROJECTION_PASSED" for x in outputs), original_K=k,
+                original_distortion=dist, calibration_source=calibration(camera)["source"], inverse_pixel_error=rays[3],
+                depth_units_per_metre=5000, depth_scale_already_corrected=True, model_updates=0, pairs=outputs)
+
+
+def qualify(project, claim, rank, output, step):
+    item = claim["recordings"][rank]
+    asset = item["asset"]
+    source = (project / item["prior_report"]).read_bytes()
+    if sha256(source).hexdigest() != item["prior_report_sha256"]:
+        raise ValueError("Timestamp audit result changed")
+    previous = json.loads(source)
+    name = asset["sequence"]
+    if (previous["sequence"], previous["slurm"], previous["archive_sha256"]) != (name, claim["prior_step"], asset["sha256"]):
+        raise ValueError("Timestamp audit provenance differs")
+    pairs = previous["pairs"]
+    if len(pairs) != item["expected_pairs"] or len(pairs) != previous["accepted_pairs"]:
+        raise ValueError("Original candidate count differs")
+    report = reproject_recording(project, asset, pairs, CAMERAS[name], output, step)
     write(output / f"rank-{rank:02d}.json", report)
 
 
