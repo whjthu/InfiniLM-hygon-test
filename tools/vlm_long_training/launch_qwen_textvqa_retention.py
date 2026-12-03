@@ -11,7 +11,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dispatch_domain_training_batch import admit, command, slurm_steps
-from qwen_textocr_eval import digest, emit, frozen_checkpoint, pin, placement, terminal
+from qwen_textocr_eval import digest, emit, frozen_checkpoint, pin, placement
 
 
 def verify_holdout(project, claim):
@@ -62,7 +62,10 @@ def dispatch(project, home, claim):
         raise ValueError("Expected the reviewed single-device runtime")
     for rel, expected in claim["source_files"].items():
         pin(home / rel, expected)
-    terminal(claim["training_step"])
+    training_step = claim["training_step"]
+    accounting = command("sacct", "-nP", "-j", training_step, "-o", "JobIDRaw,State,ExitCode").splitlines()
+    if [row for row in accounting if row.startswith(training_step + "|")] != [training_step + "|COMPLETED|0:0"]:
+        raise ValueError("The exact source training step has no successful terminal accounting")
     frozen_checkpoint(project, claim)
     for name, expected in claim["model_pins"].items():
         pin(project / claim["model"] / name, expected)
