@@ -23,7 +23,10 @@ def launch(project, home, claim, claim_sha):
     rt = json.loads(runtime_path.read_bytes())
     root = project / plan["output"]
     nodes = list(plan["candidate_nodes"].values())
-    names = {key: "scratch-eurosat-" + key + "-v1" for key in plan["arms"]}
+    attempt = plan.get("attempt", 1)
+    if type(attempt) is not int or not 1 <= attempt <= 10:
+        raise ValueError("Invalid experiment attempt")
+    names = {key: f"scratch-eurosat-{key}-v{attempt}" for key in plan["arms"]}
     if len(nodes) != len(set(nodes)) or set(plan["candidate_nodes"]) != set(names):
         raise ValueError("Each controlled arm needs its own eligible node")
     with (home / "submit.lock").open("a") as lock:

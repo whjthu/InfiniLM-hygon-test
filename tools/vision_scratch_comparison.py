@@ -2,7 +2,7 @@
 
 from argparse import ArgumentParser
 from collections import Counter, defaultdict
-from hashlib import file_digest, sha256
+from hashlib import sha256
 import json
 import math
 import os
@@ -13,8 +13,11 @@ from time import monotonic
 
 
 def digest(path):
+    value = sha256()
     with path.open("rb") as stream:
-        return file_digest(stream, "sha256").hexdigest()
+        for chunk in iter(lambda: stream.read(1 << 20), b""):
+            value.update(chunk)
+    return value.hexdigest()
 
 
 def verified(path, expected):
