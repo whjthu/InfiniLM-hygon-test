@@ -1,0 +1,77 @@
+{
+  "base_gpu_preflight": false,
+  "candidate_method": "Freeze the native VGGT aggregator and DPT depth head; calibrate prediction to metres using only sparse observed input, then learn the residual only at unobserved valid pixels.",
+  "cards": 1,
+  "current_authority": "Isolated one-step research and development readback only; no formal long training or sealed test scoring.",
+  "dataset": "datasets/multimodal-releases/tum-rgb-sparse-dense-metric-depth-v1",
+  "dataset_sha256": "739fd876b486f0ea08d3f9a16e8d3dc76f794d479c3db0d7560681223c41ba54",
+  "development_indices": [
+    0,
+    30,
+    75,
+    120,
+    180,
+    239,
+    335,
+    479,
+    630
+  ],
+  "development_recordings": 1,
+  "entry": "tools/geometry_long_training/vggt_metric_depth.py",
+  "entry_sha256": "04e5c7b857471edaa2ed186d192e5964412eeb8a608f8a8f319b11a30a1017bd",
+  "formal_training_authorized": false,
+  "hip": "6.3.26113",
+  "id": "vggt-tum-metric-depth-one-native-update-v1",
+  "known_dev_controls": {
+    "nearest_sparse_interpolation": {
+      "MAE_m": 0.024,
+      "RMSE_m": 0.0971,
+      "dev_samples": 24
+    },
+    "receipt_sha256": "2a6f44f0e3e49731524597e5fc775157825be9abae74d801d3949a6c6bae391a"
+  },
+  "label": "vggt-tum-metric-depth-one-native-update-v1",
+  "lr": 0.0001,
+  "memory_mib": 65536,
+  "minutes": 30,
+  "node": "f13r1n17",
+  "original_cpu": "1103606.7334",
+  "output": "results/vggt-tum-metric-depth-one-native-update-v1",
+  "parent": "1103606",
+  "planned_comparison": "Nearest sparse interpolation, frozen native sparsely calibrated DPT, and the fitted residual head. Evaluate identical frames and preserve invalid/missing predictions and sparse-anchor error. Freeze test targets separately.",
+  "provider": {
+    "heads/dpt_head.py": "b83ff030043f2ba808afb0c0ebc2f40f1d2ddc9d0b4b847bdfd53670f2d03e17",
+    "models/aggregator.py": "c994d7231eda2380f208355a64bce3cd7c4b97ef06393355e632415bfc1513e5",
+    "models/vggt.py": "dbc92d6214882161d9042b1bc60cc932a9fd6bb609fc913d14906328f7833607"
+  },
+  "purpose": "Control the separate VGGT metric-depth completion experiment. A target CPU input check must verify all small manifest bytes, then decode representative exact RGB and metric depth payloads.",
+  "raw_receipts": {
+    "data_contract": "800534dd1ddf4892913dc656bffe0314",
+    "native_source": "ccfa0b200887406d9f0c7288e2e14015"
+  },
+  "recording_groups": {
+    "dev": 1,
+    "test": 1,
+    "train": 3
+  },
+  "runtime": "results/gemma-vizwiz6000-base-lrhalf-64-v1/runtime.json",
+  "runtime_sha256": "952ff1edb09a284cd43582007443c142c36c12917e18a4ac8753a6369171ef11",
+  "scaling": "1-DCU forward/backward and checkpoint after CPU and use approval. Measure repeated steps and recovery before fixing duration or larger topology. No deployment claim from one blind trajectory.",
+  "schema": 1,
+  "seed": 20261203,
+  "split_rows": {
+    "dev": 720,
+    "test": 1120,
+    "train": 4800
+  },
+  "step_source_sha256": "bd195a0fa484702f692f42d722090d1d17102193d381b6b94347eed649552acc",
+  "test_targets_read": false,
+  "train_index": 0,
+  "upstream": "results/training-vggt-native-provider-HIP-CPU-v1/upstream",
+  "use": "isolated_research_single_update",
+  "use_receipt": "control/multimodal-data-observation/research-use-reviews/vggt-tum-metric-depth-one-step-20261203-v1.json",
+  "use_receipt_sha256": "63e433966b2ab474da9441c135fc7a92932611f383af303d5b6a6cb6c6ae4eb7",
+  "weight_bytes": 5026874952,
+  "weight_sha256": "d15bf50a8615c8225ed48b51ea5cac673d82442ec0309036df555a053253afe0",
+  "weights": "results/training-vggt-original-public-model-v1/model/model.pt"
+}
