@@ -20,15 +20,25 @@ def verify(run, spec, plan_sha256, work):
     import torch
     from safetensors import safe_open
 
-    outcome = json.loads((run / 'train-result.json').read_bytes())
+    minicpm = spec.get('format', 'swift') == 'minicpm'
+    result_name, checkpoint_dir, step_field = (
+        ('result.json', 'model', 'actual_optimizer_updates')
+        if minicpm else ('train-result.json', 'model-output', 'step')
+    )
+    outcome = json.loads((run / result_name).read_bytes())
     step = spec['steps']
     checkpoint = Path(outcome['checkpoint']).resolve(strict=True)
-    if (outcome['step'] != step or checkpoint != run / 'model-output' / f'checkpoint-{step}'
-            or json.loads((checkpoint/'trainer_state.json').read_bytes())['global_step'] != step):
+    state = json.loads((checkpoint/'trainer_state.json').read_bytes())
+    if (outcome[step_field] != step or checkpoint != run / checkpoint_dir / f'checkpoint-{step}'
+            or state['global_step'] != step or ('training_step' in spec and outcome['slurm'] != spec['training_step'])):
         raise ValueError('Checkpoint or recorded optimizer step does not match the pilot')
     members = ('adapter_config.json', 'adapter_model.safetensors', 'optimizer.pt', 'scheduler.pt', 'trainer_state.json')
     hashes = {name: digest(checkpoint/name) for name in members}
     ranks = {f'rng_state_{i}.pth': digest(checkpoint/f'rng_state_{i}.pth') for i in range(spec['cards'])}
+    if minicpm and (outcome['ranks'] != spec['cards']
+            or outcome['data_receipt_sha256'] != spec['data_receipt_sha256']
+            or outcome['checkpoint_sha256'] != hashes | ranks):
+        raise ValueError('MiniCPM pilot run, data or checkpoint bytes differ from the verified result')
     optimizer = torch.load(checkpoint/'optimizer.pt', map_location='cpu', weights_only=True)
     scheduler = torch.load(checkpoint/'scheduler.pt', map_location='cpu', weights_only=True)
     rate = float(spec['lr'])
@@ -44,7 +54,15 @@ def verify(run, spec, plan_sha256, work):
         raise ValueError('Expected real finite training loss for every planned pilot update')
     schedule = run/'scheduler-witness.json'
     visible = json.loads(schedule.read_bytes()) if schedule.is_file() else None
-    if spec['horizon'] != step:
+    if minicpm:
+        horizon = spec['horizon']
+        images = outcome['pilot']['images_per_step']
+        if (state['max_steps'] != horizon or outcome['pilot']['horizon'] != horizon
+                or len(images) != step or any(row['draws'] != spec['global_batch'] for row in images)
+                or {float(row['step']) for row in optimizer['state'].values()} != {step}):
+            raise ValueError('MiniCPM optimizer updates, horizon or input coverage differ')
+        visible = dict(horizon=horizon, images_per_step=images, scheduler_base_lr=scheduler['base_lrs'])
+    elif spec['horizon'] != step:
         if (visible is None or visible['horizon'] != spec['horizon'] or visible['scheduler'] != 'cosine'
                 or not math.isclose(visible['configured_learning_rate'], rate, rel_tol=1e-8)):
             raise ValueError('Expected the unchanged full-length cosine schedule in the bounded pilot')
@@ -60,7 +78,7 @@ def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('project', type=Path)
     parser.add_argument('plan', type=Path)
-    parser.add_argument('key', choices=('qwen', 'gemma'))
+    parser.add_argument('key', choices=('qwen', 'gemma', 'minicpm'))
     parser.add_argument('output', type=Path)
     a = parser.parse_args()
     if (os.environ.get('SLURM_GPUS_ON_NODE') not in {None, '', '0'}
