@@ -4,6 +4,7 @@ import argparse
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -115,7 +116,7 @@ def completed_row(scheduler, step, *, clock=monotonic, wait=sleep):
         wait(min(2, remaining))
 
 
-def worker(project, data, run, source, nodes, steps, port):
+def worker(project, data, run, source, nodes, steps, port, learning_rate=None):
     module = load(source)
     rank = int(os.environ["SLURM_NODEID"])
     handle = os.environ["SLURM_JOB_ID"] + "." + os.environ["SLURM_STEP_ID"]
@@ -147,7 +148,8 @@ def worker(project, data, run, source, nodes, steps, port):
         old_exec(executable, [*command, pref + body])
 
     os.execv = trace_exec
-    module.worker(run, project, nodes, roster[0], steps, port, "", data)
+    opts = {} if learning_rate is None else {"learning_rate": learning_rate}
+    module.worker(run, project, nodes, roster[0], steps, port, "", data, **opts)
 
 
 def submit(args):
@@ -172,6 +174,8 @@ def submit(args):
     require(re.fullmatch(r"[0-9]+", args.parent) and re.fullmatch(r"[A-Za-z0-9-]{1,50}", args.run.name)
             and 0 < args.steps <= maximum and 1 <= args.minutes <= max_minutes
             and 1024 <= args.port <= 65535, "Invalid run budget")
+    require(args.learning_rate is None or math.isfinite(args.learning_rate) and args.learning_rate > 0,
+            "Learning rate must be positive and finite")
     ready, manifest_sha, binds, display = training_input(args, module)
     module.check_allocation(args.parent, args.nodes)
     for line in module.scheduler("scontrol", "show", "step", "-o", args.parent):
@@ -184,7 +188,7 @@ def submit(args):
         for path in (*module.runtime_paths(args.project), Path(module.APPTAINER), args.source / "m01_training_log.py"):
             require(path.exists(), f"Required installed Qwen runtime path missing: {path.name}")
         print(json.dumps({"data_manifest_sha256": manifest_sha, "rows": ready["rows"], "parent": args.parent,
-                          "nodes": args.nodes, "media_mounts": binds}, ensure_ascii=False))
+                          "nodes": args.nodes, "media_mounts": binds, "learning_rate": args.learning_rate}, ensure_ascii=False))
         return
     module.shared(args.run.parent)
     args.run.mkdir(mode=0o700)
@@ -199,8 +203,10 @@ def submit(args):
                f"--nodelist={','.join(args.nodes)}", f"--output={logs}/%N.stdout", f"--error={logs}/%N.stderr",
                sys.executable, "-u", "-B", str(source), "worker", str(args.project), str(args.data), str(args.run),
                str(args.source), str(len(args.nodes)), str(args.steps), str(args.port)]
+    if args.learning_rate is not None:
+        command.append(str(args.learning_rate))
     write_snapshot(args.run / "launch-intent.json", {"command": command, "label": label, "source": str(args.source),
-                   "data_manifest_sha256": manifest_sha, "scope": "fresh_optimizer"})
+                   "data_manifest_sha256": manifest_sha, "scope": "fresh_optimizer", "learning_rate": args.learning_rate})
     write_snapshot(args.run / "workbench.json", {"schema": 1, "title": display["title"],
         "model": "Qwen3-VL-8B-Instruct", "method": display["method"], "target_steps": args.steps,
         "dataset": {"name": display["name"], "version": display["version"], **ready["rows"],
@@ -219,8 +225,10 @@ def main():
     if sys.argv[1:2] == ["check-visible-media"]:
         return check_visible_media(Path(sys.argv[2]))
     if sys.argv[1:2] == ["worker"]:
-        project, data, run, source, nodes, steps, port = sys.argv[2:]
-        return worker(Path(project), Path(data), Path(run), Path(source), int(nodes), int(steps), int(port))
+        project, data, run, source, nodes, steps, port, *override = sys.argv[2:]
+        require(len(override) <= 1, "Expected at most one learning-rate override")
+        rate = float(override[0]) if override else None
+        return worker(Path(project), Path(data), Path(run), Path(source), int(nodes), int(steps), int(port), rate)
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("project", "data", "run", "source"):
         parser.add_argument("--" + name, type=lambda value: Path(value).resolve(), required=True)
@@ -229,6 +237,7 @@ def main():
     parser.add_argument("--steps", type=int, default=8)
     parser.add_argument("--minutes", type=int, default=30)
     parser.add_argument("--port", type=int, required=True)
+    parser.add_argument("--learning-rate", type=float)
     parser.add_argument("--dataset-contract", type=lambda value: Path(value).resolve())
     parser.add_argument("--preflight-only", action="store_true")
     submit(parser.parse_args())

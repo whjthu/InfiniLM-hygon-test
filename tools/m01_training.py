@@ -170,7 +170,7 @@ def _parent_node_list(parent):
     return item["NodeList"]
 
 
-def worker(run, project, nodes, master, total_steps, port, resume, data_run):
+def worker(run, project, nodes, master, total_steps, port, resume, data_run, *, learning_rate=None):
     rank = int(os.environ["SLURM_NODEID"])
     if os.environ.get("SLURM_STEP_NODELIST"):
         roster = scheduler("scontrol", "show", "hostnames", os.environ["SLURM_STEP_NODELIST"])
@@ -202,6 +202,8 @@ def worker(run, project, nodes, master, total_steps, port, resume, data_run):
            "--gradient_accumulation_steps", {1: "4", 8: "2", 16: "1"}[nodes],
            "--save_strategy", "steps", "--save_steps", str(interval), "--eval_steps", str(interval), "--save_total_limit", "3",
            "--external_plugins", str(TOOLS / "m01_training_log.py"), "--callbacks", "m01_progress"]
+    if learning_rate is not None:
+        cmd[cmd.index("--learning_rate") + 1] = str(learning_rate)
     if resume:
         cmd.extend(["--resume_from_checkpoint", resume])
     binds = [f"{run}:{run}", f"{TOOLS}:{TOOLS}:ro", f"{model}:{model}:ro", f"{swift}:/swift-runtime:ro",

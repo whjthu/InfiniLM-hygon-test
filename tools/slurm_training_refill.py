@@ -1,0 +1,233 @@
+"""Prepare, admit and submit a published queue of exact Slurm training scopes."""
+
+from argparse import ArgumentParser
+from datetime import datetime, timedelta, timezone
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+from time import monotonic, sleep
+
+from dispatch_domain_training_batch import (admit, command, digest, dispatch, hostnames, output_started, read,
+                                            slurm_fields, stage, under)
+from publish_training_queue import publish
+
+
+def accounting(case):
+    rows = command('sacct', '-nP', '-S', case['accounting_start'], '-j', case['parent'],
+                   '-o', 'JobIDRaw,State,ExitCode,JobName%110').splitlines()
+    matches = [row.split('|', maxsplit=3) for row in rows if row.split('|')[-1].strip() == case['native_label']]
+    if not matches:
+        return None
+    item, = matches
+    step, state, exit_code, _ = item
+    if not re.fullmatch(re.escape(case['parent']) + r'\.[0-9]+', step):
+        raise ValueError('Expected one exact numbered native training step')
+    return dict(step=step, state=state, exit_code=exit_code)
+
+
+def reconcile(project, home, key, case):
+    existing = accounting(case)
+    if existing:
+        return dict(status='NATIVE_OBSERVED', native=existing)
+    if (home / f'{key}-intent.json').exists() or output_started(under(project, case['output']), case['trainer']):
+        return dict(status='AWAITING_NATIVE_ACCOUNTING')
+    return None
+
+
+def prepare(project, home, key, case):
+    recipe = home / f'{key}-refill-preflight.json'
+    if recipe.exists():
+        entry = read(recipe)
+        if entry['case'] != case or digest(under(project, entry['preflight'])) != entry['preflight_sha256']:
+            raise ValueError('Original staged preflight differs from this exact candidate')
+        if datetime.fromisoformat(entry['valid_until']) > datetime.now(timezone.utc):
+            return entry
+    entry = stage(project, home, {key: case})[key]
+    completed = datetime.now(timezone.utc)
+    entry.update(preflight_observed_at=completed.isoformat(), valid_until=(completed + timedelta(hours=2)).isoformat())
+    publish(recipe, entry)
+    return entry
+
+
+def classify(project, home, plan):
+    jobs = plan['jobs']
+    results, candidates = {}, {}
+    for key in sorted(jobs, key=lambda name: (jobs[name]['priority'], name)):
+        case = jobs[key]
+        record = dict(goal=case['goal'], cards=case['cards'], parent=case['parent'], nodes=case['nodes'],
+                      minutes=case['minutes'], input_sha256=case['dataset_sha256'],
+                      first_evidence=case['first_evidence'], compatibility='whole_nodes',
+                      production_scope=case['production_inventory'])
+        results[key] = record
+        try:
+            if native := reconcile(project, home, key, case):
+                record.update(native)
+                continue
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            record.update(status='ACCOUNTING_UNAVAILABLE', reason=str(error))
+            continue
+        try:
+            admit(home, case)
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            record.update(status='WAITING_RESOURCES', reason=str(error))
+            continue
+        try:
+            pilot = case['pilot_evidence']
+            if digest(under(project, pilot['path'])) != pilot['sha256']:
+                raise ValueError('Original pilot engineering or training evidence changed')
+            entry = prepare(project, home, key, case)
+            raw = json.dumps(case, sort_keys=True, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode()
+            record.update(preflight_sha256=entry['preflight_sha256'], valid_until=entry['valid_until'],
+                          recipe_sha256=sha256(raw).hexdigest(), pilot_sha256=pilot['sha256'],
+                          preflight_reference=under(project, entry['preflight']).relative_to(project).as_posix())
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            record.update(status='PREFLIGHT_FAILED', reason=str(error))
+            continue
+        try:
+            admit(home, case)
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            record.update(status='WAITING_RESOURCES', reason=str(error))
+        else:
+            record['status'] = 'READY'
+            candidates[key] = entry
+    return results, candidates
+
+
+def cycle(project, home, plan, approvals, commit=None, limit=1):
+    results, candidates = classify(project, home, plan)
+    if commit is not None:
+        selected, reserved = 0, set()
+        for key, entry in candidates.items():
+            if selected >= limit:
+                break
+            case = entry['case']
+            if approvals.get(key) != entry['preflight_sha256']:
+                continue
+            if datetime.fromisoformat(entry['valid_until']) <= datetime.now(timezone.utc):
+                results[key].update(status='PREFLIGHT_EXPIRED', reason='预检已过期，下一轮重新核对。')
+                continue
+            placement = set(case['nodes'])
+            if placement & reserved:
+                continue
+            prior = reconcile(project, home, key, case)
+            if prior:
+                results[key].update(prior)
+                continue
+            outcome = dispatch(project, home, {key: entry}, commit)[key]
+            results[key].update(status=outcome['state'], launch=outcome)
+            if outcome['state'] == 'LAUNCHER_STARTED':
+                reserved |= placement
+                selected += 1
+    for key, record in results.items():
+        record['review_passed'] = bool(record.get('preflight_sha256') and
+                                       approvals.get(key) == record['preflight_sha256'])
+    return dict(schema='infiniops.slurm-training-refill/v1', observed_at=datetime.now(timezone.utc).isoformat(), entries=results)
+
+
+def inventory(plan, snapshot):
+    nodes = set()
+    for parent in plan['owned_parents']:
+        if not re.fullmatch(r'[0-9]+', parent):
+            raise ValueError('Unnumbered parent allocation in the published plan')
+        live = slurm_fields(command('scontrol', 'show', 'job', '-o', parent))
+        if live.get('JobState') == 'RUNNING' and live.get('UserId', '').endswith(f'({os.getuid()})'):
+            nodes.update(hostnames(live['NodeList']))
+    ready = [r for r in snapshot['entries'].values() if r['status'] == 'READY']
+    production = [r for r in ready if r['production_scope']]
+    qualified = sum(r['review_passed'] for r in production)
+    return dict(owned_nodes=len(nodes), desired_ready=len(nodes) * 3, pending_review=len(production) - qualified,
+                verified_nonproduction=len(ready)-len(production),
+                approved_ready=qualified, deficit=max(0, len(nodes) * 3 - qualified))
+
+
+def board_projection(current, plan, snapshot, approval_sha256=None, approval_end=None):
+    covered = snapshot['entries']
+    projected = [item for item in current['entries'] if item['id'] not in covered]
+    for key, outcome in covered.items():
+        state = outcome['status']
+        native = outcome.get('native')
+        if native and native['state'] not in {'PENDING', 'CONFIGURING'}:
+            continue
+        case = plan['jobs'][key]
+        row = dict(id=key, title=case['title'], requested_cards=case['cards'], priority=case['priority'])
+        if native:
+            row.update(state='submitted', workload_id=native['step'], reason='原生步骤已提交，等待启动。')
+        elif state == 'READY':
+            if outcome['review_passed'] and approval_sha256:
+                row.update(state='ready', kind='training', observed_at=snapshot['observed_at'],
+                           readiness=dict(inputs_sha256=outcome['input_sha256'], recipe_sha256=outcome['recipe_sha256'],
+                                          pilot_sha256=outcome['pilot_sha256'], approval_sha256=approval_sha256,
+                                          evidence=outcome['preflight_reference'], expected_result=case['goal'],
+                                          max_runtime_seconds=case['minutes']*60,
+                                          valid_until=min(datetime.fromisoformat(outcome['valid_until']), approval_end).isoformat()))
+            else:
+                row.update(state='planned', reason='数据和作业预检通过，待单项审核。')
+        elif state in {'LAUNCHER_STARTED', 'AWAITING_NATIVE_ACCOUNTING'}:
+            row.update(state='planned', reason='原提交已启动，等待 Slurm 步号。')
+        elif state == 'WAITING_RESOURCES':
+            row.update(state='planned', reason='等待可兼容的 Slurm 节点。')
+        else:
+            row.update(state='blocked', reason=outcome.get('reason') or outcome.get('launch', {}).get('reason') or state)
+        projected.append(row)
+    return dict(current, observed_at=snapshot['observed_at'], entries=projected)
+
+
+def main():
+    import fcntl
+
+    parser = ArgumentParser(description=__doc__)
+    for key in ('project', 'home', 'plan'):
+        parser.add_argument(key, type=Path)
+    parser.add_argument('--sha256', required=True)
+    parser.add_argument('--published-commit')
+    parser.add_argument('--approval', type=Path)
+    parser.add_argument('--limit', type=int, default=1)
+    parser.add_argument('--publish-board', action='store_true')
+    parser.add_argument('--watch-seconds', type=int, default=0)
+    args = parser.parse_args()
+    project, home, path = (p.resolve(strict=True) for p in (args.project, args.home, args.plan))
+    if not home.is_relative_to(project) or not path.is_relative_to(home) or digest(path) != args.sha256:
+        raise ValueError('Published refill request or namespace differs')
+    if (args.limit < 1 or args.watch_seconds < 0 or args.published_commit is not None and args.approval is None
+            or args.published_commit is not None and not re.fullmatch(r'[a-f0-9]{40}', args.published_commit)):
+        raise ValueError('Submission requires an explicit review and a published commit')
+    plan = read(path)
+    if plan['schema'] != 1 or not all(re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', k) for k in plan['jobs']):
+        raise ValueError('Unknown queue schema or unsafe candidate ID')
+    for name, checksum in plan['refill_files'].items():
+        if digest(under(home, name)) != checksum:
+            raise ValueError('Staged refill program or reservation manifest changed')
+    control = project / 'control/training-submission-queue'
+    control.mkdir(parents=True, exist_ok=True)
+    while True:
+        started = monotonic()
+        approvals, approval_sha256, approval_end = {}, None, None
+        if args.approval and args.approval.is_file():
+            raw = args.approval.resolve(strict=True).read_bytes()
+            decision = json.loads(raw)
+            accepted = decision['accepted_preflight_sha256']
+            if (decision['plan_sha256'] != args.sha256 or not accepted or not accepted.keys() <= plan['jobs'].keys()
+                    or not all(re.fullmatch(r'[a-f0-9]{64}', pin) for pin in accepted.values())):
+                raise ValueError('Approval must explicitly cover a nonempty subset of this exact published plan')
+            approval_end = datetime.fromisoformat(decision['valid_until'])
+            if approval_end > datetime.now(timezone.utc):
+                approvals, approval_sha256 = accepted, sha256(raw).hexdigest()
+        with (control / '.publisher-lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            snapshot = cycle(project, home, plan, approvals, args.published_commit, args.limit)
+            snapshot['stock'] = inventory(plan, snapshot)
+            publish(home / 'latest.json', snapshot)
+            if args.publish_board:
+                board = control / 'latest.json'
+                publish(board, board_projection(read(board), plan, snapshot, approval_sha256, approval_end))
+        print(json.dumps(snapshot, ensure_ascii=False, allow_nan=False), flush=True)
+        if not args.watch_seconds:
+            return
+        sleep(max(0, args.watch_seconds - (monotonic() - started)))
+
+
+if __name__ == '__main__':
+    main()

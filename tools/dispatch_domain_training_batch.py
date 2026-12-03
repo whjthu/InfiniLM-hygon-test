@@ -144,8 +144,8 @@ def stage(project, home, cases):
             argv = [*base, "launch", *shared_args, str(output / "result.json"), *shared_flags]
         elif case["trainer"] == "gemma":
             run = under(project, case["run"])
-            if run != output or len(case["nodes"]) != 1:
-                raise ValueError("Prepared Gemma scope requires its own staged run and one GPU node")
+            if run != output or len(case["nodes"]) not in {1, 8, 16}:
+                raise ValueError("Prepared Gemma scope requires its own staged run and a supported node count")
             data_receipt = run / "data/data.json"
             if digest(data_receipt) != case["dataset_sha256"] or read(data_receipt)["rows"] != case["rows"]:
                 raise ValueError("Prepared Gemma dataset differs from the published identity")
@@ -155,9 +155,10 @@ def stage(project, home, cases):
             launch = source / "tools/vlm_long_training/launch.py"
             shared_args = ["gemma", str(run), str(project), str(runtime)]
             common = [sys.executable, "-B", str(launch)]
-            command(*common, "preflight", *shared_args, "1", str(case["steps"]), case["learning_rate"], timeout=90)
+            command(*common, "preflight", *shared_args, str(len(case["nodes"])), str(case["steps"]),
+                    case["learning_rate"], timeout=120)
             pre = run / "preflight.json"
-            argv = [*common, "train", *shared_args, case["parent"], case["nodes"][0], str(case["steps"]),
+            argv = [*common, "train", *shared_args, case["parent"], ",".join(case["nodes"]), str(case["steps"]),
                     str(case["minutes"]), str(case["port"]), case["learning_rate"], str(case["save_steps"])]
         elif case["trainer"] == "qwen":
             run = under(project, case["run"])
@@ -168,9 +169,12 @@ def stage(project, home, cases):
                     "--data", str(run), "--run", str(output), "--source", str(worker), "--parent", case["parent"],
                     "--nodes", *case["nodes"], "--steps", str(case["steps"]), "--minutes", str(case["minutes"]),
                     "--port", str(case["port"])]
+            if "learning_rate" in case:
+                argv.extend(("--learning-rate", str(case["learning_rate"])))
             checked = json.loads(command(*argv, "--preflight-only", timeout=75))
             if (checked["data_manifest_sha256"] != case["dataset_sha256"] or checked["rows"] != case["rows"]
-                    or checked["nodes"] != case["nodes"]):
+                    or checked["nodes"] != case["nodes"]
+                    or "learning_rate" in case and checked.get("learning_rate") != case["learning_rate"]):
                 raise ValueError("Qwen data or placement differs from the claim")
             pre = home / f"{key}-preflight.json"
             freeze(pre, checked)
