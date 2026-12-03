@@ -29,7 +29,7 @@ FIXED = ("--model_type", "minicpmv4_6", "--template", "minicpmv4_6", "--torch_dt
          "--lora_dropout", "0.05", "--freeze_vit", "true", "--freeze_aligner", "true", "--freeze_llm", "false",
          "--attn_impl", "sdpa", "--gradient_checkpointing", "false", "--vit_gradient_checkpointing", "false",
          "--max_length", "4096", "--max_pixels", "262144", "--per_device_train_batch_size", "1",
-         "--learning_rate", "0.0001", "--warmup_steps", "5", "--max_grad_norm", "1.0",
+         "--warmup_steps", "5", "--max_grad_norm", "1.0",
          "--lr_scheduler_type", "cosine", "--optim", "adamw_torch", "--adam_beta1", "0.9", "--adam_beta2", "0.95",
          "--adam_epsilon", "1e-08", "--weight_decay", "0.1", "--split_dataset_ratio", "0.0",
          "--dataloader_num_workers", "4", "--packing", "false", "--padding_free", "false",
@@ -80,6 +80,9 @@ def validate(config):
             raise ValueError(f"Invalid {name}")
     if config["steps"] % config["save_steps"]:
         raise ValueError("The final step must be a scheduled checkpoint")
+    learning_rate = config.get("learning_rate", 0.0001)
+    if type(learning_rate) not in (int, float) or not math.isfinite(learning_rate) or learning_rate <= 0:
+        raise ValueError("Learning rate must be positive and finite")
     data = config.get("data_contract")
     if data is not None and (
         not isinstance(data, dict) or set(data) != {"receipt_sha256", "minimum_rows", "minimum_training_groups"}
@@ -133,6 +136,7 @@ def adapter_initialization(config, project, *, verify_weights=True):
 
 def swift_args(config, train, dev, directory, resume=None, init_adapter=None):
     args = ["python3", "-B", "-m", "swift.cli.main", "sft", *FIXED, "--model", config["assets"]["model"],
+            "--learning_rate", str(config.get("learning_rate", "0.0001")),
             "--dataset", str(train), "--val_dataset", str(dev), "--output_dir", str(directory / "model"),
             "--max_steps", str(config["steps"]), "--gradient_accumulation_steps", {1: "4", 8: "2", 16: "1"}[len(config["nodes"])],
             "--save_steps", str(config["save_steps"]), "--eval_steps", str(config["save_steps"]),
