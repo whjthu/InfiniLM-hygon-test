@@ -178,6 +178,11 @@ def stage(project, home, cases):
                     "--port", str(case["port"])]
             if "learning_rate" in case:
                 argv.extend(("--learning-rate", str(case["learning_rate"])))
+            if "dataset_contract" in case:
+                contract = under(project, case["dataset_contract"])
+                if digest(contract) != case["dataset_contract_sha256"]:
+                    raise ValueError("Frozen Qwen dataset contract differs from the review")
+                argv.extend(("--dataset-contract", str(contract)))
             checked = json.loads(command(*argv, "--preflight-only", timeout=75))
             if (checked["data_manifest_sha256"] != case["dataset_sha256"] or checked["rows"] != case["rows"]
                     or checked["nodes"] != case["nodes"]
@@ -230,7 +235,9 @@ def dispatch(project, home, entries, commit):
                 worker = under(project, case["worker_source"])
                 run = under(project, case["run"])
                 if (any(digest(under(worker, p)) != h for p, h in case["worker_source_files"].items())
-                        or digest(run / "data/data.json") != case["dataset_sha256"]):
+                        or digest(run / "data/data.json") != case["dataset_sha256"]
+                        or ("dataset_contract" in case
+                            and digest(under(project, case["dataset_contract"])) != case["dataset_contract_sha256"])):
                     raise ValueError("Qwen worker or data changed after preflight")
             admit(home, case)
             write_once(home / f"{key}-intent.json", {"commit": commit, **entry})

@@ -1,0 +1,96 @@
+{
+  "independent_observation_sha256": "e2f5ffa49ac38e98f3953decd42900f322042daf40b492ecf4f7b57c159a44f0",
+  "jobs": {
+    "qwen-vqa-ocr-balanced64": {
+      "accounting_start": "2026-12-03T14:45:00",
+      "assessment": "Use the fixed 4,649 TextVQA and 14,506 regional development sources only for checkpoint selection on eligible rows. For final comparison reproduce exact protected 101 TextVQA and 16,000 regions, retaining every failure. Compare against naked base, both single-task CP960 references and report CP1920 as a secondary stronger regional reference.",
+      "cards": 64,
+      "dataset_contract": "incoming/qwen-vqa-ocr-balanced-pilot-v1/dataset-contract.json",
+      "dataset_contract_sha256": "fce8f9ff5fd62be600adda90de34b00d8b55d924f14a05d92a889084cd726bd1",
+      "dataset_sha256": "9962f4b6f4824fff5436ac587b3bacbba9ef7dd41c96e0c0d105077584c573be",
+      "dose": {
+        "nominal_passes_of_60000": 2.048,
+        "samples_per_update": 128,
+        "total_samples": 122880,
+        "updates": 960
+      },
+      "first_evidence": "Native step and optimizer loss with the two-task dataset contract; inspect copied batch and LR/warmup witness.",
+      "global_batch": 128,
+      "goal": "Improve regional text localization and transcription while reducing the TextVQA degradation observed in the regional-only adapter.",
+      "kind": "training",
+      "learning_rate": 0.0001,
+      "minutes": 720,
+      "native_label": "m01-trace-qwen-textvqa-ocr-balanced64-960-v1",
+      "nodes": [
+        "f13r2n04",
+        "f13r2n05",
+        "f13r2n06",
+        "f13r2n07",
+        "f13r2n08",
+        "f13r2n09",
+        "f13r2n10",
+        "f13r2n11"
+      ],
+      "output": "results/qwen-textvqa-ocr-balanced64-960-v1",
+      "parent": "1103606",
+      "pilot_evidence": {
+        "path": "results/qwen-vqa-ocr-balanced-pilot-v1/checkpoint-readback.json",
+        "sha256": "565a2944cb44f38cdee62bc26e604492e4ed0d6a9afcd68bb90c990f7b8cfefa"
+      },
+      "port": 47257,
+      "priority": 1,
+      "production_inventory": true,
+      "rows": {
+        "dev": 17639,
+        "train": 60000
+      },
+      "run": "results/qwen-textvqa-region-replay-balanced60000-v1",
+      "save_steps": 100,
+      "source": "incoming/qwen-refill-r3-registry-fix-b3e82111",
+      "source_files": {
+        "coordination/training/infiniops-slurm-node-hold.json": "417a81b80b826677a00e636d75879bb51ae03a9c97b4dfff31cfd371bd5dd779",
+        "coordination/training/user-slurm-node-holds.json": "96b757b338e00c80c092ccc67550355bc6f15986ada79d0d0420a3c9e79155c5",
+        "node-holds/infiniops-slurm-node-hold.json": "417a81b80b826677a00e636d75879bb51ae03a9c97b4dfff31cfd371bd5dd779",
+        "node-holds/user-slurm-node-holds.json": "96b757b338e00c80c092ccc67550355bc6f15986ada79d0d0420a3c9e79155c5",
+        "tools/cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+        "tools/cluster_workbench_training.py": "2742b7be0104421576fdc29b85af86ee060794dfe9eb78796e0ddebe01949b43",
+        "tools/collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+        "tools/dispatch_domain_training_batch.py": "786784c6ed2e118957ca68e2403d971edda78655e401c1b137cc26793af058fa",
+        "tools/m01_bootstrap_trace.py": "372255120ac67fc8fbab80e684aa6401b7063c335848e56854e759e89cfe9044",
+        "tools/m01_training.py": "515694ad1da88ff4e43a4c38a79b00c2599260a13b2da584a9f69f4bc00198d2",
+        "tools/m01_training_log.py": "628762b95bbd971385c2a6e699f6744ac6676b9236d6e74a30d6009f245c8810",
+        "tools/prepare_m01_textvqa.py": "131aa376f6f162c961e61fde3f397c30850186665ff89ef8961718b5d4826892",
+        "tools/publish_training_queue.py": "e52530d69bd776651432f7623bb76eca17b7fc656395b5ec4678fbd3a9ba3249",
+        "tools/run_training_flow.py": "22b3e7e942f346ae69973f16cc34784ba065f5c2301b98cc756b0a9b310ae75b",
+        "tools/slurm_training_refill.py": "fe90d686c7f47aeef9c06b205a0ec9deb3d4a27a1018671416c81a309cf69288",
+        "tools/training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+        "tools/vlm_long_training/progress.py": "53d32a85a4f592aefdc75b55dbca4c93501a72c6e43f8a824b22d3ec2e62deab"
+      },
+      "source_pilot_sha256": "c851cf303d97e4cb7fdc0be446cf4dce37725592bb61878af74aaa7b5988a402",
+      "steps": 960,
+      "thresholds": {
+        "minimum_retained_regional_gain_from_cp1920": 0.75,
+        "minimum_textvqa_delta_vs_bare_pp": -1
+      },
+      "title": "Qwen3-VL · 场景文字问答与区域 OCR 混合",
+      "trainer": "qwen",
+      "worker_source": "incoming/qwen-refill-r3-registry-fix-b3e82111/tools",
+      "worker_source_files": {
+        "m01_training.py": "515694ad1da88ff4e43a4c38a79b00c2599260a13b2da584a9f69f4bc00198d2",
+        "m01_training_log.py": "628762b95bbd971385c2a6e699f6744ac6676b9236d6e74a30d6009f245c8810"
+      }
+    }
+  },
+  "owned_parents": [
+    "1103606",
+    "1194900"
+  ],
+  "refill_files": {
+    "node-holds/infiniops-slurm-node-hold.json": "417a81b80b826677a00e636d75879bb51ae03a9c97b4dfff31cfd371bd5dd779",
+    "node-holds/user-slurm-node-holds.json": "96b757b338e00c80c092ccc67550355bc6f15986ada79d0d0420a3c9e79155c5",
+    "tools/dispatch_domain_training_batch.py": "36e0ecc71df47deee0bc04561629e0d84d9ed73ecf09339493ddc8beef41d528",
+    "tools/publish_training_queue.py": "e52530d69bd776651432f7623bb76eca17b7fc656395b5ec4678fbd3a9ba3249",
+    "tools/slurm_training_refill.py": "fe90d686c7f47aeef9c06b205a0ec9deb3d4a27a1018671416c81a309cf69288"
+  },
+  "schema": 1
+}
