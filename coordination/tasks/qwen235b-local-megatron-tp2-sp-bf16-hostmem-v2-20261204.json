@@ -1,0 +1,68 @@
+{
+  "schema": "infinilm.training-component-claim/v1",
+  "scope": "qwen235b-native-local-tp2sp-lora-bf16-hostmem-v2",
+  "state": "SOURCE_PREPARED_DEVICE_ADMISSION_PENDING",
+  "owner": "bw1000",
+  "objective": "Isolate the Slurm host-memory failure of 1194900.4449 with the identical two-device BF16 TP/SP component",
+  "original": {
+    "id": "1194900.4449",
+    "state": "OUT_OF_MEMORY",
+    "exit": "0:125",
+    "wall_seconds": 71,
+    "host_memory_limit_mib": 8192,
+    "slurm_oom_kill_events": 2,
+    "gpu_oom_observed": false,
+    "completed_metric": false,
+    "intent_sha256": "7748f5c96af5208647dbe2a96331c7b775cd4ab9ef95e58b796ee64ed69477de",
+    "stdout_sha256": "c03c2f15ab58c6e1134a77e7e1d6b5874646dedbe65cbfb5e10ccdf9164d4c85",
+    "stderr_sha256": "bfba0de5d047b8cdd6832383f0b2ad6d371055b178387cfaeb07a4b3575938a5",
+    "terminal_observation_request": "5c91656da0a448aea5127d12c6c54564"
+  },
+  "source": [
+    {
+      "path": "tools/primus_qwen235b_local_tp_lora.py",
+      "sha256": "44ff3bee38666dbb1384770337ada1028196719f7bb6a88e45debd99bf85575a"
+    },
+    {
+      "path": "tools/check_qwen235b_local_tp_lora_cpu.py",
+      "sha256": "60cf3d917beb90a82070fec4849439e5800430189efe9b10a3589d9ee5835c9b"
+    }
+  ],
+  "launcher": {
+    "path": "tools/launch_qwen235b_local_tp_sp_probe.py",
+    "sha256": "f1d74b8725ce157e4b48225aaea57774606e242253c080a878eee8250e81eaa1",
+    "reused_slurm_functions": "tools/launch_glm53_dsa_hip_backward.py",
+    "reused_slurm_functions_sha256": "09155c4545489a91d8c2796e82154d8d99b37205172d45d32f1e58cd39fb0b6e",
+    "admission": "Use the same owner and live placement checks with the new unique label. Prefer the original hardware type; do not reuse an active step or its result directory."
+  },
+  "runtime": {
+    "megatron_lm_revision": "4b4acac9a1d28ea6829c8d4f566d75698a21249d",
+    "megatron_lm_source_receipt_sha256": "ea5ef1794b2159612bd02e17328789d222fb1e47acfed8d1a55429ea96a1f427",
+    "container_relative_path": "containers/dtk26-sandbox-r1",
+    "argv_in_container": [
+      "python3", "-B", "-m", "torch.distributed.run", "--standalone", "--nproc_per_node=2",
+      "check_qwen235b_local_tp_lora_cpu.py", "--device", "cuda", "--sequence-only"
+    ],
+    "amp_dtype": "BF16",
+    "collective_backend": "RCCL via PyTorch nccl backend"
+  },
+  "resources": {
+    "parent_preference": "1194900",
+    "nodes": 1,
+    "devices": 2,
+    "devices_same_host": true,
+    "slurm_walltime_s": 180,
+    "memory_mib": 32768,
+    "per_device_free_floor_bytes": 17179869184
+  },
+  "next_terminal_checks": [
+    "Require ordinary terminal accounting with step exit state and capture the original stdout/stderr and their hashes.",
+    "Capture actual MaxRSS or available cgroup maximum separately from GPU memory. A 32 GiB allocation does not measure RAM usage.",
+    "Require both column and row sequence-parallel BF16 LoRA checks with two physical devices and recorded memory. Retain 0 weight reads and 0 original-model updates for this component.",
+    "If RAM rises above the increased budget or the component fails elsewhere, diagnose the distinct native error before another execution."
+  ],
+  "original_model_weights_read": 0,
+  "original_model_updates": 0,
+  "gpu_launched": false,
+  "full_235b_training_ready": false
+}

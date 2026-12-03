@@ -11,6 +11,11 @@ import subprocess
 
 from launch_glm53_dsa_hip_backward import field_map, slurm
 
+COMPONENT_MEMORY_MIB = {
+    "qwen235b-native-local-tp2sp-lora-bf16-component-v1": 8192,
+    "qwen235b-native-local-tp2sp-lora-bf16-hostmem-v2": 32768,
+}
+
 
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
@@ -29,7 +34,7 @@ def main() -> None:
         raise ValueError("Use the exact published claim from the shared project")
     claim = json.loads(raw)
     label = claim["scope"]
-    if label != "qwen235b-native-local-tp2sp-lora-bf16-component-v1" or not (
+    if label not in COMPONENT_MEMORY_MIB or claim["resources"]["memory_mib"] != COMPONENT_MEMORY_MIB[label] or not (
         opts.parent.isdigit() and re.fullmatch(r"f\d+r\d+n\d+", opts.node)
     ):
         raise ValueError("Invalid component label, parent or candidate node")
@@ -92,7 +97,7 @@ def main() -> None:
     ]))
     cmd = [
         "srun", "--threads=1", f"--jobid={opts.parent}", "--nodes=1", "--ntasks=1", "--gres=dcu:2",
-        "--exact", "--mem=8192M", "--immediate=8", "--time=3", "--kill-on-bad-exit=1",
+        "--exact", f"--mem={COMPONENT_MEMORY_MIB[label]}M", "--immediate=8", "--time=3", "--kill-on-bad-exit=1",
         f"--nodelist={opts.node}", f"--job-name={label}", interpreter, "exec", "--no-home", "--pwd", "/",
         "--bind", f"{project}:{project}:ro,{output}:{output}:rw,/opt/hyhal:/opt/hyhal:ro",
         str(container), "/bin/bash", "-c", 'set -e; source /opt/dtk/env.sh; exec "$@"', label,

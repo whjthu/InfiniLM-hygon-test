@@ -29,7 +29,7 @@ def example(row, arm):
     ]}
 
 
-def sample(project, release, expected, views):
+def sample(project, release, expected, views, legacy_photos, legacy_crops):
     receipt = release / "receipt.json"
     if digest(receipt) != expected:
         raise ValueError("Frozen HierText v2 release changed")
@@ -58,12 +58,17 @@ def sample(project, release, expected, views):
                 messages = row["messages"]
                 if (key in seen or len(photos_row) != 2 or photos_row[0] == photos_row[1]
                         or not all(p.is_absolute() and p.is_relative_to(project) for p in photos_row)
-                        or not photos_row[1].is_relative_to(release / split)
                         or photos_row[1].stem != key or not row["difficulty"]
                         or [m["role"] for m in messages] != ["user", "assistant"]
                         or messages[0]["content"].count("<image>") != 2
                         or not messages[1]["content"].strip()):
                     raise ValueError("Unexpected supervision, partition, or image identity")
+                source_parents = tuple(p.parent for p in photos_row)
+                if source_parents not in (
+                    (release / "photo", release / "crop"),
+                    (legacy_photos / split, legacy_crops / split),
+                ):
+                    raise ValueError("Source is outside the two published original/crop layouts")
                 if photos.setdefault(photos_row[0], split) != split:
                     raise ValueError("An original image path crossed supervised splits")
                 seen.add(key)
@@ -139,11 +144,16 @@ def main():
     parser.add_argument("release", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--receipt-sha256", required=True)
+    parser.add_argument("--legacy-photos", required=True, type=Path)
+    parser.add_argument("--legacy-crops", required=True, type=Path)
     args = parser.parse_args()
     project = args.project.resolve(strict=True)
     model = args.model.resolve(strict=True)
     release = args.release.resolve(strict=True)
-    if not all(path.is_relative_to(project) for path in (model, release, args.output.resolve())):
+    legacy_photos = args.legacy_photos.resolve(strict=True)
+    legacy_crops = args.legacy_crops.resolve(strict=True)
+    if not all(path.is_relative_to(project) for path in
+               (model, release, args.output.resolve(), legacy_photos, legacy_crops)):
         raise ValueError("Input and output must stay on shared project storage")
     output = args.output.resolve()
     if output.exists() or not output.parent.is_dir():
@@ -152,7 +162,7 @@ def main():
         views = Path(temporary) / "views"
         for arm in PROMPTS:
             (views / arm).mkdir(parents=True, mode=0o700)
-        counts, selected = sample(project, release, args.receipt_sha256, views)
+        counts, selected = sample(project, release, args.receipt_sha256, views, legacy_photos, legacy_crops)
         result = {
             "receipt_sha256": args.receipt_sha256, "counts": counts, "native": native(project, model, selected),
             "files": {path.relative_to(views).as_posix(): digest(path) for path in sorted(views.glob("*/*.jsonl"))},

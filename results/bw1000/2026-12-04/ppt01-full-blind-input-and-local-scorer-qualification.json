@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "task": "PPT-01 正式盲评数据与评分预检",
+  "shared_input": {
+    "release": "datasets/multimodal-releases/ppt01-original-editable-pages-14000-v1",
+    "gold": "control/multimodal-data-observation/ppt01-original-editable-pages-14000-private-v1/test.gold.jsonl",
+    "observation": {
+      "count": 1000,
+      "families": 12,
+      "gold_sha256": "270c005f62e9d7c01ba5026956e24feaf308a2b82a0fcfe26595e55e0f30cf63",
+      "media_sha256": "f78d4de2257341371213bb847f6ff3f4e5e4e432b9f2c659849b7d9f0e25a0d2",
+      "observed_at": "2026-12-04T05:00:33.094137+08:00",
+      "private_mode": "0o700",
+      "rc": 0,
+      "request": "0be737040c1a4b57a8274641d09db5e1",
+      "test_sha256": "d3d1372b07289f4340501e59a788b921c3c030c9d55ca50e3e243936e46dff37"
+    },
+    "local_wrapper_sha256": "7d951d2f7ba4f2818b48c8afefbfdcc094fded200c5f40ca5aaa221ace6330ea",
+    "privacy": "只返回清单摘要、分母、模板族数和目录权限。预测资源使用独立原始 PNG 和只含输入的公开清单。"
+  },
+  "source": {
+    "tools/vlm_long_training/ppt_formal_eval.py": "0f288fa67980a9942ac98047ab372bac761cd8e4232fd11db7d2a8b7af7f8311",
+    "tools/vlm_long_training/ppt_qwen_blind_predict.py": "c4478d6226285fda24feb82582fd511e97645ed4874fb529b7db4cdb64e88b2f",
+    "tools/vlm_long_training/ppt_paired_score.py": "ed431296e86c50d34fb29ec022cf3776cf555f39a225af1fd70120f4b03b6b73",
+    "tools/vlm_long_training/ppt_editable.py": "a87e828042918b0275ad4c611fb900d0286afb89afaf2c88dd3d99451f24ad1a"
+  },
+  "local_check": {
+    "cpu_images_created": 8,
+    "paired_test_pages": 4,
+    "fixture_shards": 2,
+    "native_editable_rebuild": true,
+    "base_outcomes": {
+      "cap": 4
+    },
+    "candidate_outcomes": {
+      "ok": 3,
+      "missing": 1
+    },
+    "candidate_editable_and_text_f1": 0.75,
+    "modified_prediction_rejected": true,
+    "model_loader": "替身验证分片和评分。没有加载模型、真实底座或训练参数，也没有使用加速卡。"
+  },
+  "remaining": "查正式训练原生会计、实际CP384和adapter证据。新预测scope锁每片资源并复用同一真实Qwen/Swift运行时，由裸底座和CP384在相同PNG、prompt、贪心及1024 token上限上逐页生成。收齐逐片真实回执后再读金标评分。"
+}
