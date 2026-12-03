@@ -1,0 +1,110 @@
+{
+  "acceptance": {
+    "expected_artifact": "Qwen3-VL LoRA for ten-class EuroSAT RGB geography",
+    "gate": "Macro-F1 at least 0.05 absolute above bare Qwen, and report all labels, failure fractions, and paired bootstrap over geographical blocks. Report trained Gemma and scratch results as separate strength references; old datasets and checkpoint selection stay in development.",
+    "primary": "Accuracy and macro-F1 on fixed 2426 test images in 104 independent geoblocks using matching closed labels for base and CP512."
+  },
+  "data_output": "results/qwen-eurosat-rgb-native-data-v1",
+  "display": {
+    "method": "冻结视觉骨干的 LoRA SFT",
+    "name": "EuroSAT RGB 地理隔离版",
+    "title": "Qwen3-VL 卫星图地表分类",
+    "version": "eurosat-v2-spatial-rgb-multispectral-v1"
+  },
+  "evidence": {
+    "readonly_assets_sha256": "a03f21799496e1844bc6a15316a0855c73ccc36fd27b08bb331441975880ce8f",
+    "readonly_roster_sha256": "2d291f2e971f93c5e47ad819ee8501cc78f8a4624814f3ba6af7619faae88860"
+  },
+  "holdout": {
+    "consumed": false,
+    "groups": 104,
+    "path": "test.jsonl",
+    "rows": 2426,
+    "sha256": "621c945b9b3345de34e4291c4fef17e54b7d376f54e907643f8bff33411d8f75"
+  },
+  "labels": [
+    "annual crop",
+    "forest",
+    "herbaceous vegetation",
+    "highway",
+    "industrial",
+    "pasture",
+    "permanent crop",
+    "residential",
+    "river",
+    "sea or lake"
+  ],
+  "objective": "Train an original Qwen3-VL-8B-Instruct adapter for ten-way European land-cover classification on isolated EuroSAT RGB geography and evaluate its transfer against the unmodified Qwen base.",
+  "owner": "whjthu",
+  "pilot": {
+    "cards": 8,
+    "gradient_accumulation": 16,
+    "minutes": 55,
+    "node": "f12r3n09",
+    "note": "One-node same batch and scheduler horizon qualification. This is engineering qualification and is excluded from production inventory.",
+    "optimizer_horizon": 512,
+    "output": "results/qwen-eurosat-rgb-horizon512-pilot-v1",
+    "port": 47349,
+    "validation_updates": 2
+  },
+  "placement": {
+    "cards": 64,
+    "nodes": [
+      "f12r3n09",
+      "f12r3n10",
+      "f12r3n12",
+      "f12r3n13",
+      "f12r3n14",
+      "f12r3n17",
+      "f12r3n18",
+      "f12r3n19"
+    ],
+    "parent": "1194900",
+    "scope": "Proposed eight nodes in the same parent. Reconfirm no concurrent held or active GPU steps immediately before launch."
+  },
+  "prep_node": "f14r3n02",
+  "prep_parent": "1194900",
+  "prep_source": "tools/prepare_qwen_eurosat_rgb.py",
+  "prep_source_sha256": "6e8492ab23b53fed9a25869ebd131e96958cf8daeb6d7248b089bd2cd0e24e87",
+  "release": "datasets/multimodal-releases/eurosat-v2-spatial-rgb-multispectral-v1",
+  "release_sha256": "030a13c33d8fefb61c76b2fae1bb17cc6050c680e7946b587e935d650f2db38f",
+  "runtime": {
+    "directory": "incoming/qwen-refill-r3-registry-fix-b3e82111",
+    "launcher": "tools/m01_bootstrap_trace.py",
+    "launcher_sha256": "372255120ac67fc8fbab80e684aa6401b7063c335848e56854e759e89cfe9044",
+    "previous_proven_optimizer_step": "1103606.7294",
+    "worker_directory": "incoming/qwen-refill-r3-registry-fix-b3e82111/tools",
+    "worker_files": {
+      "m01_training.py": "515694ad1da88ff4e43a4c38a79b00c2599260a13b2da584a9f69f4bc00198d2",
+      "m01_training_log.py": "628762b95bbd971385c2a6e699f6744ac6676b9236d6e74a30d6009f245c8810"
+    }
+  },
+  "schema": 1,
+  "scope": "Internal research on the same approved EuroSAT RGB release used in the Gemma and reduced-native scratch runs. Qwen foundation-weight LoRA measures transfer rather than reduced random-init or Gemma training.",
+  "splits": {
+    "dev": {
+      "groups": 108,
+      "rows": 3069,
+      "sha256": "0380cf1ecc9c9dcae7b3de7e26ac085402aaa67c18ba3fbba0078c884b2c5773"
+    },
+    "train": {
+      "groups": 662,
+      "rows": 16774,
+      "sha256": "77c44c688ede3697c9863760b00679d5c31a7de631765ae3362691847df84145"
+    }
+  },
+  "state": "DATA_PREPARATION_PENDING",
+  "training": {
+    "cards": 64,
+    "exposures": 65536,
+    "global_batch": 128,
+    "gradient_accumulation": 2,
+    "learning_rate": 5e-05,
+    "method": "Native BF16 SDPA, rank16/alpha32/dropout0.05 LoRA and frozen vision tower, AdamW cosine, full original base, native M01 maximum sequence 4096.",
+    "minutes": 480,
+    "output": "results/qwen-eurosat-rgb-qwen3vl512-64-v1",
+    "port": 47350,
+    "save_steps": 100,
+    "steps": 512
+  }
+}
