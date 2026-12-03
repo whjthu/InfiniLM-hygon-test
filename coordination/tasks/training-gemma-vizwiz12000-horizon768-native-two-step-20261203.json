@@ -1,0 +1,111 @@
+{
+  "schema": "bw1000.training.gemma-vizwiz12000-horizon768-only-two.v1",
+  "owner": "bw1000",
+  "id": "gemma-vizwiz12000-horizon768-two-update-v1",
+  "label": "vlm-gemma-vizwiz12000-horizon768-two-update-v1",
+  "state": "TECHNICAL_PILOT_ONLY",
+  "production_training_ready": false,
+  "training_capacity_count": 0,
+  "submitted": false,
+  "entry": "incoming/gemma-eurosat-full-horizon-pilot-7cb1fc0c89e5/tools/vlm_long_training/launch.py",
+  "output": "results/gemma-vizwiz12000-horizon768-two-update-v1",
+  "parent": "1103606",
+  "nodes": [
+    "f13r1n01",
+    "f13r1n02",
+    "f13r1n03",
+    "f13r1n04",
+    "f13r1n05",
+    "f13r1n07",
+    "f13r1n08",
+    "f13r1n09"
+  ],
+  "cards": 64,
+  "accounting_start": "2026-12-03T00:00:00",
+  "minutes": 90,
+  "port": 47968,
+  "lr": "5e-5",
+  "horizon": 768,
+  "checkpoint_interval": 96,
+  "validation_updates": 2,
+  "global_batch": 128,
+  "data_root": "datasets/multimodal-releases/vizwiz-gemma-joint-12000-512-v1/data",
+  "data_pins": {
+    "data.json": "86ffd461ce09ede2a3ee8613042bd5b73511b6a5d1ef80abf34690a781de2cf9",
+    "dev.jsonl": "d09e191441cf894e4cbebb7317135ea7ffcee0532e8764d6f0fea0d4f30f4b6f",
+    "media.json": "d31c1f3d24c57b77d42c36e1fead88bb6d06edb1b4b8f8709a81987a6e6d692a",
+    "train.jsonl": "ece74da4e3f9bfc424205d81d7e27b489f057236e9bbe1228876497d91505dee"
+  },
+  "rights": {
+    "path": "control/multimodal-data-observation/research-use-reviews/gemma-vizwiz12000-horizon768-internal-v1.json",
+    "sha256": "8530850eaac6c07e254108008a7456bf292dde015e963111380f34e0b66bcaa6"
+  },
+  "release": {
+    "path": "datasets/multimodal-releases/vizwiz-gemma-joint-12000-512-v1/receipt.json",
+    "sha256": "a1abd0347471da916549210a1d4b6a702ecfd2f86aabdbcb1d97f015446c87ba"
+  },
+  "blind": {
+    "path": "datasets/multimodal-releases/vizwiz-gemma-horizon768-confirmation-256-v1/receipt.json",
+    "sha256": "b050d7b25b8858062685245dbd6e7a80706e03948b6d92a25cacd0d0063968d1",
+    "native_scorer_data": "datasets/multimodal-releases/vizwiz-gemma-horizon768-confirmation-256-v1-native-score",
+    "use": "evaluation-only, cannot enter preflight train directory"
+  },
+  "runtime": {
+    "path": "results/gemma-vizwiz6000-base-lrhalf-64-v1/runtime.json",
+    "sha256": "952ff1edb09a284cd43582007443c142c36c12917e18a4ac8753a6369171ef11"
+  },
+  "source_pins": {
+    "incoming/gemma-eurosat-full-horizon-pilot-7cb1fc0c89e5/tools/vlm_long_training/launch.py": "084b9d7aee4fede479ca0b6bdcb56e65572ad9ac39a48d734a8dcca6163aaff8",
+    "incoming/gemma-eurosat-full-horizon-pilot-7cb1fc0c89e5/tools/vlm_long_training/progress.py": "70c5276335c706570aa102ccf4ebc7e68458cfc4bb8b818e4c63ddd67fecb881",
+    "incoming/gemma-eurosat-full-horizon-pilot-7cb1fc0c89e5/tools/vlm_long_training/warm_start.py": "f40c56d42660da6733d672560fd1e1e63e2157c85364f1feae3775b7b067e870"
+  },
+  "node_hold_snapshots": [
+    "incoming/gemma-eurosat-full-horizon-pilot-7cb1fc0c89e5/coordination/training/user-slurm-node-holds.json",
+    "incoming/gemma-eurosat-full-horizon-pilot-7cb1fc0c89e5/coordination/training/infiniops-slurm-node-hold.json"
+  ],
+  "machine_preflight": {
+    "request": "d6f68bcd42fe44d2b1ecda9b2ec27e36",
+    "receipt_sha256": "35f02224e51b14c540408509ca6eeed07ada15a9baf3da92d7e94d64e6ef4d0d",
+    "observed_utc": "2026-12-03T15:06:24.395398+00:00",
+    "actual_predecessors": [
+      "1103606.7352|COMPLETED|0:0|vlm-gemma-vizwiz12000-horizon384-two-update-v1|cpu=8,gres/dcu=64,mem=1750G,node=8",
+      "1103606.7354|COMPLETED|0:0|gemma-vizwiz12000-pilot-cp2-native-readback-v1|cpu=1,mem=8G,node=1",
+      "1103606.7363|COMPLETED|0:0|vlm-gemma-vizwiz12000-joint-base-lora-dcu64-v1|cpu=8,gres/dcu=64,mem=1750G,node=8",
+      "1103606.7404|COMPLETED|0:0|vlm-gemma-gemma-vizwiz12000-fresh256-cp384-v1|cpu=8,gres/dcu=8,mem=224000M,node=1"
+    ],
+    "allocation_end": "2026-12-13T12:19:17",
+    "conflicting_positive_gres_steps": [],
+    "command": [
+      "/usr/local/python3.12/bin/python3",
+      "-B",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/gemma-eurosat-full-horizon-pilot-7cb1fc0c89e5/tools/vlm_long_training/launch.py",
+      "train",
+      "gemma",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/gemma-vizwiz12000-horizon768-two-update-v1",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/gemma-vizwiz6000-base-lrhalf-64-v1/runtime.json",
+      "1103606",
+      "f13r1n01,f13r1n02,f13r1n03,f13r1n04,f13r1n05,f13r1n07,f13r1n08,f13r1n09",
+      "768",
+      "90",
+      "47968",
+      "5e-5",
+      "96",
+      "2"
+    ],
+    "verified": "Exact training-use/third-blind/runtime/launcher and all four manifests. Code passes VLM_VALIDATION_UPDATES into original worker; callback saves then stops.",
+    "boundary": "Manifest and installed source checks only. Native launcher recomputes actual referenced media during the real duty cycle. The broader read-only full-media retry lost its response; it does not count."
+  },
+  "helper": {
+    "path": "tools/vlm_long_training/prepare_gemma_vizwiz768_pilot.py",
+    "sha256": "b615905ee27b0a47d13abd4111aee7cae853b83163e3f2abad4ea73319918531",
+    "dependency": "tools/vlm_long_training/audio_release_preflight.py",
+    "dependency_sha256": "dbd7746e36d3196bdbe09029614408ce32dc39598403fd82882dd5ddaf1f7d9b",
+    "actions": [
+      "check",
+      "stage"
+    ],
+    "behavior": "stage copies only the four exact manifests to the unique output; prints the already installed argv without submit."
+  },
+  "after_native": "Match actual numbered sacct exit, validation-schedule.json max_steps=768 and validation_updates=2, actual two optimizer rows and checkpoint-2. Independently re-open all 64 rank RNG states, optimizer and scheduler before separate review. Third blind remains untouched. No full-length training authorization."
+}
