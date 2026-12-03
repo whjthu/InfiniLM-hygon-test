@@ -126,6 +126,11 @@ def stage(project, home, cases):
                 recipe["init_adapter"] = case["init_adapter"]
             if "learning_rate" in case:
                 recipe["learning_rate"] = case["learning_rate"]
+            if "pilot_updates" in case:
+                if case["production_inventory"]:
+                    raise ValueError("An early-stop pilot cannot enter production inventory")
+                recipe["pilot_updates"] = case["pilot_updates"]
+                recipe["pilot_global_batch"] = case["global_batch"]
             recipe["data_contract"] = {"receipt_sha256": case["dataset_sha256"], "minimum_rows": case["rows"],
                                        "minimum_training_groups": case["groups"]["train"]}
             cfg = home / f"{key}-recipe.json"

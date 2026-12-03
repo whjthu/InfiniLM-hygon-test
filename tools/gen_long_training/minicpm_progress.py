@@ -49,7 +49,52 @@ def check_adapter_initialization(model, optimizer, start, source):
 
 
 class MiniCPMProgress(TrainerCallback):
+    def on_init_end(self, args, state, control, **kwargs):
+        self.pilot = json.loads(os.environ.get("MINICPM_QUALIFICATION", "null"))
+        if self.pilot is None:
+            return control
+        trainer = self.trainer
+        encode = trainer.train_dataset.encode_func
+        collate = trainer.data_collator
+        train_step = trainer.training_step
+        self.inputs_by_step = []
+        self.current_inputs = []
+        key = "_minicpm_pilot_image_key"
+
+        def encode_with_identity(row, **options):
+            [image] = row["images"]
+            path = image["path"] if isinstance(image, dict) else image
+            if not isinstance(path, str) or not Path(path).is_absolute():
+                raise ValueError("Pilot needs the actual absolute source image path")
+            return dict(encode(row, **options), **{key: sha256(path.encode("utf-8")).digest()})
+
+        def collate_with_identity(rows, *positional, **options):
+            import torch
+
+            images = [row.pop(key, None) for row in rows]
+            batch = collate(rows, *positional, **options)
+            if any(image is not None for image in images):
+                if any(image is None for image in images):
+                    raise ValueError("Mixed traced/untraced MiniCPM inputs")
+                batch[key] = torch.tensor([list(image) for image in images], dtype=torch.uint8)
+            return batch
+
+        def trace_training_step(model, inputs, *positional, **options):
+            ids = inputs.pop(key)
+            loss = train_step(model, inputs, *positional, **options)
+            self.current_inputs.extend(bytes(row).hex() for row in ids.tolist())
+            return loss
+
+        trainer.train_dataset.encode_func = encode_with_identity
+        trainer.data_collator = collate_with_identity
+        trainer.training_step = trace_training_step
+        return control
+
     def on_train_begin(self, args, state, control, model=None, optimizer=None, **kwargs):
+        if self.pilot is not None and (state.global_step != 0 or state.max_steps != self.pilot["horizon"]
+                or args.world_size != self.pilot["ranks"]
+                or args.gradient_accumulation_steps * args.world_size != self.pilot["batch"]):
+            raise ValueError("Actual MiniCPM pilot horizon, world size or batch differs")
         if state.is_world_process_zero:
             self.root = Path(os.environ["TRAINING_FLOW_DIR"])
             self.original = parameters(model)
@@ -62,6 +107,19 @@ class MiniCPMProgress(TrainerCallback):
                 with path.open("x", encoding="utf-8") as stream:
                     json.dump(self.init_adapter, stream, allow_nan=False)
                     stream.write("\n")
+        return control
+
+    def on_step_end(self, args, state, control, **kwargs):
+        if self.pilot is None:
+            return control
+        if len(self.current_inputs) != self.pilot["batch"] // self.pilot["ranks"]:
+            raise ValueError("Actual per-rank microbatch coverage differs")
+        self.inputs_by_step.append(self.current_inputs)
+        self.current_inputs = []
+        if state.global_step == self.pilot["updates"]:
+            control.should_evaluate = False
+            control.should_save = True
+            control.should_training_stop = True
         return control
 
     def on_optimizer_step(self, args, state, control, optimizer=None, **kwargs):
@@ -89,6 +147,11 @@ class MiniCPMProgress(TrainerCallback):
         return control
 
     def on_train_end(self, args, state, control, model=None, **kwargs):
+        if self.pilot is not None:
+            rank = args.process_index
+            path = Path(os.environ["TRAINING_FLOW_DIR"]) / f"pilot-inputs-rank{rank}.json"
+            with path.open("x", encoding="utf-8") as stream:
+                json.dump(dict(rank=rank, steps=self.inputs_by_step), stream, allow_nan=False)
         if state.is_world_process_zero:
             result = dict(first_step=self.start, final_step=state.global_step, actual_updates=self.updates,
                           initial_adapter_sha256=self.original, final_adapter_sha256=parameters(model))

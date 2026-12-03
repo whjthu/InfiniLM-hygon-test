@@ -1,0 +1,93 @@
+{
+  "candidate_parent_sha256": "ebbaff5f5b464ad1cbd0949e13fc2dafb9da555f7d97c8f7f1a53635661c97c2",
+  "dispatcher_sha256": "f06b8583969f74c270376441124d30f6794fadedab6dacdf734e522f9df9e3f5",
+  "jobs": {
+    "minicpm-equal-pilot": {
+      "acceptance": "Use all 2,729 image-disjoint holdout prompts. Report six macro scores and failures vs naked base and matching single-task adapter.",
+      "accounting_start": "2026-12-03T12:30:00",
+      "blind_gold_sha256": "79ab62eb4e3f3a38b62297a9321661084199127998744c677c6768ebc7137a05",
+      "cards": 8,
+      "dataset_sha256": "29db6fafe5b15a1338076bedeaf7c4da7ea700fd7bc805c354be24491fa37139",
+      "first_evidence": "Two real updates, 128 traced images per update, full 200-update cosine horizon, independent checkpoint readback, no blind evaluation.",
+      "global_batch": 128,
+      "goal": "Qualify the equal-image CP400 input and source path on a single 8-DCU node at the same global batch.",
+      "groups": {
+        "dev": 254,
+        "test": 252,
+        "train": 2476
+      },
+      "init_adapter": {
+        "model_card_sha256": "01e5fa0c3fc9dd1c8b794e1dbde4e87e07970fe3d5e4b55f47081bb5bf2ddc54",
+        "training_step": "1103606.7231"
+      },
+      "label": "minicpm-train-cp400-equal8-pilot2-v1-af1bd33303d7d6c7",
+      "learning_rate": 2e-05,
+      "limits": "Absence labels are defined by the COCO instance annotations. Avoid claims of exhaustive real-world absence.",
+      "method": "BF16 MiniCPM LoRA SFT, AdamW/cosine, rank 16 alpha32. Freeze vision backbone and aligner.",
+      "minutes": 90,
+      "native_label": "minicpm-train-cp400-equal8-pilot2-v1-af1bd33303d7d6c7",
+      "nodes": [
+        "f12r2n10"
+      ],
+      "output": "results/minicpm-coco-six-task-equal-image-exposure-v1/train-cp400-equal8-pilot2-v1",
+      "parent": "1103606",
+      "parent_checkpoint_hashes": {
+        "adapter_config.json": "c70213b5b358304db436c7663fd1cfb3e046f50b14a3a3772dbe4394d9d726a5",
+        "adapter_model.safetensors": "becca65750ad535fab0a8aaaea67d27ac22bd9ba4eda6deb0916d67bc3289466"
+      },
+      "pilot_updates": 2,
+      "port": 47252,
+      "priority": 1,
+      "production_inventory": false,
+      "rows": {
+        "dev": 2758,
+        "test": 2729,
+        "train": 26686
+      },
+      "run": "results/minicpm-coco-six-task-equal-image-exposure-v1",
+      "save_steps": 50,
+      "schema": 1,
+      "selection_basis": {
+        "data_step": "1194900.4248",
+        "groups": 2476,
+        "independent_dev_rows": 2758,
+        "independent_test_rows": 2729,
+        "matching_original_distribution_step": "1103606.7279",
+        "new_max_draws_per_image": 11,
+        "new_min_draws_per_image": 10
+      },
+      "source": "incoming/minicpm-equal-exposure-pilot2-v1/tools",
+      "source_files": {
+        "cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+        "cluster_workbench_training.py": "2742b7be0104421576fdc29b85af86ee060794dfe9eb78796e0ddebe01949b43",
+        "collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+        "dispatch_domain_training_batch.py": "2f4c469b2381c12b732946ab1e321e218b1821a7c2072ea11b425e2b896ba63c",
+        "gen_long_training/dataset.py": "5f9c9847c54573639f5d39097b849e60ef67219f991ec8900762e0ba175e16af",
+        "gen_long_training/minicpm.py": "e09cc873cb1e3e1eeefa3d7e0170c22b35a89b52c09f524b956e72f6c6347d6b",
+        "gen_long_training/minicpm_progress.py": "b3c4f7778d5df8ceaa1955364d606ba5f94c93c8b858e85af8c283adf23449c0",
+        "m01_training.py": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6",
+        "prepare_m01_textvqa.py": "131aa376f6f162c961e61fde3f397c30850186665ff89ef8961718b5d4826892",
+        "read_training_slurm_membership.py": "9b3b0ca57c7ade5c28874faf46aa6925178ec0536f666842a085a76825d06de7",
+        "run_training_flow.py": "22b3e7e942f346ae69973f16cc34784ba065f5c2301b98cc756b0a9b310ae75b",
+        "sample_training80_busy.py": "6e4a964b9fe4af69974a73dc1f5d3338d1c7cacc7d68426d0890c58cd158e324",
+        "training_dispatch_allocation.py": "bc68718ab63ee923e3a193f62d9e16a599f116c810c39b6f634bee62a5d17e33",
+        "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+        "tuning_queue.py": "2b5f636ef5ac9e3f5bf5730f91849f4f3606227d65e2f154cd3b61b76fe6c354"
+      },
+      "steps": 200,
+      "template_recipe": "incoming/two-64-dcu-ready-d1bd9b89e3ee90b1/coco_joint-recipe.json",
+      "template_recipe_sha256": "c2e89b5cc1a92d25759224f409b05c926f167b931f8eded08ef408b790a26dc9",
+      "title": "MiniCPM \u00b7 \u516d\u4efb\u52a1\u56fe\u50cf\u7b49\u6743\u91c7\u6837\u5bf9\u7167",
+      "trainer": "minicpm"
+    }
+  },
+  "node_hold_sha256": {
+    "infiniops-slurm-node-hold.json": "417a81b80b826677a00e636d75879bb51ae03a9c97b4dfff31cfd371bd5dd779",
+    "user-slurm-node-holds.json": "96b757b338e00c80c092ccc67550355bc6f15986ada79d0d0420a3c9e79155c5"
+  },
+  "original_blind_gold": "results/minicpm-coco-six-task-joint-v1/dataset/blind-labels.jsonl",
+  "original_source": "incoming/minicpm-coco-cp400-warm128-544a5a1f/tools",
+  "publication_scope": "Two-step qualification only",
+  "schema": 1,
+  "stage": "incoming/minicpm-equal-exposure-pilot2-v1"
+}

@@ -80,6 +80,13 @@ def validate(config):
             raise ValueError(f"Invalid {name}")
     if config["steps"] % config["save_steps"]:
         raise ValueError("The final step must be a scheduled checkpoint")
+    if "pilot_updates" in config or "pilot_global_batch" in config:
+        limit, batch = config.get("pilot_updates"), config.get("pilot_global_batch")
+        ranks = len(nodes) * 8
+        if (type(limit) is not int or not 1 <= limit < config["save_steps"]
+                or type(batch) is not int or batch < ranks or batch % ranks
+                or config.get("resume_from") or not config.get("data_contract")):
+            raise ValueError("Pilot needs a fresh fixed-data start, an early stop and an integral global batch")
     learning_rate = config.get("learning_rate", 0.0001)
     if type(learning_rate) not in (int, float) or not math.isfinite(learning_rate) or learning_rate <= 0:
         raise ValueError("Learning rate must be positive and finite")
@@ -135,13 +142,17 @@ def adapter_initialization(config, project, *, verify_weights=True):
 
 
 def swift_args(config, train, dev, directory, resume=None, init_adapter=None):
+    accumulation = (str(config["pilot_global_batch"] // (8 * len(config["nodes"])))
+                    if "pilot_updates" in config else {1: "4", 8: "2", 16: "1"}[len(config["nodes"])])
     args = ["python3", "-B", "-m", "swift.cli.main", "sft", *FIXED, "--model", config["assets"]["model"],
             "--learning_rate", str(config.get("learning_rate", "0.0001")),
             "--dataset", str(train), "--val_dataset", str(dev), "--output_dir", str(directory / "model"),
-            "--max_steps", str(config["steps"]), "--gradient_accumulation_steps", {1: "4", 8: "2", 16: "1"}[len(config["nodes"])],
+            "--max_steps", str(config["steps"]), "--gradient_accumulation_steps", accumulation,
             "--save_steps", str(config["save_steps"]), "--eval_steps", str(config["save_steps"]),
             "--save_total_limit", "3", "--external_plugins", str(Path(__file__).with_name("minicpm_progress.py")),
             "--callbacks", "minicpm_long_progress"]
+    if "pilot_updates" in config:
+        args.extend(("--remove_unused_columns", "false"))
     if resume:
         args.extend(("--resume_from_checkpoint", str(resume)))
     if init_adapter:
@@ -228,6 +239,10 @@ def worker(config, run, directory, project):
     init_adapter = adapter_initialization(config, project, verify_weights=False)
     if init_adapter:
         env["TRAINING_INIT_ADAPTER"] = json.dumps(init_adapter, separators=(",", ":"))
+    if "pilot_updates" in config:
+        env["MINICPM_QUALIFICATION"] = json.dumps(dict(
+            updates=config["pilot_updates"], horizon=config["steps"],
+            batch=config["pilot_global_batch"], ranks=8 * len(nodes)))
     command = swift_args(config, train, dev, directory, resume, init_adapter)
     body = "set -e; source /opt/dtk/env.sh; exec " + shlex.join(["env", *(f"{k}={v}" for k, v in env.items()), *command])
     os.execv(assets["apptainer"], [assets["apptainer"], "exec", "--rocm", "--no-home", "--bind", ",".join(binds),
@@ -258,18 +273,19 @@ def wait_for_successful_step(step, label=None, timeout=60):
         sleep(min(2, remaining))
 
 
-def finish(config, directory):
+def finish(config, directory, train=None):
     submission = json.loads((directory / "submission.json").read_bytes())
     step = submission["step"]
     wait_for_successful_step(step)
-    checkpoint = directory / "model" / f"checkpoint-{config['steps']}"
+    end = config.get("pilot_updates", config["steps"])
+    checkpoint = directory / "model" / f"checkpoint-{end}"
     required = ("optimizer.pt", "scheduler.pt", "trainer_state.json", "adapter_model.safetensors", "adapter_config.json")
     pins = {name: dataset.file_hash(checkpoint / name) for name in required}
     state = json.loads((checkpoint / "trainer_state.json").read_bytes())
     start = int(Path(config["resume_from"]).name.removeprefix("checkpoint-")) if config.get("resume_from") else 0
     evidence = json.loads((directory / "optimizer-witness.json").read_bytes())
-    if (evidence["first_step"] != start or evidence["final_step"] != config["steps"]
-            or evidence["actual_updates"] != list(range(start + 1, config["steps"] + 1))
+    if (evidence["first_step"] != start or evidence["final_step"] != end
+            or evidence["actual_updates"] != list(range(start + 1, end + 1))
             or evidence["initial_adapter_sha256"] == evidence["final_adapter_sha256"]):
         raise ValueError("Optimizer callbacks did not prove actual updates and changed trainable weights")
     if "init_adapter" in config:
@@ -279,13 +295,39 @@ def finish(config, directory):
             raise ValueError("Missing archived adapter and fresh optimizer witness")
     steps = {row["global_step"] for row in dataset.read_manifest(directory / "loss.jsonl")
              if "loss" in row and math.isfinite(row["loss"])}
-    if state["global_step"] != config["steps"] or steps != set(range(start + 1, config["steps"] + 1)):
+    if state["global_step"] != end or steps != set(range(start + 1, end + 1)):
         raise ValueError("Durable loss does not cover the actual planned updates")
     ranks = len(config["nodes"]) * 8
     rng = {name: dataset.file_hash(checkpoint / name) for name in (f"rng_state_{index}.pth" for index in range(ranks))}
-    return dict(actual_optimizer_updates=len(evidence["actual_updates"]), ranks=ranks, slurm=step, checkpoint=str(checkpoint),
+    result = dict(actual_optimizer_updates=len(evidence["actual_updates"]), ranks=ranks, slurm=step, checkpoint=str(checkpoint),
                 optimizer_witness_sha256=dataset.file_hash(directory / "optimizer-witness.json"),
                 checkpoint_sha256=pins | rng, observed_utc=datetime.now(timezone.utc).isoformat())
+    if "pilot_updates" in config:
+        from collections import Counter
+
+        frozen_images = set()
+        for row in dataset.read_manifest(train):
+            image, = row["images"]
+            frozen_images.add(sha256(image.encode("utf-8")).hexdigest())
+        step_images = [Counter() for _ in range(end)]
+        trace_sha256 = {}
+        per_rank = config["pilot_global_batch"] // ranks
+        for rank in range(ranks):
+            trace = directory / f"pilot-inputs-rank{rank}.json"
+            data = json.loads(trace.read_bytes())
+            if (data["rank"] != rank or len(data["steps"]) != end
+                    or any(len(ids) != per_rank or any(i not in frozen_images for i in ids)
+                           for ids in data["steps"])):
+                raise ValueError("Pilot traces do not cover all real microbatches")
+            for counts, ids in zip(step_images, data["steps"]):
+                counts.update(ids)
+            trace_sha256[trace.name] = dataset.file_hash(trace)
+        result["pilot"] = dict(horizon=state["max_steps"], trace_sha256=trace_sha256,
+                               images_per_step=[dict(draws=sum(c.values()), unique_images=len(c),
+                                                     maximum_draws_per_image=max(c.values())) for c in step_images])
+        if state["max_steps"] != config["steps"]:
+            raise ValueError("Pilot changed the scheduler horizon")
+    return result
 
 
 def resume_admission(config, run):
@@ -337,7 +379,7 @@ def launch(config, config_path, run, directory, project, output):
         raise ValueError("Requested nodes are outside the owned Slurm allocation")
     if not all(Path(loc).exists() for loc in config["assets"].values()):
         raise ValueError("The exact reviewed model or host runtime is not installed")
-    ready, _, _ = resolve_inputs(run)
+    ready, train, _ = resolve_inputs(run)
     check_training_data(config, run, ready)
     label = training_label(project, directory)
     if any(fields(line).get("Name") == label for line in read("scontrol", "show", "step", "-o", config["parent"])):
@@ -350,10 +392,12 @@ def launch(config, config_path, run, directory, project, output):
         json.dump(dict(label=label, config_sha256=dataset.file_hash(config_path), nodes=config["nodes"],
                        model_manifest_sha256=model_manifest, steps=config["steps"], save_steps=config["save_steps"],
                        data_receipt_sha256=dataset.file_hash(run / "dataset/receipt.json"),
-                       resume_source=resume_source, **({"init_adapter_source": init_adapter} if init_adapter else {})), marker)
+                       resume_source=resume_source, **({"init_adapter_source": init_adapter} if init_adapter else {}),
+                       **({"pilot_updates": config["pilot_updates"]} if "pilot_updates" in config else {})), marker)
     dataset_name = ready.get("dataset_name", "包装净含量")
     dataset.write(directory / "workbench.json", dict(schema=1, title="MiniCPM · " + dataset_name, model="MiniCPM-V-4.6",
-                  method="归档 LoRA 初始化 SFT" if init_adapter else "原生语言 LoRA SFT 对照", target_steps=config["steps"],
+                  method="归档 LoRA 初始化 SFT" if init_adapter else "原生语言 LoRA SFT 对照",
+                  target_steps=config.get("pilot_updates", config["steps"]),
                   dataset=dict(name=dataset_name, **ready["rows"], sha256=ready["manifest_sha256"], manifest="dataset/receipt.json"),
                   metrics=dict(path="loss.jsonl", format="jsonl"), script=Path(__file__).resolve().relative_to(project).as_posix(),
                   repo_script="tools/gen_long_training/minicpm.py"))
@@ -364,7 +408,7 @@ def launch(config, config_path, run, directory, project, output):
                     "--nodelist=" + ",".join(config["nodes"]), sys.executable, "-B", str(Path(__file__).resolve()),
                     "worker", str(config_path), str(run), str(directory), str(project), str(output),
                     "--config-sha256", dataset.file_hash(config_path)], check=True)
-    result = finish(config, directory)
+    result = finish(config, directory, train)
     dataset.write(output, {**result, "base_model": str(Path(config["assets"]["model"]).resolve(strict=True)),
                           "model_manifest_sha256": model_manifest, "config_sha256": dataset.file_hash(config_path),
                           "data_receipt_sha256": dataset.file_hash(run / "dataset/receipt.json"),
