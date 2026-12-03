@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "id": "gemma-gsm8k-elastic16-proof-strict-v5",
+  "status": "SOURCE_REPAIRED_AWAITING_BOUND_NATIVE_QUALIFICATION",
+  "parent": "1194900",
+  "layout": ["f12r1n16", "f12r1n17"],
+  "port": 48031,
+  "cards": 16,
+  "minutes": 40,
+  "scope": {
+    "model": "Gemma-3-4B-IT",
+    "horizon": 384,
+    "early_stop_updates": 2,
+    "effective_batch": 128,
+    "sequence_tokens": 640,
+    "lr": "5e-5",
+    "checkpoint_cadence": 96,
+    "production_inventory": false
+  },
+  "nominal_training_plan": {
+    "path": "coordination/tasks/training-gemma-gsm8k-full-sft-elastic-20261204.json",
+    "sha256": "ddc6856c4488e860ce5e0620d22e12df097d96ba50269221e163f9873efc15c0"
+  },
+  "prior": {
+    "step": "1194900.4416",
+    "terminal": "FAILED|1:0|00:03:58",
+    "source_pack": "incoming/gemma-gsm8k-elastic16-verified-protocol-v4",
+    "run": "results/gemma-gsm8k-elastic16-proof-v4",
+    "launch_log_sha256": "d594b5d2544939e4f054d7e0812b2f3aafb88644dc4b82177226e1e5a412fa1a",
+    "launch_source_sha256": "bcd996a1aa7d977d7d172842fa323ceed25492086d916983e1fd8c16c158db1d",
+    "failure": "The installed Swift CLI rejects raise as a truncation argument before model or optimizer creation."
+  },
+  "inputs": {
+    "runtime_sha256": "b5d60f687b9f094b4f63ac41f92c1125bf56f7d6ca0e0a65b615949476709133",
+    "data/data.json": "b53a364acdf6cfd3604131d82082ee35a58c05904b608bef9c5213dd80cd1e9d",
+    "data/train.jsonl": "fe888636a445dce64fc3ec1ef113e32015c6a35041250f580cf20e7e6c72ea49",
+    "data/dev.jsonl": "51ff45618bfc2a1fc9ed1e214c92b23ec9d902016941e8cbd54cedd36c35bf72"
+  },
+  "repair": {
+    "source": "tools/vlm_long_training/launch.py",
+    "sha256": "918f13216107e6612b3bde947740e301983f57076084ea7e1713049b7ae28538",
+    "installed_swift_argument_check": "babbd40f0fe445449395f6901650eef4",
+    "strict_max_length_behavior": "The CLI value delete produces the original template length exception. Swift strict handling propagates it and prevents silent resampling.",
+    "original_files_retained": true
+  },
+  "installation": "incoming/gemma-gsm8k-elastic16-verified-protocol-strict-v5",
+  "output": "results/gemma-gsm8k-elastic16-proof-strict-v5",
+  "boundary": "Run only the two-update qualification using the complete 384-step schedule and the same original dataset and runtime. Keep official test outside the staged datasets. Any complete counting requires a separate native terminal and independent checkpoint reading."
+}

@@ -1,0 +1,63 @@
+{
+  "schema": "infinilm.qwen235b-original-one-step-terminal/v1",
+  "scope": "qwen235b-instruct-2507-local-bf16-tp4-pp4-ep4-16dcu-readonly-helper-v3",
+  "model": "Qwen3-235B-A22B-Instruct-2507",
+  "reference_checkpoint_dtype": "BF16",
+  "actual": {
+    "step": "1194900.4477",
+    "state": "FAILED",
+    "exit_code": "1:0",
+    "elapsed_seconds": 536,
+    "resources": {
+      "nodes": [
+        "f13r4n14",
+        "f13r4n15"
+      ],
+      "cards": 16,
+      "cpu_slots": 2,
+      "host_mem_total": "250G"
+    },
+    "sacct_max_rss_kib": 20684600,
+    "launch_request": "f954172d0a61442aa44e97b987ee579c",
+    "stdout_sha256": "5e445f410a6dc6e42d0f11cd00415ccef8b80ef673fffaa2770bba7672396eec",
+    "stderr_sha256": "3dcccc223deac986afd0f82ce0f49bdcf7b895958a485d3154f5e8f748f678e5",
+    "terminal_view_request": "f02c1c8a8aee4329b72eb3b4e8be373d",
+    "terminal_view_sha256": "d060116764a45739f69b125e46c5196b091f3a3472978759bf7c57b59455b011",
+    "root_exception_request": "fe5f00df545e4aa299d803a818058e1a",
+    "root_exception_wrapper_sha256": "907a401063d6e84387b2e96f0897cf4bf6ecfd20d037c44c15192ea21fe96c6e"
+  },
+  "proved": [
+    {
+      "stage": "existing native dataset helper entry",
+      "elapsed_seconds": 0.399,
+      "result": "PASS"
+    },
+    {
+      "stage": "Megatron initialization",
+      "elapsed_seconds": 277.951,
+      "result": "PASS"
+    },
+    {
+      "stage": "original GPTModel provider reaches the local TransformerLayer constructor",
+      "result": "OBSERVED"
+    }
+  ],
+  "failed_stage": "TransformerLayer input normalization. The local TorchNorm rejects default persist_layer_norm=True. The following native assertion also rejects SP; disabling persist alone cannot preserve this model's required SP route.",
+  "actual_first_assertion": "persist_layer_norm not supported by torch LayerNorm",
+  "root_error_log_line_zero_based": 1836,
+  "provider_norm": "megatron/core/transformer/torch_norm.py",
+  "provider_norm_sha256": "98259df6a9f8ad565160731e322c7b7b4f9b222fac2e459cd3610c0cbdad34dc",
+  "validated_layout": {
+    "tp": 4,
+    "pp": 4,
+    "ep": 4,
+    "dp": 1,
+    "sp": true
+  },
+  "trained_original_models": 0,
+  "rank_topology_complete": false,
+  "rank_weight_load_receipts": 0,
+  "rank_optimizer_receipts": 0,
+  "whole_model_updates": 0,
+  "remaining": "保留原模型 BF16、原切分和 SP，独立验证非持久本地 RMSNorm 的真实张量语义与 TP 梯度归约，再用更深入的 native 构造验证和新运行认领。"
+}

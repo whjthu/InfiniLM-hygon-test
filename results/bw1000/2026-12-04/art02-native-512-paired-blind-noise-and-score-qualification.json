@@ -1,0 +1,73 @@
+{
+  "data": {
+    "at": "2026-12-04T06:47:34.967331+08:00",
+    "native_rendered": 0,
+    "output": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/art02-classroom-geometry-512-bf16-latents-v1",
+    "rc": 0,
+    "receipt": {
+      "binary_sha256": "91de81b4a145378bbec88e03ec92cb9687f8ae38e9db18411b42e568a34b78ea",
+      "bytes": 67108864,
+      "dtype": "BF16 little endian",
+      "noise_sha256": "d69ea685e710b2921042cab10e6f9a13c541ea369629e78622c71fb35a745cb7",
+      "numpy_version": "2.0.2",
+      "prompt_sha256": "50fdc18b05c39685c7e935a178dbdbe1aa632c2db7486a56f8a9ed688abd6539",
+      "rows": 512,
+      "schema": 1,
+      "shape": [
+        1,
+        16,
+        64,
+        64
+      ]
+    },
+    "receipt_sha256": "350ce9c00da9f452b4a91e8b91021f7062cbdb25dedf10aae29dc4374e01e02d",
+    "remote_receipt_wrapper_sha256": "fe7bad09ce4cedeeb3d2bc429c2a54c56a26d5ad0484f29a69e3840ba7cb668d",
+    "request": "81a2a5669ab64ad1bbe4855fade97a38"
+  },
+  "execution": {
+    "order": "待原640终态后绑真实checkpoint；计划可8个分片，每片独立单卡64对，全部512图保留分母。先验实际shape/回执后独立评分。",
+    "pair": "原Turbo preset融合底座，校验新域LoRA B为零；与实际 CP640 比。同一进程使用同一 prompt，逐请求核实同一真实BF16噪声。",
+    "render": "tools/sdxl_long_training/art02_zimage_render.py render",
+    "sampling": {
+      "guidance": 1.0,
+      "height": 512,
+      "steps": 8,
+      "width": 512
+    },
+    "score": "tools/sdxl_long_training/art02_paired_eval.py"
+  },
+  "local_verification": {
+    "fixture_cases": 4,
+    "planned_failed_and_missing_remain": true,
+    "rng_bytes": true,
+    "sample_scope": "使用实际合成原图验证评分与图像SHA，未执行目标模型推理。",
+    "shards": 2
+  },
+  "native_noise_source": {
+    "noise_source": [
+      {
+        "calls": [
+          {
+            "function": "pipe.generate_noise",
+            "operands": "pipe.generate_noise((1, 16, height // 8, width // 8), seed=seed, rand_device=rand_device, rand_torch_dtype=pipe.torch_dtype)"
+          }
+        ],
+        "class_name": "ZImageUnit_NoiseInitializer"
+      }
+    ],
+    "numpy_error": "",
+    "numpy_host_rc": 0,
+    "numpy_host_version": "2.0.2",
+    "pipeline_sha256": "fc9c5c47937ce8a29531015cebec7814e598f015f4dcf256536c908f1a8d7b75",
+    "rc": 0,
+    "request": "875fec125ee044b5acda54c92430fb1b",
+    "wrapper_sha256": "e9c71f168542175e063298dde1b4cd28ca95a836c563601ca93b77c46cbf67a4"
+  },
+  "remaining": "原生CP640、真实生成、同噪声回执、独立正式评分；暂无模型能力提升证据。",
+  "schema": 1,
+  "source": {
+    "tools/sdxl_long_training/art02_paired_eval.py": "ee541a442a5279d30fe8df185cc202559e3d4f1227c6cf42e35a722de6479678",
+    "tools/sdxl_long_training/art02_zimage_render.py": "6732ad769d39569fab09b32dc3ac6a769f5fdfc9fad95abb034f72cf3ac34be0"
+  },
+  "task": "ART-02 Z-Image 原尺寸统一盲测输入"
+}

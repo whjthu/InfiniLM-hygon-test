@@ -75,7 +75,9 @@ def swift_argv(model, runtime, run, nodes, steps, lr, resume=None, checkpoint_in
                     "--save_only_model": "false", "--external_plugins": str(HERE / "progress.py"), "--callbacks": "vlm_long_progress"})
     if "training_max_length" in runtime:
         options["--max_length"] = str(runtime["training_max_length"])
-        options["--truncation_strategy"] = "raise"
+        # Swift maps delete to a length exception; strict mode propagates it without replacing the row.
+        options["--truncation_strategy"] = "delete"
+        options["--strict"] = "true"
     if resume:
         options["--resume_from_checkpoint"] = str(resume)
     elif initializer:

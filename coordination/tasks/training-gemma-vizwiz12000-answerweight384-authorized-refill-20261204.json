@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "owned_parents": [
+    "1103606",
+    "1194900"
+  ],
+  "ready_card_target": 2000,
+  "state": "EXACT_FULL_DOSE_DATA_USE_AUTHORIZED_AWAITING_NATIVE_REFILL",
+  "refill_files": {
+    "tools/slurm_training_refill.py": "26771b513c7dd67c1e81d647295d30421fb298b348b781d2fdf4089bd73f77ec",
+    "tools/dispatch_domain_training_batch.py": "65105646406a9631e5c7caeba49931cfb58ab7a1f2746156191823aba7a633d9",
+    "tools/publish_training_queue.py": "3d63cbe4042032f943a54ff6f6c31b241a9c657ea5b8648c3cfa85ef2bafa348"
+  },
+  "jobs": {
+    "gemma-vizwiz12000-answerweight384-native-v1": {
+      "accounting_start": "2026-12-03T00:00:00",
+      "cards": 64,
+      "cut": {
+        "answerable_direct_weighted": 8974,
+        "assistant_response_weight": 1.5,
+        "dev_photos": 512,
+        "explicit_answerability": 12000,
+        "prompts_labels_and_order_unchanged": true,
+        "train_photos": 12000,
+        "unanswerable_direct_unweighted": 3026
+      },
+      "data_use": {
+        "exact_derivative_use_review_request": {
+          "path": "coordination/tasks/training-gemma-vizwiz-answerweight384-full-dose-derived-use-request-20261204.json",
+          "sha256": "257c89f8608a357b4ed3abbec596dad47cc9391bdfe30859f4f8f4835cc21828"
+        },
+        "full_scope_review_needed": false,
+        "original_use": {
+          "path": "control/multimodal-data-observation/research-use-reviews/gemma-vizwiz12000-horizon768-internal-v1.json",
+          "sha256": "8530850eaac6c07e254108008a7456bf292dde015e963111380f34e0b66bcaa6"
+        },
+        "scope_request": "派生版只在8974条真实可答图问答的 assistant metadata加入loss_scale 1.5，原图、token文字、排序、独立开发集和用途不变。需对派生后的实际train/data SHA绑定完整384步、8×8、全局128、49,152次曝光的研究用途。没有新媒体下载，不以公开许可替代引入保管条件。",
+        "full_scope_receipt": {
+          "path": "control/multimodal-data-observation/research-use-reviews/gemma-vizwiz12000-answerweight384-internal-use-approved-20261204.json",
+          "sha256": "c85218555079758475ca2d9ae7b451cd5ee873c795462f79f0eea35080b95d59"
+        }
+      },
+      "dataset_sha256": "027ae0d685125ecfd5fa8c95e0dddf9633389a81a891952c56217722c8a33536",
+      "first_evidence": "首次真实 optimizer record、native 8×8 映射、样本权重 route；每96步写 adapter、optimizer、scheduler 和各 rank RNG。",
+      "full_trained_artifact": {
+        "path": "results/gemma-vizwiz12000-answerweight384-native-v1/model-output/checkpoint-384/adapter_model.safetensors",
+        "present": false
+      },
+      "global_batch": 128,
+      "goal": "减少可答低质照片上的误拒，保留不可答照片的拒答能力。",
+      "holdout": {
+        "current_effects_as_control": {
+          "answerable_false_refusal": 0.2109375,
+          "evaluation_job": "1103606.7404",
+          "historical_suite_distinct_from_primary": true,
+          "paired_control_on_primary_must_run": true,
+          "train_sha256": "ece74da4e3f9bfc424205d81d7e27b489f057236e9bbe1228876497d91505dee",
+          "training_job": "1103606.7363",
+          "unanswerable_refusal": 0.875,
+          "vqa": 0.790234375
+        },
+        "interpretation": "新独立256照片按128可答及128不可答配对，先冻结代价权重，再用同一评分器对比12k未加权CP384；原两套仅保持性，不用其结果改配方。",
+        "release": {
+          "native_scorer_data": "datasets/multimodal-releases/vizwiz-gemma-horizon768-confirmation-256-v1-native-score",
+          "path": "datasets/multimodal-releases/vizwiz-gemma-horizon768-confirmation-256-v1/receipt.json",
+          "sha256": "b050d7b25b8858062685245dbd6e7a80706e03948b6d92a25cacd0d0063968d1",
+          "use": "evaluation-only, cannot enter preflight train directory"
+        },
+        "target": [
+          "可答误拒率至少降低5个百分点",
+          "可答VQA下降不超过1个百分点",
+          "不可答拒答率下降不超过3个百分点",
+          "全256保留失败并按组配对给置信区间"
+        ]
+      },
+      "learning_rate": "5e-5",
+      "minutes": 240,
+      "model": "Gemma-3-4B-IT",
+      "native_label": "vlm-gemma-vizwiz12000-answerweight384-native-v1",
+      "nodes": [
+        "f13r2n04",
+        "f13r2n05",
+        "f13r2n06",
+        "f13r2n07",
+        "f13r2n08",
+        "f13r2n09",
+        "f13r2n10",
+        "f13r2n11"
+      ],
+      "output": "results/gemma-vizwiz12000-answerweight384-native-v1",
+      "parent": "1103606",
+      "pilot_evidence": {
+        "path": "results/gemma-vizwiz12000-answerweight384-two-update-pilot-v1/independent-cp2-reader-v1/readback.json",
+        "sha256": "708a92ccad4ffde85c4d047dacbfafb8f1641e4c4364420ea768013425f19e37"
+      },
+      "pilot_public_record": {
+        "path": "results/bw1000/2026-12-04/Gemma-vizwiz-answerweight384-pilot7477-cp2-independent-terminal.json",
+        "sha256": "5429c1524d6ef6b421ae2dec02ec28b2e99a6df4090952412aeafb7ba8382b6e"
+      },
+      "pilot_reader": "1103606.7481",
+      "pilot_training": "1103606.7477",
+      "planned_sample_exposures": 49152,
+      "port": 47986,
+      "preflight_recipe_evidence": {
+        "cpu_step": "1103606.7472",
+        "path": "results/gemma-vizwiz12000-answerweight384-native-v1/preflight.json",
+        "sha256": "8d465aec99dbd823d2f29adbc5f1c3a77a3ed302c3d6627cb9140416486cbb37"
+      },
+      "priority": 1,
+      "production_inventory": true,
+      "rows": {
+        "dev": 1024,
+        "train": 24000
+      },
+      "run": "results/gemma-vizwiz12000-answerweight384-native-v1",
+      "runtime_sha256": "952ff1edb09a284cd43582007443c142c36c12917e18a4ac8753a6369171ef11",
+      "save_steps": 96,
+      "scope": "仅用于受控环境研究 VizWiz 可答与拒答。保持原图、原问题、原标签及顺序，不扩大原数据用途。",
+      "source": "incoming/gemma-vizwiz-answerweight384-native-v2",
+      "source_files": {
+        "tools/vlm_long_training/audio_release_preflight.py": "dbd7746e36d3196bdbe09029614408ce32dc39598403fd82882dd5ddaf1f7d9b",
+        "tools/vlm_long_training/launch.py": "d1193037b5c2e27ef7fe0248f02fd358202fb79ffce0ab54ef6c221e8092b192",
+        "tools/vlm_long_training/verify_vizwiz_answer_weight_v2.py": "5d08434e85c62c397c3f9591373c5c060d8fddffd7beb89da4f430c574c81cd4",
+        "tools/vlm_long_training/vizwiz_answer_weight_data.py": "8d7322461859bc331d758a31486d19a5079ec243fa9f112a8f23b0dd9be69fe3"
+      },
+      "source_release": "datasets/multimodal-releases/vizwiz-gemma-joint-12000-512-v1",
+      "source_release_sha256": "a1abd0347471da916549210a1d4b6a702ecfd2f86aabdbcb1d97f015446c87ba",
+      "steps": 384,
+      "title": "Gemma VizWiz 可答照片加权 LoRA",
+      "train_sha256": "ca308ec5cb6b788eb2c9675161222274f4c5269e6b49cf1db7e2a06dbcdf8385",
+      "trainer": "gemma"
+    }
+  },
+  "admission_evidence": {
+    "same_64_card_placement_as_pilot": true,
+    "placement_request": "981033fe1fe24741b1fe65c0b259aa78",
+    "pilot_steps": [
+      "1103606.7477",
+      "1103606.7481"
+    ],
+    "supersedes_review_path": "coordination/tasks/training-gemma-vizwiz12000-answerweight384-ready-review-r2-20261204.json",
+    "supersedes_review_sha256": "795950aaa08a0938b8afe3a317d520f762c4fb1675e66c351d93bfbbf61e4311",
+    "reviewed_full_dose_sha256": "c85218555079758475ca2d9ae7b451cd5ee873c795462f79f0eea35080b95d59"
+  }
+}

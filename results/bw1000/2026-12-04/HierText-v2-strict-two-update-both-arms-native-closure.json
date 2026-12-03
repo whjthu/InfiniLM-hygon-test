@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "observation": "f5731c47676d4da69624f0f1f34d348c",
+  "plan": "coordination/tasks/training-qwen-hiertext-v2-matched-native-strict-two-update-arms-20261204.json",
+  "plan_sha256": "70f02af248fb49a54bfb174d9a94af49aba1e22a3f335982dcb43814c4f8b691",
+  "paired_train_and_dev_rows": {"train": 42391, "dev": 1000},
+  "recipe": {"effective_batch": 128, "gradient_accumulation": 16, "cards_per_arm": 8, "horizon": 640, "warmup_steps": 20, "scheduler": "cosine"},
+  "arms": {
+    "context_and_crop": {
+      "native_training_step": "1103606.7659", "terminal": "COMPLETED|0:0|00:12:58",
+      "actual_losses": [1.670491099357605, 1.477738857269287],
+      "readback_step": "1103606.7674",
+      "readback_sha256": "92da009f11ba10fcd81cffda8d3b420e520ecdba6bfe4c6fcd3b498fb6ea1c6c",
+      "adapter_sha256": "37089e85054c1c603fd77ddc917b032cecdb090d2cc17434c7c53cb1a84498e0"
+    },
+    "crop_only": {
+      "native_training_step": "1103606.7662", "terminal": "COMPLETED|0:0|00:12:41",
+      "actual_losses": [1.530686378479004, 1.286550760269165],
+      "readback_step": "1103606.7675",
+      "readback_sha256": "1b7c0d09d8a357b7ff4aca5b5864e3a83f4a652bf7deb9c0f80e51d2dcd3e4ed",
+      "adapter_sha256": "ab20e7e2c4ffad97b6260235edffc896e5ae251357a5dc4ef249ba11550f7d0a"
+    }
+  },
+  "readback": {"checkpoint_members_per_arm": 13, "includes_optimizer_scheduler_and_rng": true, "actual_restore_replay_run": false},
+  "confirmed_full_dose_use_sha256": "2755aefba05f11a976cab0f581d3f38e3b2196d2cf1352278e6667f486ab7e5d",
+  "decision": "保留相同的优化器更新次数、样本剂量与盲测边界，准备按顺序运行两个完整训练臂。两步 loss 仅用于入口核验。"
+}
