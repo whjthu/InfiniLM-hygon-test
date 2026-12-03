@@ -1,0 +1,189 @@
+{
+  "schema": 1,
+  "id": "eurosat-geo-d02-dense-rgb-context-native-v2",
+  "title": "EuroSAT RGB 逐像素 NDVI、NDWI、NDBI 估计",
+  "state": "NATIVE_SOURCE_READY_PENDING_ORIGINAL_ALIGNMENT_USE_AND_GPU_READBACK",
+  "source_files": {
+    "tools/geometry_long_training/eurosat_dense_v2/alignment.py": "e87d11aee41ed3ba78a6e18846642bcf4cda01c16f181ebefece3cee677c5d51",
+    "tools/geometry_long_training/eurosat_dense_v2/data_view.py": "eb2f99077d37b6433dd0a2bfeb91863e98524c1ed18af909563d4e97dc175b4f",
+    "tools/geometry_long_training/eurosat_dense_v2/dense.py": "56bff1d01b5c1b0bec0873a6aef3783860275b51f535e836694eac3d44570a44",
+    "tools/geometry_long_training/eurosat_dense_v2/native.py": "21350870bf2351202504b4bc5ce8f5f8876f2f21cd8a254800e514c077e620eb",
+    "tools/geometry_long_training/eurosat_dense_v2/native_srun.py": "866f89576db23779afbb4c3092cbe763d455b5bac8d2dd599c60becca29b477a",
+    "tools/run_eurosat_dense_rgb_baseline.py": "5f21ed86798d6d512ee8e9964b4bede012331a4044e4730aa9351ec85584b69d"
+  },
+  "install_directory": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/eurosat-dense-geo-d02-native-v2",
+  "data": {
+    "receipt": "datasets/multimodal-releases/eurosat-dense-rgb-spectral-landcover-full-v1/receipt.json",
+    "sha256": "340aa446e461d7bc1f6d5309944f418dca7b7d1307eebdef63a0ef369417f076",
+    "original_partitions": {
+      "train": [
+        16774,
+        662
+      ],
+      "dev": [
+        3069,
+        108
+      ],
+      "blind": [
+        2426,
+        104
+      ]
+    },
+    "train_manifest_sha256": "e22b84923de10ff5a76eca4aa3ce8a8305b8ea91a29e3021673a3821235cc151",
+    "release_formal_training_authorized": false,
+    "scope": "单一公开 Sentinel 发布的研究样本，使用共享盘不转存本机。优化器只看到RGB、监督指数和掩码；原始多光谱栅格仅在独立零卡配准中读取。"
+  },
+  "reference": {
+    "handoff_reference": "e888ca2e",
+    "local_original_terminal": "1103606.7521",
+    "verified_native_result": "results/eurosat-dense-rgb-index-dev-cpu-v1/metrics.json",
+    "verified_native_result_sha256": "2f5c09e446a8c95c32dd97daa61acb4b3b3c6b9f7df0910ca13a3f8439feeb5f",
+    "public_report": "results/bw1000/2026-12-04/EuroSAT-GEO-D02-rgb-index-development-cpu-v1.json",
+    "report_sha256": "96800688e22af6a09dc49aaf33271d73ad8e52139b90996d71630faebe8f04ec",
+    "dev_macro_mae_gain_ridge_vs_median": {
+      "ndbi": 0.5121927352071006,
+      "ndvi": 0.2237007461702694,
+      "ndwi_green_nir": 0.08705677530153415
+    },
+    "local_note": "e888ca2e 是交接标识；本机钉的是原 .7521 输出及当前发布报告，未把未找到的短 SHA 当作实际结果 SHA。"
+  },
+  "first_actual_check": {
+    "cards": 0,
+    "resources": "1台，只做位置配准原件，宿主 Python 3.12 + NumPy/Pillow",
+    "directory_preexisting": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/eurosat-dense-geo-d02-native-v2",
+    "wheel": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/control/multimodal-data-observation/tool-deps/tifffile-2025.6.11/tifffile-2025.6.11-py3-none-any.whl",
+    "wheel_sha256": "32effb78b10b3a283eb92d4ebf844ae7e93e151458b0412f38518b4e6d2d7542",
+    "wheel_upstream": "https://pypi.org/project/tifffile/2025.6.11/",
+    "api_argv": [
+      "env",
+      "PYTHONPATH=/public/home/aclsylqidf/hygon-inference-refactor-20261014/control/multimodal-data-observation/tool-deps/tifffile-2025.6.11/tifffile-2025.6.11-py3-none-any.whl",
+      "OPENBLAS_NUM_THREADS=1",
+      "/usr/local/python3.12/bin/python3",
+      "-B",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/eurosat-dense-geo-d02-native-v2/tools/geometry_long_training/eurosat_dense_v2/data_view.py",
+      "--project",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+      "--control",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/eurosat-dense-geo-d02-native-v2/tools/run_eurosat_dense_rgb_baseline.py",
+      "alignment",
+      "--output",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/eurosat-dense-geo-d02-native-v2/visible-band-alignment64.json"
+    ],
+    "selected_cases": 64,
+    "distinct_development_blocks": 64,
+    "acceptance": "位移相关改进≤0.015的比例≥90%，零位移RGB与B04/B03/B02结构相关中位数≥0.75。不合格时回查同名原图、拉伸、翻转、栅格配准，暂不用错误配对训练。"
+  },
+  "training_view": {
+    "stage_prefix": [
+      "/usr/local/python3.12/bin/python3",
+      "-B",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/eurosat-dense-geo-d02-native-v2/tools/geometry_long_training/eurosat_dense_v2/data_view.py",
+      "--project",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+      "--control",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/eurosat-dense-geo-d02-native-v2/tools/run_eurosat_dense_rgb_baseline.py",
+      "seal",
+      "--alignment",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/eurosat-dense-geo-d02-native-v2/visible-band-alignment64.json",
+      "--output",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/eurosat-geo-d02-supervised-only-v2"
+    ],
+    "append_actual": "--alignment-sha 与 C0 后实际结果 SHA",
+    "directory": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/eurosat-geo-d02-supervised-only-v2",
+    "scope": "仅训练与开发输入和实测目标及完整地理块，盲集输入/答案和原始波段均不挂载。岭回归系数拟合一次供两臂使用，不提高原 CPU 开发结果级别。"
+  },
+  "experiment": {
+    "arms": [
+      "point",
+      "spatial"
+    ],
+    "parameter_counts_equal": 4451,
+    "what_changes": "相同4层1×1残差头；spatial在四层各加1/2/4/8像素半径邻域平均；其余完全相同。",
+    "defaults": {
+      "layout": "1台/8卡，global64，每rank8；候选2台/16卡，每rank4。两臂统一选同拓扑。",
+      "updates_per_arm": 1536,
+      "examples_per_arm": 98304,
+      "seed": 38167,
+      "lr": 0.0003,
+      "scheduler": "AdamW / cosine",
+      "loss": "FP32 按像素掩码的 SmoothL1(beta=0.05)，梯度范数裁剪1.0",
+      "save_points": [
+        256,
+        512,
+        768,
+        1024,
+        1280,
+        1536
+      ]
+    },
+    "speed_rule": "先测单节点实际总时间，I/O待与更新分别看；两节点只在同batch实测1.25倍或更高、恢复完整、真实成本合理时采用。",
+    "recovery": "短验2步保留1536 horizon。为真实恢复对照，连续CP1/CP2和CP1新进程继续至CP2；逐模型/优化器/调度、采样游标以及各rank RNG比较。正式同layout启动或用CP512续到1536；不用同一个旧输出目录。",
+    "dose_use_template": {
+      "decision": "authorized_for_requested_dose",
+      "required_scope_field_either": [
+        "formal_training_authorized",
+        "internal_research_full_dose_authorized"
+      ],
+      "frozen_training": {
+        "receipt_sha256": "340aa446e461d7bc1f6d5309944f418dca7b7d1307eebdef63a0ef369417f076",
+        "manifest_sha256": "e22b84923de10ff5a76eca4aa3ce8a8305b8ea91a29e3021673a3821235cc151"
+      },
+      "dose": {
+        "devices": "8或16真实选定",
+        "optimizer_updates": 1536,
+        "effective_batch": 64,
+        "sample_presentations": 98304
+      },
+      "arms": [
+        "point",
+        "spatial"
+      ],
+      "additional_pilot_note": "记录每臂实跑2更新加一次恢复重放1更新。其余长训各1536；提交前单列短验额外图像呈现量与实际批准。"
+    },
+    "resume_gate": "CP512 若和 point 相比没有空间收益，先复核数据对齐、坏分母、邻域池化代价和负证据再决定是否花后续1024步。失败记录真实取样、退出和最近已确认CP。"
+  },
+  "launch": {
+    "script": "tools/geometry_long_training/eurosat_dense_v2/native_srun.py",
+    "mode": "render prints exact srun, worker executes within owned job only",
+    "required_trial_json_keys": [
+      "parent",
+      "nodes",
+      "arm",
+      "phase",
+      "label",
+      "port",
+      "minutes",
+      "memory_mib",
+      "workers_per_rank",
+      "output",
+      "view",
+      "view_sha256",
+      "use",
+      "use_sha256",
+      "control"
+    ],
+    "resume_only": [
+      "resume",
+      "resume_sha256"
+    ],
+    "phases": [
+      "short",
+      "replay",
+      "first512",
+      "full",
+      "continue"
+    ],
+    "resource_state": "未认领实际节点；根协调者逐步依实时占用挑8或16卡并按源 SHA 上游发布。"
+  },
+  "blind": {
+    "common_checkpoint_rule": "闭合两臂各1536后，以开发集两臂三指标平均最小的同一步冻结，平局取早步。需要每臂真实 Slurm C0和全3069开发图/108块；冻结前禁开盲集。",
+    "task": "同一 2426 图，104地理块，全分母。原 RGB 岭回归、point、spatial 三臂。同一 mask 下分指数宏/微MAE，4000 次地理块 bootstrap。",
+    "gate": {
+      "spatial_vs_point_macro_mae_relative_drop": 0.05,
+      "paired_ci95_delta_upper_must_be_negative": true,
+      "per_index_regression_limit": 0.02
+    },
+    "failure": "保留计划图/地块分母与失败回执，失败结果不提升。输出是RGB估计研究模型。"
+  },
+  "verification": "本机实测 JPEG 位移检测、独立训练视图、NaN假位屏蔽、8/16卡参数、用途不符拒绝、同剂量开发选择和配对地理评分。Py3.10解析通过。实际原数据对齐、两步torch训练、恢复及正式任务仍未执行。"
+}

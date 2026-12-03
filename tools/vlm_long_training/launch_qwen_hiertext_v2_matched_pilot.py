@@ -69,7 +69,9 @@ def training_command(tools, model, output, dataset, port):
         "--model": str(model), "--dataset": str(dataset["train"]), "--val_dataset": str(dataset["dev"]),
         "--output_dir": str(output / "model-output"), "--gradient_accumulation_steps": "16",
         "--learning_rate": "5e-5", "--max_steps": "640", "--eval_strategy": "steps", "--eval_steps": "80",
-        "--save_strategy": "steps", "--save_steps": "80", "--save_total_limit": "3", "--truncation_strategy": "raise",
+        "--save_strategy": "steps", "--save_steps": "80", "--save_total_limit": "3",
+        # Swift exposes the template's length exception through delete plus strict dataset handling.
+        "--truncation_strategy": "delete", "--strict": "true",
         "--logging_nan_inf_filter": "false", "--external_plugins": str(tools / "vlm_long_training/progress.py"),
         "--callbacks": "vlm_long_progress",
     })

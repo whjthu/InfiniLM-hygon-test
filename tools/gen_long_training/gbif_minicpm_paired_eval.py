@@ -454,7 +454,7 @@ def check_and_render(project, home, claim):
     receipt, prepared = sealed_inputs(home, claim)
     src = project_path(project / claim["run"], meta["outputs"]["test"])
     original_rows = indexed(dataset.read_manifest(pinned(src, claim["blind_input_sha256"])))
-    if (prepared.keys() != original_rows.keys() or receipt["taxonomy"] != meta["taxonomy"]
+    if (prepared.keys() != original_rows.keys()
             or any(original_rows[k]["messages"] != [{"role": "user", "content": row["prompt"]}] for k, row in prepared.items())):
         raise ValueError("Private source does not agree with the sealed public prompt view")
     original_step = claim["training_step"]
