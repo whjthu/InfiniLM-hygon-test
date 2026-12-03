@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "id": "sdxl-coco4000-min-snr80-v1",
+  "owner": "bw1000",
+  "status": "FROZEN_TARGET_BYTES_CHECKED_AWAITING_SOURCE_INSTALL_AND_FRESH_PLACEMENT",
+  "goal": "在完全相同的 COCO 图文、学习率、样本顺序与噪声下，训练一个维持图文匹配、去噪误差更低的 SDXL Attention LoRA。",
+  "method": "复现 Min-SNR γ=5 的 timestep 损失权重，用原生单样本 FP32 MSE 乘对应权重，开发和盲测沿用未加权 MSE。通过实际 scheduler 仅在初始化时生成 CPU 查找表，每步仍在 CPU 用原 seed 取同一个 timestep，统一发送 GPU，没有新增逐样本设备读回。",
+  "sources": {
+    "paper": "https://arxiv.org/abs/2303.09556",
+    "reference_implementation": "https://raw.githubusercontent.com/huggingface/diffusers/v0.34.0/examples/text_to_image/train_text_to_image_lora_sdxl.py",
+    "base_reference_file": "coordination/tasks/training-sdxl512-cp80-blind-denoising-20261203.json",
+    "base_reference_sha256": "c6c59f56c3e88a29b72ffe33088e47210ecd20714050b126e2f169617dc9b045",
+    "base_tools": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-configurable-resolution-945f17eaff4b8eb2/tools",
+    "loss_weight_helper_sha256": "6fc36a8c395d242204580a7f868c00b9b24fd9fb1aa3e6ea618333821906882b",
+    "isolated_bundle_materializer_sha256": "8466cd81baa255e78e75ce148a22a6ed68a1e8a1e39aca22ae2aa28a50f62103",
+    "observed_generated_launcher_sha256": "a799a2eb4cfbe0aeea7ff11a7917a584747debd01e7f940af3feaab718c0e8aa",
+    "observed_generated_worker_sha256": "f168c02949e1c81580083ae166783ad5de1efe3544552ff19d267703dd7dff4d",
+    "installation": "仅生成一个新路径下的16个小源码文件与source.json，原运行 worker 不改。安装之前用相同程序无 --install 复核目标原件会通过全部 SHA、唯一锚点和编译检查。"
+  },
+  "data": {
+    "root": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1",
+    "manifest_sha256": "098ce415505a1d3b4ea52f12e33bebc993f43d59d3bbe9ad3e5e904bdf49748c",
+    "release_receipt_sha256": "938299381dd1c7382ce16f0640de08b6c364e8994554c82cdd25d2a137547ec2",
+    "expected_admitted_sha256": "90a9e12bf6abb2acb5a2ddb905a8d10fd58014cb3888677d7eb300b9d296c982",
+    "counts": {"train": 4000, "development": 256, "test": 256},
+    "scope": "沿用既有许可清单的小规模研究数据。无需重下载、生成掩码或改动图文。"
+  },
+  "reference": {
+    "step": "1194900.4214",
+    "run": "results/sdxl-gen02-coco4000-ddp16-res512-pilot80-v1",
+    "result_sha256": "cf68a20903f07188ff139fe91175610f060d878fddffed00ee8b57644e493862",
+    "wall_seconds": 5818,
+    "objective": "native-mse",
+    "disjoint_experiments": ["1194900.4343 改计数说明文字", "1194900.4293 用原说明文字及半学习率", "前景权重方案改变像素权重且须另行物化掩码"]
+  },
+  "training": {
+    "scope": "pilot",
+    "updates": 80,
+    "resolution": 512,
+    "precision": "BF16",
+    "gradient_accumulation": 8,
+    "global_batch": 128,
+    "total_exposures": 10240,
+    "checkpoint_interval": 20,
+    "initial_adapter_sha256": "8784eab675398e9be2eb382d21e3765f0f7973d77a23ba234f5b64051187ba78",
+    "seed": 20260911,
+    "learning_rate": 0.0001,
+    "nodes": 2,
+    "cards": 16,
+    "mem_per_node_mib": 224000,
+    "slurm_minutes": 150,
+    "estimated_minutes": [97, 130],
+    "estimate_basis": "同形状、同输入和剂量的 .4214 实际为97分钟，Min-SNR 仅多一个权重表和每样本一次乘法；其实际成本仍需量测。",
+    "label": "sdxl-long-sdxl-coco4000-min-snr80-v1",
+    "output": "results/sdxl-coco4000-min-snr80-v1",
+    "repository_staging_prefix": "incoming/sdxl-coco4000-min-snr80-published-v1",
+    "bundle_install_prefix": "incoming/sdxl-coco4000-min-snr80-native-v1",
+    "placement": {
+      "parent": "1194900",
+      "proposed_nodes": ["f14r3n02", "f14r3n06"],
+      "proposed_port": 38244,
+      "observed_readonly_request": "1dd816983c5941088bd3996dce2b37cb",
+      "observed_readonly_receipt_sha256": "983eec989006897b49032cbfdc8bc546c512d2958131c769c9371cfac882eb34",
+      "observed_utc": "2026-12-03T16:04:33.495473+00:00",
+      "observed_existing_step": "1194900.4192 零卡心跳",
+      "submit_after": "重新核 Slurm GRES、共享留置约定、端口和唯一任务标签。当前观察不是预留。"
+    }
+  },
+  "install_argv": [
+    "/usr/local/python3.12/bin/python3", "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-coco4000-min-snr80-published-v1/tools/sdxl_long_training/materialize_min_snr.py",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-configurable-resolution-945f17eaff4b8eb2/tools",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-coco4000-min-snr80-published-v1/coordination/tasks/training-sdxl512-cp80-blind-denoising-20261203.json",
+    "--reference-sha", "c6c59f56c3e88a29b72ffe33088e47210ecd20714050b126e2f169617dc9b045",
+    "--helper-sha", "6fc36a8c395d242204580a7f868c00b9b24fd9fb1aa3e6ea618333821906882b",
+    "--install", "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-coco4000-min-snr80-native-v1"
+  ],
+  "training_argv": [
+    "/usr/local/python3.12/bin/python3", "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-coco4000-min-snr80-native-v1/tools/sdxl_long_training/launch.py",
+    "execute", "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-coco4000-min-snr80-v1",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1/manifest.jsonl",
+    "--manifest-sha", "098ce415505a1d3b4ea52f12e33bebc993f43d59d3bbe9ad3e5e904bdf49748c",
+    "--parent", "1194900", "--nodes", "f14r3n02", "f14r3n06", "--scope", "pilot", "--port", "38244", "--minutes", "150",
+    "--steps", "80", "--save-steps", "20", "--resolution", "512", "--seed", "20260911", "--learning-rate", "1e-4",
+    "--reference-initial-adapter", "8784eab675398e9be2eb382d21e3765f0f7973d77a23ba234f5b64051187ba78",
+    "--reference-admitted-sha", "90a9e12bf6abb2acb5a2ddb905a8d10fd58014cb3888677d7eb300b9d296c982",
+    "--objective", "min-snr-mse", "--snr-gamma", "5"
+  ],
+  "acceptance": {
+    "function": "锁定16个实际 rank 与完整80次非空 AdamW 更新。CP20/40/60/80 独立校验，持久化实际 scheduler 目标、gamma 和两个表哈希，逐步检查输入哈希与原 .4214 相同。原始终态和每个失败均留档。",
+    "recovery": "只允许同方法、gamma、全局数据和代码签名的正式 checkpoint 恢复。首次训练只走鲜初始化。恢复验收另用一次终端分段与连续轨迹对照，不能由本机编排测试代替。",
+    "effect": "与 .4214 CP80 在同图、同 prompt/噪声/timestep 的候选前冻结测试计划比较。整体未加权 MSE 至少相对下降1%且组级配对95%区间不跨零；另分高、中、低 SNR，保留所有失败；相同生成评分器的 CLIP 不相对下降超过2%。这些是本项目晋级门槛，论文数值不直接继承。",
+    "performance": "报告完整墙钟和排除 checkpoint 的最慢 rank 步耗时、峰值显存及 I/O。无 A100 对照和三个计时重复前不可计正式阶段性能。"
+  },
+  "next_execution": "先核目标端安装包、已存在的原4,000图数据、任何现役作业与端口；经常规认领发布后从全新输出执行现有 Slurm 执行流程，不能使用先前拒绝的掩码物化入口。"
+}
