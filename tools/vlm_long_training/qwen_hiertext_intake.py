@@ -118,13 +118,16 @@ def encode(project, spec, sampled):
 
     if torch.cuda.device_count():
         raise ValueError("This HierText intake uses zero visible accelerator cards")
-    model, processor = get_model_processor(str(under(project, spec["model"])), model_type="qwen3_vl", load_model=False,
-                                           download_model=False, device_map="cpu", attn_impl="sdpa",
-                                           torch_dtype=torch.bfloat16)
-    if model is not None:
-        raise ValueError("Native intake unexpectedly loaded weights")
+    with torch.device("meta"):
+        model, processor = get_model_processor(
+            str(under(project, spec["model"])), model_type="qwen3_vl", return_dummy_model=True,
+            download_model=False, attn_impl="sdpa", torch_dtype=torch.bfloat16,
+        )
+    if model is None or any(not parameter.is_meta for parameter in model.parameters()):
+        raise ValueError("Native intake requires a metadata-only Qwen model")
     template = get_template(processor, template_type="qwen3_vl", max_length=4096, max_pixels=262144,
                             padding_side="right", padding_free=False, truncation_strategy="raise")
+    template.dummy_model = model
     out = []
     for split, data in sampled.items():
         template.set_mode("pt" if split == "test" else "train")
