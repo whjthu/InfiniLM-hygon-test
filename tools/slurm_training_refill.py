@@ -127,6 +127,21 @@ def cycle(project, home, plan, approvals, commit=None, limit=1):
     return dict(schema='infiniops.slurm-training-refill/v1', observed_at=datetime.now(timezone.utc).isoformat(), entries=results)
 
 
+def requested_layout(case):
+    nodes = case.get('nodes')
+    if (not isinstance(nodes, list) or not nodes or any(not isinstance(node, str) or not node for node in nodes)
+            or len(set(nodes)) != len(nodes)):
+        return {}
+    layout = dict(scheduler='slurm', nodes=nodes)
+    if case.get('parent'):
+        layout['parent_allocation'] = case['parent']
+    # This dispatcher admits whole eight-card nodes. Keep the explicit roster even
+    # for planned or blocked cases whose card request has not passed admission.
+    if case['cards'] == 8 * len(nodes):
+        layout['cards_per_node'] = 8
+    return dict(requested_nodes=len(nodes), layout=layout)
+
+
 def inventory(plan, snapshot):
     nodes = set()
     for parent in plan['owned_parents']:
@@ -135,12 +150,21 @@ def inventory(plan, snapshot):
         live = slurm_fields(command('scontrol', 'show', 'job', '-o', parent))
         if live.get('JobState') == 'RUNNING' and live.get('UserId', '').endswith(f'({os.getuid()})'):
             nodes.update(hostnames(live['NodeList']))
-    ready = [r for r in snapshot['entries'].values() if r['status'] == 'READY']
-    production = [r for r in ready if r['production_scope']]
-    qualified = sum(r['review_passed'] for r in production)
-    return dict(owned_nodes=len(nodes), desired_ready=len(nodes) * 3, pending_review=len(production) - qualified,
-                verified_nonproduction=len(ready)-len(production),
-                approved_ready=qualified, deficit=max(0, len(nodes) * 3 - qualified))
+    observed = datetime.fromisoformat(snapshot['observed_at'])
+    ready = {key: r for key, r in snapshot['entries'].items() if r['status'] == 'READY'
+             and datetime.fromisoformat(r['valid_until']) > observed and not r.get('native')}
+    production = {key: r for key, r in ready.items() if r['production_scope']}
+    approved = [key for key, r in production.items() if r['review_passed']]
+    requested_nodes = {key: requested_layout(plan['jobs'][key]).get('requested_nodes') for key in approved}
+    unresolved = [key for key, count in requested_nodes.items() if count is None]
+    lower_bound = sum(count for count in requested_nodes.values() if count is not None)
+    target = len(nodes) * 3
+    return dict(owned_nodes=len(nodes), inventory_unit='nodes', desired_ready=target,
+                approved_ready=None if unresolved else lower_bound,
+                approved_ready_nodes_lower_bound=lower_bound, unresolved_node_requests=unresolved,
+                approved_ready_tasks=len(approved), pending_review=len(production) - len(approved),
+                verified_nonproduction=len(ready) - len(production),
+                deficit=None if unresolved and lower_bound < target else max(0, target - lower_bound))
 
 
 def board_projection(current, plan, snapshot, approval_sha256=None, approval_end=None):
@@ -152,11 +176,12 @@ def board_projection(current, plan, snapshot, approval_sha256=None, approval_end
         if native and native['state'] not in {'PENDING', 'CONFIGURING'}:
             continue
         case = plan['jobs'][key]
-        row = dict(id=key, title=case['title'], requested_cards=case['cards'], priority=case['priority'])
+        row = dict(id=key, title=case['title'], requested_cards=case['cards'], priority=case['priority'],
+                   **requested_layout(case))
         if native:
             row.update(state='submitted', workload_id=native['step'], reason='原生步骤已提交，等待启动。')
         elif state == 'READY':
-            if outcome['review_passed'] and approval_sha256:
+            if outcome['review_passed'] and approval_sha256 and case['production_inventory']:
                 row.update(state='ready', kind='training', observed_at=snapshot['observed_at'],
                            readiness=dict(inputs_sha256=outcome['input_sha256'], recipe_sha256=outcome['recipe_sha256'],
                                           pilot_sha256=outcome['pilot_sha256'], approval_sha256=approval_sha256,
