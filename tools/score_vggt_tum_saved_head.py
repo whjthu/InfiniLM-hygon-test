@@ -70,6 +70,11 @@ def evaluate(project, home, c, out):
         raise ValueError("Base head or aggregator changed")
     head = c["candidate"]
     restored = pinned_state(torch, project / head["path"], head["head_bytes_stat"], head["file_SHA256"])
+    if "checkpoint_head_key" in head:
+        if (restored.get("global_step") != head["global_step"]
+                or restored.get("manifest_sha256") != head["training_manifest_sha256"]):
+            raise ValueError("Saved optimizer step or training dataset differs")
+        restored = restored[head["checkpoint_head_key"]]
     model.camera_head.load_state_dict(restored, strict=True)
     del restored
     if module_sha(model.camera_head) != head["module_SHA256"]:
