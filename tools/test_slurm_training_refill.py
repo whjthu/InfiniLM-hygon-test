@@ -85,7 +85,7 @@ class RefillTests(TestCase):
     def test_ready_requires_approval_and_emits_four_pins(self):
         case = dict(title='Scope', cards=64, priority=1, minutes=90, goal='Goal',
                     production_inventory=True, nodes=[f'n{i}' for i in range(8)])
-        proof = dict(status='READY', review_passed=True, input_sha256='1'*64, recipe_sha256='2'*64,
+        proof = dict(status='WAITING_RESOURCES', review_passed=True, acceptance_checked=True, input_sha256='1'*64, recipe_sha256='2'*64,
                      pilot_sha256='3'*64, preflight_reference='results/proof.json',
                      valid_until='2099-01-01T00:00:00+00:00')
         snapshot = dict(observed_at='now', entries={'scope': proof})
@@ -104,7 +104,9 @@ class RefillTests(TestCase):
         plan = {'owned_parents': ['1'], 'jobs': {
             key: {'nodes': [f'n{i}' for i in range(count)], 'cards': count * 8} for key, count in names.items()}}
         entries = {key: {'status': 'READY', 'valid_until': '2099-01-02T00:00:00+00:00',
-                         'production_scope': key != 'pilot', 'review_passed': key != 'review'} for key in names}
+                         'production_scope': key != 'pilot', 'review_passed': key != 'review',
+                         'acceptance_checked': key not in {'pilot', 'review'}} for key in names}
+        entries['large']['status'] = 'WAITING_RESOURCES'
         entries['running']['native'] = {'step': '1.4', 'state': 'RUNNING'}
         entries['expired']['valid_until'] = '2098-12-01T00:00:00+00:00'
         snapshot = dict(observed_at='2099-01-01T00:00:00+00:00', entries=entries)
@@ -137,9 +139,17 @@ class RefillTests(TestCase):
             expiry = datetime(2098, 1, 1, tzinfo=timezone.utc)
             with (patch.object(refill, "command") as scheduler, patch.object(refill, "admit") as admit,
                   patch.object(refill, "dispatch") as dispatch):
+                snapshot = {'observed_at': '2097-01-01T00:00:00+00:00', 'entries': {'job': {
+                    'status': 'WAITING_RESOURCES', 'review_passed': True}}}
+                refill.mark_reviewed_inventory(root, home, plan, 'p'*64, snapshot, approvals, 'a'*64, expiry)
+                self.assertTrue(snapshot['entries']['job']['acceptance_checked'])
+                self.assertFalse((home / 'accepted').exists())
                 one = refill.accept_reviewed(root, home, plan, "p"*64, approvals, "a"*64, expiry)
                 two = refill.accept_reviewed(root, home, plan, "p"*64, approvals, "a"*64, expiry)
                 self.assertEqual(one["entries"], two["entries"])
+                del snapshot['entries']['job']['acceptance_checked']
+                refill.mark_reviewed_inventory(root, home, plan, 'p'*64, snapshot, approvals, 'a'*64, expiry)
+                self.assertNotIn('acceptance_checked', snapshot['entries']['job'])
                 self.assertEqual(len(list((home / "accepted").glob("*.json"))), 1)
                 waiting, = refill.board_acceptance(dict(entries=[]), plan, two, root, home)["entries"]
                 self.assertEqual(waiting["state"], "accepted")
@@ -150,6 +160,13 @@ class RefillTests(TestCase):
                 scheduler.assert_not_called()
                 admit.assert_not_called()
                 dispatch.assert_not_called()
+                case['data_use'] = {'full_scope_review_needed': True}
+                outcome = {'status': 'WAITING_RESOURCES', 'review_passed': True}
+                blocked = {'observed_at': '2097-01-01T00:00:00+00:00', 'entries': {'job': outcome}}
+                refill.mark_reviewed_inventory(root, home, plan, 'p'*64, blocked, approvals, 'a'*64, expiry)
+                self.assertNotIn('acceptance_checked', outcome)
+                self.assertEqual(refill.board_projection({'entries': []}, plan, blocked, 'a'*64, expiry)['entries'][0]['state'], 'blocked')
+                del case['data_use']
             tickets = refill.accepted_records(home, "p"*64, approvals, "a"*64)
             approved = {key: ticket["preflight_sha256"] for key, ticket in tickets.items()}
             ready = dict(status="READY", preflight_sha256=entry["preflight_sha256"])

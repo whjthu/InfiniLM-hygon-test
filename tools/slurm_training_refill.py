@@ -121,6 +121,11 @@ def cycle(project, home, plan, approvals, commit=None, limit=1):
             if prior:
                 results[key].update(prior)
                 continue
+            try:
+                require_full_data_use(project, case)
+            except (OSError, ValueError, KeyError) as error:
+                results[key].update(status='DATA_USE_BLOCKED', reason=str(error))
+                continue
             outcome = dispatch(project, home, {key: entry}, commit)[key]
             results[key].update(status=outcome['state'], launch=outcome)
             if outcome['state'] == 'LAUNCHER_STARTED':
@@ -147,48 +152,83 @@ def requested_layout(case):
     return dict(requested_nodes=len(nodes), layout=layout)
 
 
+def require_full_data_use(project, case):
+    data_use = case.get("data_use", {})
+    authorization = data_use.get("full_scope_receipt")
+    if "full_scope_review_needed" in data_use and (data_use["full_scope_review_needed"] is not False or not authorization):
+        raise ValueError("The data-use review does not cover the full training dose")
+    if authorization and digest(under(project, authorization["path"])) != authorization["sha256"]:
+        raise ValueError("The full-dose data-use evidence changed")
+
+
+def acceptance_ticket(project, home, key, case, plan_sha, approved_preflight, approval_sha, approval_end, now):
+    """Validate a complete review without touching Slurm or writing an acceptance."""
+    if not approval_sha or approval_end <= now:
+        raise ValueError("Acceptance requires a current review of the exact plan")
+    if (project / 'control/training-submission-queue/superseded' / f'{key}.json').is_file():
+        raise ValueError('This queue entry already has a superseding terminal step')
+    layout = requested_layout(case)
+    if not case["production_inventory"] or not layout or layout["layout"].get("cards_per_node") != 8:
+        raise ValueError("Acceptance requires a real full-dose training and its reviewed whole-node layout")
+    require_full_data_use(project, case)
+    if (home / f"{key}-intent.json").exists() or ("output" in case and
+            output_started(under(project, case["output"]), case["trainer"])):
+        raise ValueError("The original submission already started; reconcile it before accepting")
+    entry = read(home / f"{key}-refill-preflight.json")
+    proof = under(project, entry["preflight"])
+    pilot = case["pilot_evidence"]
+    if (entry["case"] != case or entry["preflight_sha256"] != approved_preflight
+            or digest(proof) != approved_preflight or digest(under(project, pilot["path"])) != pilot["sha256"]):
+        raise ValueError("Acceptance requires that the reviewed preflight and pilot still match")
+    valid_until = min(approval_end, datetime.fromisoformat(entry["valid_until"]))
+    if valid_until <= now:
+        raise ValueError("Acceptance evidence has expired")
+    recipe = json.dumps(case, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+    return dict(acceptance_id=sha256(f"{plan_sha}:{key}".encode()).hexdigest(), stable_id=key, plan_sha256=plan_sha,
+                input_sha256=case["dataset_sha256"], recipe_sha256=sha256(recipe).hexdigest(),
+                preflight_sha256=approved_preflight,
+                preflight_reference=proof.relative_to(project).as_posix(), pilot_sha256=pilot["sha256"],
+                approval_sha256=approval_sha, valid_until=valid_until.isoformat(), **layout)
+
+
 def accept_reviewed(project, home, plan, plan_sha, approvals, approval_sha, approval_end):
     """Persist verified intent without calling Slurm or reserving a device."""
     now = datetime.now(timezone.utc)
-    if not approvals or not approval_sha or approval_end <= now:
+    if not approvals:
         raise ValueError("Acceptance requires a current review of the exact plan")
     results = {}
     ledger = home / "accepted"
-    ledger.mkdir(exist_ok=True)
     for key, approved_preflight in sorted(approvals.items()):
-        case = plan["jobs"][key]
-        if (project / 'control/training-submission-queue/superseded' / f'{key}.json').is_file():
-            raise ValueError('This queue entry already has a superseding terminal step')
-        if not case["production_inventory"] or not requested_layout(case):
-            raise ValueError("Acceptance requires a real full-dose training and an explicit node layout")
-        entry = read(home / f"{key}-refill-preflight.json")
-        proof = under(project, entry["preflight"])
-        pilot = case["pilot_evidence"]
-        if (entry["case"] != case or entry["preflight_sha256"] != approved_preflight
-                or digest(proof) != approved_preflight or digest(under(project, pilot["path"])) != pilot["sha256"]):
-            raise ValueError("Acceptance requires that the reviewed preflight and pilot still match")
-        valid_until = min(approval_end, datetime.fromisoformat(entry["valid_until"]))
-        if valid_until <= now:
-            raise ValueError("Acceptance evidence has expired")
-        identity = sha256(f"{plan_sha}:{key}".encode()).hexdigest()
-        target = ledger / f"{identity}.json"
-        recipe = json.dumps(case, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
-        ticket = dict(acceptance_id=identity, stable_id=key, plan_sha256=plan_sha,
-                      input_sha256=case["dataset_sha256"], recipe_sha256=sha256(recipe).hexdigest(),
-                      preflight_sha256=approved_preflight,
-                      preflight_reference=proof.relative_to(project).as_posix(), pilot_sha256=pilot["sha256"],
-                      approval_sha256=approval_sha, valid_until=valid_until.isoformat(), **requested_layout(case))
+        ticket = acceptance_ticket(project, home, key, plan["jobs"][key], plan_sha, approved_preflight,
+                                   approval_sha, approval_end, now)
+        target = ledger / f'{ticket["acceptance_id"]}.json'
         if target.exists():
             original = read(target)
             if {k: original.get(k) for k in ticket} != ticket:
                 raise ValueError("A stable acceptance cannot be rebound to different evidence")
         else:
-            if (home / f"{key}-intent.json").exists():
-                raise ValueError("The original submission has an intent; reconcile it before accepting")
             original = dict(ticket, accepted_at=now.isoformat())
             publish(target, original)
         results[key] = original
     return dict(schema="infiniops.slurm-training-acceptance/v1", observed_at=now.isoformat(), entries=results)
+
+
+def mark_reviewed_inventory(project, home, plan, plan_sha, snapshot, approvals, approval_sha, approval_end):
+    now = datetime.fromisoformat(snapshot["observed_at"])
+    for key, approved_preflight in approvals.items():
+        outcome = snapshot["entries"][key]
+        if outcome["status"] not in {"READY", "WAITING_RESOURCES"} or not outcome.get("review_passed"):
+            continue
+        try:
+            ticket = acceptance_ticket(project, home, key, plan["jobs"][key], plan_sha, approved_preflight,
+                                       approval_sha, approval_end, now)
+        except (OSError, ValueError, KeyError) as error:
+            outcome["acceptance_check_error"] = str(error)
+            continue
+        if (home / "accepted" / f'{ticket["acceptance_id"]}.json').is_file():
+            outcome["acceptance_recorded"] = True
+        else:
+            outcome["acceptance_checked"] = True
 
 
 def board_acceptance(current, plan, accepted, project, home):
@@ -232,10 +272,10 @@ def inventory(plan, snapshot):
         if live.get('JobState') == 'RUNNING' and live.get('UserId', '').endswith(f'({os.getuid()})'):
             nodes.update(hostnames(live['NodeList']))
     observed = datetime.fromisoformat(snapshot['observed_at'])
-    ready = {key: r for key, r in snapshot['entries'].items() if r['status'] == 'READY'
-             and datetime.fromisoformat(r['valid_until']) > observed and not r.get('native')}
-    production = {key: r for key, r in ready.items() if r['production_scope']}
-    approved = [key for key, r in production.items() if r['review_passed']]
+    ready = {key: r for key, r in snapshot['entries'].items() if r['status'] in {'READY', 'WAITING_RESOURCES'}
+             and r.get('valid_until') and datetime.fromisoformat(r['valid_until']) > observed and not r.get('native')}
+    production = {key: r for key, r in ready.items() if r['production_scope'] and not r.get('acceptance_recorded')}
+    approved = [key for key, r in production.items() if r.get('acceptance_checked')]
     requested_nodes = {key: requested_layout(plan['jobs'][key]).get('requested_nodes') for key in approved}
     unresolved = [key for key, count in requested_nodes.items() if count is None]
     lower_bound = sum(count for count in requested_nodes.values() if count is not None)
@@ -244,7 +284,8 @@ def inventory(plan, snapshot):
                 approved_ready=None if unresolved else lower_bound,
                 approved_ready_nodes_lower_bound=lower_bound, unresolved_node_requests=unresolved,
                 approved_ready_tasks=len(approved), pending_review=len(production) - len(approved),
-                verified_nonproduction=len(ready) - len(production),
+                accepted_waiting_tasks=sum(bool(r.get('acceptance_recorded')) for r in ready.values()),
+                verified_nonproduction=sum(r['status'] == 'READY' and not r['production_scope'] for r in ready.values()),
                 deficit=None if unresolved and lower_bound < target else max(0, target - lower_bound))
 
 
@@ -269,16 +310,19 @@ def board_projection(current, plan, snapshot, approval_sha256=None, approval_end
             row.update(state='accepted', kind='training', acceptance=acceptance,
                        observed_at=snapshot['observed_at'],
                        reason=outcome.get('reason') or '执行器已接单，等待原生步骤。')
+        elif state in {'READY', 'WAITING_RESOURCES'} and outcome.get('acceptance_checked') and approval_sha256:
+            row.update(state='ready', kind='training', observed_at=snapshot['observed_at'],
+                       readiness=dict(inputs_sha256=outcome['input_sha256'], recipe_sha256=outcome['recipe_sha256'],
+                                      pilot_sha256=outcome['pilot_sha256'], approval_sha256=approval_sha256,
+                                      evidence=outcome['preflight_reference'], expected_result=case['goal'],
+                                      max_runtime_seconds=case['minutes']*60,
+                                      valid_until=min(datetime.fromisoformat(outcome['valid_until']), approval_end).isoformat()))
+            if state == 'WAITING_RESOURCES':
+                row['reason'] = '执行器可接单，启动仍需等待所需节点。'
+        elif state in {'READY', 'WAITING_RESOURCES'} and case.get('data_use', {}).get('full_scope_review_needed') is True:
+            row.update(state='blocked', reason='现有数据用途只覆盖短验，完整训练范围尚待核验。')
         elif state == 'READY':
-            if outcome['review_passed'] and approval_sha256 and case['production_inventory']:
-                row.update(state='ready', kind='training', observed_at=snapshot['observed_at'],
-                           readiness=dict(inputs_sha256=outcome['input_sha256'], recipe_sha256=outcome['recipe_sha256'],
-                                          pilot_sha256=outcome['pilot_sha256'], approval_sha256=approval_sha256,
-                                          evidence=outcome['preflight_reference'], expected_result=case['goal'],
-                                          max_runtime_seconds=case['minutes']*60,
-                                          valid_until=min(datetime.fromisoformat(outcome['valid_until']), approval_end).isoformat()))
-            else:
-                row.update(state='planned', reason='数据和作业预检通过，待单项审核。')
+            row.update(state='planned', reason='数据和作业预检通过，待单项审核。')
         elif state in {'LAUNCHER_STARTED', 'AWAITING_NATIVE_ACCOUNTING'}:
             row.update(state='planned', reason='原提交已启动，等待 Slurm 步号。')
         elif state == 'WAITING_RESOURCES':
@@ -345,11 +389,11 @@ def main():
                     publish(board, board_acceptance(read(board), plan, accepted, project, home))
                 print(json.dumps(accepted, ensure_ascii=False, allow_nan=False), flush=True)
                 return
-            tickets = {}
+            tickets = accepted_records(home, args.sha256, approvals, approval_sha256)
             if args.consume_accepted:
-                tickets = accepted_records(home, args.sha256, approvals, approval_sha256)
                 approvals = {key: ticket["preflight_sha256"] for key, ticket in tickets.items()}
             snapshot = cycle(project, home, plan, approvals, args.published_commit, args.limit)
+            mark_reviewed_inventory(project, home, plan, args.sha256, snapshot, approvals, approval_sha256, approval_end)
             snapshot['stock'] = inventory(plan, snapshot)
             publish(home / 'latest.json', snapshot)
             if args.publish_board:
