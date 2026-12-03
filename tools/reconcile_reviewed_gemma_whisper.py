@@ -63,9 +63,12 @@ def reconcile(project, home, spec):
             for item in matches:
                 entry = dict(id=case["id"], **item, requested_cards=case["cards"], **requested_layout(case))
                 if item["state"] == "RUNNING":
-                    step = slurm_fields(command("scontrol", "show", "step", "-o", item["step"]))
-                    if step["Name"] != item["label"] or step["StepId"] != item["step"]:
+                    candidates = (slurm_fields(line) for line in
+                                  command("scontrol", "show", "step", "-o", item["step"]).splitlines())
+                    rows = [row for row in candidates if row.get("StepId") == item["step"]]
+                    if len(rows) != 1 or rows[0]["Name"] != item["label"]:
                         raise ValueError("Native Slurm step changed during reconciliation")
+                    step = rows[0]
                     if key == "whisper":
                         try:
                             entry.update(bind_whisper(project, home, case, item, step))
