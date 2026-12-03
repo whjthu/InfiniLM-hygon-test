@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "owner": "bw1000",
+  "id": "qwen-ppt01-editable-384-dcu64-v1",
+  "state": "NATIVE_PREFLIGHT_PASSED_AWAITING_SINGLE_GPU_SUBMISSION",
+  "purpose": "冻结原版 Qwen3-VL-8B-Instruct 的视觉塔及对齐器，在原创教学和办公幻灯片上做 384 次真实 LoRA SFT 更新。领域目标是从截图复原文本、布局、可编辑表格及可编辑柱状图。此作业产出仅 JSON SFT 对照臂，供后续独立检查渲染反馈的增益。",
+  "data": {
+    "public_release": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/ppt01-original-editable-pages-14000-v1",
+    "public_release_receipt_sha256": "56a3eeeb8441a80945cf85ebe7c27395199ff81b4d8d996776080a278bc6689e",
+    "public_files_sha256": {
+      "dev.jsonl": "26bd03ea06de17cdf3968a1c6c620ef31cf42204fa445e30cc07b4d3d16526f8",
+      "images.jsonl": "f78d4de2257341371213bb847f6ff3f4e5e4e432b9f2c659849b7d9f0e25a0d2",
+      "test.jsonl": "d3d1372b07289f4340501e59a788b921c3c030c9d55ca50e3e243936e46dff37",
+      "train.jsonl": "81015d91d31c02edf9f45970043c017102b1bb52e47d14db32fbe0637a0108fe"
+    },
+    "counts": {
+      "dev": 1000,
+      "test": 1000,
+      "train": 12000
+    },
+    "separate_template_families": {
+      "dev": 12,
+      "test": 12,
+      "train": 96
+    },
+    "native_jpeg_view": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/ppt01-full-release-audit-native-jpeg-v1/native-jpeg",
+    "native_manifest_sha256": "e309d556d804fbb4b34358a76868fb97ab720a90a56e9b5cd77b6a4c1f069b6f",
+    "native_contract_sha256": "9295aae59dfb066b7c0f41657463d32bbc02b1893b1c768688e94f0698694d3f",
+    "native_jpeg_receipt_sha256": "2994b42e582e4de87ea029561f3777acfbf8fb15d9230e658f2bc250a0ea4d92",
+    "independent_full_audit_sha256": "38b915af195830b6fe08cace5b6b8160bb29d4caea8da4ca0c2112b380b3d153",
+    "source_and_view_jobs": [
+      "1103606.7584",
+      "1103606.7603"
+    ],
+    "usage": "项目原创教育与办公内容，用于本项目训练与验证。仅 train/dev JPEG 数据绑定训练容器。"
+  },
+  "source": {
+    "launcher": "incoming/qwen-refill-r3-registry-fix-b3e82111/tools/m01_bootstrap_trace.py",
+    "launcher_sha256": "372255120ac67fc8fbab80e684aa6401b7063c335848e56854e759e89cfe9044",
+    "recipe": {
+      "base": "Qwen3-VL-8B-Instruct",
+      "bf16": true,
+      "freeze_aligner": true,
+      "freeze_vision": true,
+      "gradient_checkpointing": true,
+      "lora_alpha": 32,
+      "lora_dropout": 0.05,
+      "lora_rank": 16,
+      "max_length": 4096,
+      "optimizer": "AdamW",
+      "scheduler": "cosine",
+      "sdpa": true,
+      "seed": 42,
+      "warmup_updates": 12
+    },
+    "worker": "incoming/qwen-eurosat-utc-worker-v1/tools",
+    "worker_sources": {
+      "cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+      "cluster_workbench_training.py": "2742b7be0104421576fdc29b85af86ee060794dfe9eb78796e0ddebe01949b43",
+      "collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+      "m01_training.py": "ccea4368d3c34da5bb37aaed904504356b235c43339a02e2d1ba6008437e01f1",
+      "m01_training_log.py": "628762b95bbd971385c2a6e699f6744ac6676b9236d6e74a30d6009f245c8810",
+      "prepare_m01_textvqa.py": "131aa376f6f162c961e61fde3f397c30850186665ff89ef8961718b5d4826892",
+      "run_training_flow.py": "22b3e7e942f346ae69973f16cc34784ba065f5c2301b98cc756b0a9b310ae75b",
+      "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+      "vlm_long_training/progress.py": "53d32a85a4f592aefdc75b55dbca4c93501a72c6e43f8a824b22d3ec2e62deab"
+    }
+  },
+  "gpu": {
+    "parent": "1103606",
+    "nodes": [
+      "f13r1n01",
+      "f13r1n02",
+      "f13r1n03",
+      "f13r1n04",
+      "f13r1n05",
+      "f13r1n07",
+      "f13r1n08",
+      "f13r1n09"
+    ],
+    "alternates_observed": [
+      "f13r1n10",
+      "f13r1n11",
+      "f13r1n12",
+      "f13r1n13"
+    ],
+    "dcu_per_node": 8,
+    "world_size": 64,
+    "microbatch_per_rank": 1,
+    "gradient_accumulation": 2,
+    "effective_batch": 128,
+    "updates": 384,
+    "logical_exposures": 49152,
+    "optimizer_state": "fresh",
+    "optimizer_lr": 5e-05,
+    "max_pixels": 262144,
+    "cpu": "Slurm 默认",
+    "mem_mib_per_node": 224000,
+    "walltime_minutes": 480,
+    "port": 47926,
+    "label": "m01-trace-qwen-ppt01-editable-384-dcu64-v1",
+    "model_dir": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/training-qwen-original-public-model-v1/model"
+  },
+  "submit_argv": [
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/qwen-refill-r3-registry-fix-b3e82111/tools/m01_bootstrap_trace.py",
+    "--project",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+    "--data",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/ppt01-full-release-audit-native-jpeg-v1/native-jpeg",
+    "--run",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/qwen-ppt01-editable-384-dcu64-v1",
+    "--source",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/qwen-eurosat-utc-worker-v1/tools",
+    "--parent",
+    "1103606",
+    "--nodes",
+    "f13r1n01",
+    "f13r1n02",
+    "f13r1n03",
+    "f13r1n04",
+    "f13r1n05",
+    "f13r1n07",
+    "f13r1n08",
+    "f13r1n09",
+    "--steps",
+    "384",
+    "--learning-rate",
+    "5e-5",
+    "--minutes",
+    "480",
+    "--port",
+    "47926",
+    "--dataset-contract",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/ppt01-full-release-audit-native-jpeg-v1/native-jpeg/dataset-contract.json"
+  ],
+  "preflight": {
+    "at": "2026-12-03T20:50:21.099508+00:00",
+    "request": "af99b886b53a4540b4bb3c39a5473716",
+    "wrapper_sha256": "0dfe66b7e3a119f5ca16a7074e718239dfc8c33a07924e2d8108385c16ce29a7",
+    "retained_media_mounts": [
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/ppt01-full-release-audit-native-jpeg-v1/native-jpeg/data/images:/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/ppt01-full-release-audit-native-jpeg-v1/native-jpeg/data/images:ro"
+    ],
+    "worker_files_verified": 9,
+    "independent_sampled_jpeg_rehashes": {
+      "dev": 32,
+      "train": 64
+    },
+    "rescheduling": "派发前再次核准父作业状态、准确每卡所有者、其他任务保留、真实端口及输出目录唯一性。若换节点，重新执行同入口 --preflight-only 并登记实际节点。",
+    "file_reverification": "共享盘原件已逐页独立复核，派生运行逐个检查实际 JPEG 并用清单绑定字节。预检重新绑定两个 manifest 并独立重哈希 96 张；原 worker 还检查所有 train/dev 媒体在容器中可见，并抽查 JPEG 文件头。无移动、改写或可见性异常时无需重复逐文件全量审计。"
+  },
+  "pilot": {
+    "data_count": {
+      "dev": 64,
+      "test": 64,
+      "train": 256
+    },
+    "original_step": "1103606.7598",
+    "original_result_sha256": "1abfe5aa11cedc5d3c4faae57fc1366f1f6cfa78300bfbd15bbe32257e1b4792",
+    "adapter_sha256": "b9767a6a72a2776c440871e2200037371f60e9386c56c60fa58a8f0028cdc2fa",
+    "status": "原生工程试训独立完成，两步确认参数变化，使用独立工程数据。两步及独立64盲仅分别提供训练链和评测链的工程证据。"
+  },
+  "acceptance": {
+    "training": "保留实际 Slurm 号、原生会计完成 0:0、逐步有限 loss/梯度、真实384步和可加载 CP384。保存 LoRA 权重、优化器、调度器及全部64 rank RNG；按原100步频率保留中间检查点及原始指标。恢复对照需要独立认领才验收。",
+    "quality_evidence": "独立固定1,000盲图、12个互斥模板家族。公开原始PNG、同prompt、贪心和1024新token上限，比较裸底座与CP384。分别报告JSON格式、原生可编辑PPTX、文本F1、表格单元格、柱图标签和值、元素框IoU、越界和重叠。缺失、截断、无效计入原分母。先冻结两臂预测文件，单独读取私有金标并按家族计算配对置信区间。",
+    "blind_test_manifest_sha256": "d3d1372b07289f4340501e59a788b921c3c030c9d55ca50e3e243936e46dff37",
+    "blind_image_manifest_sha256": "f78d4de2257341371213bb847f6ff3f4e5e4e432b9f2c659849b7d9f0e25a0d2",
+    "separate_scope": "正式盲评须绑定 CP384 和金标实际 SHA，再单独对账及执行。没有实际领域效果和渲染反馈收益证据。"
+  }
+}

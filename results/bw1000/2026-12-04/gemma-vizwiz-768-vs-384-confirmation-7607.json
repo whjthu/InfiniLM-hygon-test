@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "claim": "coordination/tasks/eval-gemma-vizwiz-768-vs-384-confirmation-20261204.json",
+  "train_steps": {
+    "control": {"slurm": "1103606.7363", "optimizer_updates": 384, "elapsed_seconds": 8237},
+    "candidate": {"slurm": "1103606.7438", "optimizer_updates": 768, "elapsed_seconds": 15907}
+  },
+  "evaluation": {
+    "slurm": "1103606.7607",
+    "terminal": "COMPLETED 0:0",
+    "elapsed_seconds": 219,
+    "cards": 8,
+    "images_per_arm": 256,
+    "answerable_images": 128,
+    "unanswerable_images": 128,
+    "plan_sha256": "e3a887596150f8a30e78029be1f16d1a45b211299bb0bf05625a4def35d9c3be",
+    "score": "results/gemma-vizwiz-768-vs-384-confirmation-v1/score.json",
+    "score_sha256": "b56e7affb6a70743edfe648cdd22743fc3c73b65dda5f647a9e652b47b7f8890",
+    "predictions_manifest_sha256": "9d5014cd5bca869eebc2e06017ef3a641ee2144d2988a482120aeda7db337f56"
+  },
+  "arms": {
+    "baseline": {"vqa_score": 0.0, "ok": 108, "cap": 148},
+    "cp384": {"vqa_score": 0.763671875, "answerable_false_refusal": 0.140625, "unanswerable_refusal": 0.8671875, "ok": 256},
+    "cp768": {"vqa_score": 0.76640625, "answerable_false_refusal": 0.125, "unanswerable_refusal": 0.859375, "ok": 256}
+  },
+  "candidate_minus_control": {
+    "absolute_vqa": 0.002734375,
+    "image_paired_interval_95": [-0.02578125, 0.030859375],
+    "answerable_false_refusal": -0.015625,
+    "unanswerable_refusal": -0.0078125
+  },
+  "decision": "Keep CP384 as the existing VizWiz reference under this decode protocol. Extending the schedule did not meet either preregistered quality gain and took 1.93 times the training wall time. The base arm hit the token cap on 148/256, so its frozen score cannot establish unconstrained base quality. Keep both artifacts and their full denominators."
+}

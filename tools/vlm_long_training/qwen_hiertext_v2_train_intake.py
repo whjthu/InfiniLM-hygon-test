@@ -2,7 +2,7 @@
 
 from argparse import ArgumentParser
 from contextlib import ExitStack
-from hashlib import file_digest, sha256
+from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -15,8 +15,11 @@ PROMPTS = {
 
 
 def digest(path):
+    checksum = sha256()
     with path.open("rb") as source:
-        return file_digest(source, "sha256").hexdigest()
+        for chunk in iter(lambda: source.read(1 << 20), b""):
+            checksum.update(chunk)
+    return checksum.hexdigest()
 
 
 def example(row, arm):

@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "state": "AWAITING_GPU_ADMISSION",
+  "label": "qwen-eurosat-512-matched-closed10-eval-v1",
+  "purpose": "在同一批 2,426 张独立地理留出图上，与原版 Qwen3-VL-8B 同时比较等训练剂量的平铺和层级监督。",
+  "parent": "1103606",
+  "nodes": [
+    "f12r2n13"
+  ],
+  "cards": 1,
+  "memory_MiB": 96000,
+  "minutes": 180,
+  "accounting_start": "2026-12-03",
+  "rows": 2426,
+  "groups": 104,
+  "output": "results/eurosat-qwen3vl-512-matched-closed10-v1",
+  "installation": "incoming/eurosat-matched-closed10-evaluation-v1",
+  "container": "containers/dtk26-sandbox-r1",
+  "framework": "results/training-qwen-a68952c-swift-initial-CPU-v1/framework",
+  "read_only_mounts": {
+    "/processor": "results/training-minicpm-hygon-processor-r2/cpu/runtime-site",
+    "/vision": "results/training-qwen-vision014-CPU-v2/vision",
+    "/swift-runtime": "results/training-vlm-swift-offline-runtime-v1"
+  },
+  "source_files": {
+    "tools/vlm_long_training/launch_eurosat_closed10.py": "f88a00e44d54c02891f8a7d08f9634784cdc8294011097b018f13f04189ac7ca",
+    "tools/vlm_long_training/predict_eurosat_closed10.py": "10e1cea92fa3dde4cd34f70d5f0fd565abf1fd25099a7199b234cd8b1c711c49",
+    "tools/vlm_long_training/score_eurosat_hierarchy_pair.py": "c36590f02e8388b677aa48ae59c65f03cbb945d3bca880924494b85863b197ce",
+    "tools/dispatch_domain_training_batch.py": "628128f10cda11162ad018e79efecf09f690692d9f9f73c695ba7461cf42bbcb",
+    "node-holds/infiniops-slurm-node-hold.json": "417a81b80b826677a00e636d75879bb51ae03a9c97b4dfff31cfd371bd5dd779",
+    "node-holds/user-slurm-node-holds.json": "96b757b338e00c80c092ccc67550355bc6f15986ada79d0d0420a3c9e79155c5"
+  },
+  "inputs": {
+    "plan": {
+      "path": "incoming/eurosat-matched-closed10-native-binding-v2/plan.json",
+      "sha256": "d7e38291ddd9cae79d706f2fd72f79b57765aedffc6b6c33b5316bdd21d540fd"
+    },
+    "runtime": {
+      "path": "incoming/eurosat-matched-closed10-native-binding-v2/runtime.json",
+      "sha256": "eb556cc1285063f7a1cd83e77ec0ff5c0c0ae34821716885be7dfca19c1672a1"
+    },
+    "prompts": {
+      "path": "incoming/eurosat-matched-closed10-cpu-readback-v1/blind-seal/prompts.json",
+      "sha256": "591c6225e7d35824119dd66564b841cbeba356160ce422a16bc94f78cb6e2149"
+    },
+    "blocks": {
+      "path": "incoming/eurosat-matched-closed10-cpu-readback-v1/blind-seal/blocks.private.json",
+      "sha256": "fe801f2f5731d010349a11592b4da3fe770f9229fcf04a81594614d1a3cee5aa"
+    },
+    "seal_receipt": {
+      "path": "incoming/eurosat-matched-closed10-cpu-readback-v1/blind-seal/receipt.json",
+      "sha256": "3e87cd0607f3f1cf6e74d19343064c27b7916152912cb8b6dfa05561cb38b6e2"
+    },
+    "development_prompts": {
+      "path": "incoming/eurosat-matched-closed10-native-binding-v2/development-fixture.json",
+      "sha256": "5d33e4d7733296b28539b173379e0cf0c39dd48d2969e4de3bca77f00a45cd39"
+    },
+    "development_receipt": {
+      "path": "incoming/eurosat-matched-closed10-native-binding-v2/processor-result.json",
+      "sha256": "da9e83b9945b65c34b1cdbc3eea5cd0eee6f3ac01b29e092539f19172be0ebdb"
+    }
+  },
+  "adapters": {
+    "flat": {
+      "step": "1194900.4358",
+      "training_run": "results/qwen-eurosat-rgb-qwen3vl512-64-v1",
+      "checkpoint": "results/qwen-eurosat-rgb-qwen3vl512-64-v1/model-output/checkpoint-512",
+      "members": {
+        "adapter_config.json": "b766f4996c7326c757f3f707fef6aab3fbde75ec1d82f488796b4684bc7b6e6a",
+        "adapter_model.safetensors": "b5605e3e413348ff9884f89ee80d9fca7ecdd99190e0c51295f7aec0b6478fc5",
+        "trainer_state.json": "ae84d5402bc733e7c7726f71c1b0074fd101ea5f21c45cf44afe4fb2fec1cdc3"
+      },
+      "result_sha256": "83f94112aae0a038c375b879a02c576ecbbc7200a7a0059417fa950da1e983f7",
+      "submission_sha256": "9f1fef8a22d4f244832048ea3454e5351b6732c0a2812e06b72fc61703b48e79"
+    },
+    "hierarchy": {
+      "step": "1103606.7452",
+      "training_run": "results/qwen-eurosat-rgb-hierarchy512-64-v1",
+      "checkpoint": "results/qwen-eurosat-rgb-hierarchy512-64-v1/model-output/checkpoint-512",
+      "members": {
+        "adapter_config.json": "738b6a3453b3f00d8855e2e252de686436e844631d16aaebf2647aa0101ed0ea",
+        "adapter_model.safetensors": "151f3d1ef50d79552a88b437c5bfba6806f2108eec0aede43a915fc4cc53677a",
+        "trainer_state.json": "350d9cf6c32811bd9d1cc88462149375393bec7203d727182a7385be394d7435"
+      },
+      "result_sha256": "dea45744a128199c645edfa3bb958ce4e21aa8388ea56e021cecab542c4198e8",
+      "submission_sha256": "44ef9bfa0d6f0f7750729714fb795e9d2b249076a8f0e3d435dfe552d737955a"
+    }
+  },
+  "preflight_argv": [
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/eurosat-matched-closed10-evaluation-v1/tools/vlm_long_training/launch_eurosat_closed10.py",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/eurosat-matched-closed10-evaluation-v1"
+  ],
+  "submit_argv": [
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/eurosat-matched-closed10-evaluation-v1/tools/vlm_long_training/launch_eurosat_closed10.py",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/eurosat-matched-closed10-evaluation-v1",
+    "--submit"
+  ],
+  "score_argv": [
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/eurosat-matched-closed10-evaluation-v1/tools/vlm_long_training/launch_eurosat_closed10.py",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/eurosat-matched-closed10-evaluation-v1",
+    "--score"
+  ],
+  "native_cpu_step": "1103606.7609",
+  "original_terminal_observation": "386449a3b13745a8829b30c964285bd7",
+  "node_and_processor_observation": "b0d47de7e3a940208bf1c5a67660b60e",
+  "gpu_forwards_per_arm": {
+    "development": 4,
+    "blind": 2426
+  },
+  "qualification": [
+    "同一次模型加载使用 BF16 SDPA。4 张开发图的三臂真前向全部成功并复核输入摘要后才会读取盲测 prompt。",
+    "GPU 容器内原 release 的金标文件用零字节只读文件遮盖；原金标仅由独立零卡评分进程在原生 GPU 步骤 C0、两臂原始预测封存后读取。",
+    "使用原预注册 scorer，平铺作主要对照，附记底座。地理块 bootstrap 2,000 次；宏 F1 至少提高 2 个百分点、任何类召回最多下降 5 个百分点、粗类准确率不得下降。",
+    "只占验评 1 卡，不计作可提交训练库存。不触及 1194900.4436，不自动选下一版，不重复在盲集调参。"
+  ]
+}
