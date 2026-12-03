@@ -1,0 +1,34 @@
+{
+  "schema": "infinilm.original-scale-canary/v1",
+  "plan_id": "gemma-s02-original-scratch-two-update-canary-v1",
+  "model": "Gemma-3-4B-IT",
+  "initialization": "original configuration only; random text, vision and projector; no learned checkpoint",
+  "source": "tools/vlm_long_training/gemma_original_scratch_canary.py",
+  "source_sha256": "45e1d2b02bf1509fb59d378e0beec4b455b61d858a791fc9455879ccf5e8c147",
+  "binding": "code/bw1000/gemma-usgs-confirmatory96-native-owner-v2/core/MODEL_BINDING.json",
+  "binding_sha256": "46428e251757e386835e2832a32308a6a07178d9ef776a3ea1b70062c5cf77b3",
+  "release": "datasets/multimodal-releases/vizwiz-gemma-joint-12000-512-v1",
+  "data_contract_sha256": "86ffd461ce09ede2a3ee8613042bd5b73511b6a5d1ef80abf34690a781de2cf9",
+  "licensed_source": "https://vizwiz.org/tasks-and-datasets/vqa/",
+  "data_use": "Internal two-update technical qualification requested by user. Use 32 public CC BY 4.0 training images only. Retain attribution; no blind inputs, vault gold, or public media/weight publication. This claim does not grant full-dose data use.",
+  "steps": 2,
+  "micro_batch": 1,
+  "accumulation": 2,
+  "global_batch": 16,
+  "layout": {
+    "parent": "1194900",
+    "node": "f12r3n20",
+    "cards": 8,
+    "memory_mib": 224000,
+    "minutes": 90
+  },
+  "container_runtime": "results/gemma-vizwiz6000-base-lrhalf-64-v1/runtime.json",
+  "container_runtime_sha256": "952ff1edb09a284cd43582007443c142c36c12917e18a4ac8753a6369171ef11",
+  "scope": [
+    "Verify published original metadata and freeze selected training image digests on NFS",
+    "Run FSDP original-model two full-parameter updates",
+    "Record finite loss, gradient and changed language, vision and projection parameters",
+    "Save sharded model, optimizer and eight RNG states to NFS"
+  ],
+  "publication_requires": "Fresh Slurm parent ownership, node group, device evidence and project reservations, source and data integrity, and prior-job uniqueness. Independent restart remains separate."
+}
