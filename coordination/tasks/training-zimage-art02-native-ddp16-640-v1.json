@@ -1,0 +1,133 @@
+{
+  "allocation": {
+    "alternate_pairs": [
+      [
+        "f12r3n13",
+        "f12r3n14"
+      ],
+      [
+        "f12r3n17",
+        "f12r3n18"
+      ]
+    ],
+    "alternates_gate": "保持同父同机房，先刷新活跃任务/保留并做这对实际DTK主机解析及TCP，再执行实际 --preflight-only。",
+    "cards": 16,
+    "checked_at": "2026-12-04T06:27:30.431575+08:00",
+    "checked_parent": {
+      "EndTime": "2026-12-23T11:12:44",
+      "JobId": "1194900",
+      "JobState": "RUNNING",
+      "Partition": "hx1hdnormal01",
+      "StartTime": "2026-11-23T11:12:44",
+      "TimeLimit": "30-00:00:00"
+    },
+    "estimate": "两步训练段137.19秒（含初次执行和CP2），线性约12.2小时，另有载入及10次正式检查点，提交18小时上限。",
+    "nodes": 2,
+    "parent_observation_request": "38ac8aa5a06e48be821a836278f508c2",
+    "parent_observation_sha256": "53f1195b37210f201a9d30f54baae35e879d8b762d23ec4b00b11940917b88b8",
+    "primary": [
+      {
+        "configured_gres": "dcu:Hygon:8(S:0-7)",
+        "gpu_step": null,
+        "member": true,
+        "node": "f12r3n15",
+        "state": "ALLOCATED",
+        "tres": "cpu=128,mem=1030000M,billing=128,gres/dcu=8"
+      },
+      {
+        "configured_gres": "dcu:Hygon:8(S:0-7)",
+        "gpu_step": null,
+        "member": true,
+        "node": "f12r3n16",
+        "state": "ALLOCATED",
+        "tres": "cpu=128,mem=1030000M,billing=128,gres/dcu=8"
+      }
+    ],
+    "remaining_seconds_at_check": 1658713.568425,
+    "requested_wall_minutes": 1080
+  },
+  "data": {
+    "blind_prompt_only": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/art02-classroom-geometry-prompt-only-v1",
+    "blind_prompt_only_sha256": "50fdc18b05c39685c7e935a178dbdbe1aa632c2db7486a56f8a9ed688abd6539",
+    "csv_receipt_sha256": "0f513f4a4e8bb9f42d967b0c659297dfac6bc6f03c4b98c5d860da752cabb64e",
+    "dev": {
+      "layouts": 32,
+      "rows": 512
+    },
+    "input_manifest_sha256": "d351643e9417b73745e0ba419f675deca4480de164b29ac88f80117f581ebc6e",
+    "private_blind_gold_sha256": "36140c406104c675096dc83230edc0a3704bfbe66efa238a3250a2980703aa67",
+    "test": {
+      "layouts": 32,
+      "rows": 512
+    },
+    "train": {
+      "layouts": 320,
+      "rows": 6400
+    },
+    "validation_usage": "6400训练图参与优化；开发CSV被冻结，供训练后的独立检查。拟派发工作进程记录每步训练 loss，不以盲题选择checkpoint。评估另需实际同噪声张量、裸原版和CP640渲染。"
+  },
+  "effect_claim": "先核实际640更新、每个指定checkpoint、各rank/RNG与输出；再做同一提示/噪声、裸底座vsCP640、全512盲样。盲评主指标是目标色物体的数量和位置，单独报告渲染失败、轮廓评分边界和开发集。",
+  "exact_provenance": {
+    "actual_canary_initial_adapter_sha256": "5fd25403d6630a96be53974ed572f0834ee49b68cba365e25af6711a6adbe781",
+    "canary_actual_native_step": "1194900.4466",
+    "canary_artifact": "results/bw1000/2026-12-04/art02-4466-native-two-updates-cp2-independent-checkpoint.json",
+    "canary_artifact_sha256": "bcbb5f51306f22c5ecb2dda3fbd6b7c9e2192c7babcfb3effd039af3fad0db50",
+    "canary_recipe_sha256": "6106b922be80cc93910c5a0c8373bb75b16eeefd3c21b2bc7efac2461c0c92a8",
+    "launch_source": "复用原 .4466 已用并由原生 --preflight-only 验证的只读stage，完整来源沿原 publish。新产物目录、新标签。",
+    "published_canary_closure": "1c3902d06ff792df01f124f3c3ba0c774bfb71d2"
+  },
+  "id": "zimage-art02-native-ddp16-640-v1",
+  "objective": "用原尺寸Z-Image-Turbo的DiT LoRA在原创教材图上改善有色物体数量和半屏方位。保留原Turbo preset融合和512输入。这里是 640 次真实SFT更新，未来另行核Flow GRPO。",
+  "owner": "bw1000",
+  "preflight": {
+    "at": "2026-12-04T06:29:37.572156+08:00",
+    "network_reference": "1194900.4464",
+    "network_wrapper_sha256": "6d1dac940823342449891831d7a080f3d1559079b127263c66db61f1531a2970",
+    "passed": true,
+    "request": "2a62604d97334c5bb98fd729ae7a9813",
+    "wrapper_sha256": "6b7a8314b07884f8af376155bd81bb54f3a3a83b4226b01bf8159cbaaf5bdc45"
+  },
+  "schema": 1,
+  "state": "NATIVE_FULL_WINDOW_PREFLIGHT_PASSED_AWAITING_FRESH_FORMAL_SUBMISSION",
+  "submit_argv": [
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/art02-zimage-native-ddp16-canary-v1/tools/sdxl_long_training/zimage_native_launch.py",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/art02-zimage-native-ddp16-canary-v1/tools",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/art02-zimage-native-ddp16-canary-v1/recipe.json",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/zimage-art02-native-ddp16-640-v1",
+    "--parent",
+    "1194900",
+    "--nodes",
+    "f12r3n15",
+    "f12r3n16",
+    "--port",
+    "48247",
+    "--minutes",
+    "1080",
+    "--recipe-sha",
+    "6106b922be80cc93910c5a0c8373bb75b16eeefd3c21b2bc7efac2461c0c92a8",
+    "--source-manifest",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/art02-zimage-native-ddp16-canary-v1/sources.json",
+    "--source-manifest-sha",
+    "6939819be881e5d6cc04e6f9a00a62de5f9dd36879a22f05c91bf2c3185610d1",
+    "--holds",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/art02-zimage-native-ddp16-canary-v1/holds"
+  ],
+  "training": {
+    "accumulation": 8,
+    "artifact": "checkpoint-000640/lora.safetensors",
+    "duration_updates": 640,
+    "effective_train_exposures": 81920,
+    "global_batch": 128,
+    "init": "fresh from original preset, same RNG and source as .4466. 落最终结果时检查实际初始适配器SHA是否仍匹配.4466。正式路径不用cp2续训，也不覆盖原CP2。",
+    "per_rank_batch": 1,
+    "precision": "BF16",
+    "resolution": [
+      512,
+      512
+    ],
+    "save_every": 64
+  }
+}
