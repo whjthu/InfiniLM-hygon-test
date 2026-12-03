@@ -121,11 +121,35 @@ def validate_runtime_bytes(runtime, project):
              f"Runtime byte check failed for {path.name}")
 
 
+def effective_context_limit(project, runtime):
+    model_config = runtime["model"] / "config.json"
+    config = read(model_config)
+    text_config = config.get("text_config", config)
+    limit = text_config.get("max_position_embeddings")
+    if type(limit) is int:
+        return limit
+    proof = runtime.get("training_context_receipt")
+    need(isinstance(proof, dict) and set(proof) == {"path", "sha256"},
+         "Native model config omits the position limit; provide an exact provider receipt")
+    receipt_path = Path(proof["path"]).resolve(strict=True)
+    need(receipt_path.is_relative_to(project.resolve()) and file_hash(receipt_path) == proof["sha256"],
+         "Native context provider receipt changed")
+    receipt = read(receipt_path)
+    model_type = text_config.get("model_type", config.get("model_type"))
+    need(receipt.get("config_sha256") == file_hash(model_config)
+         and receipt.get("model_type") == model_type
+         and STEP.fullmatch(str(receipt.get("slurm_step", "")))
+         and re.fullmatch(r"[0-9a-f]{64}", str(receipt.get("provider_sha256", ""))),
+         "Native position limit receipt is not bound to the pinned model and provider")
+    return receipt.get("max_position_embeddings")
+
+
 def training_runtime(project, path, model, *, verify_weights):
-    runtime = runtime_at(project, path, optional_fields=("training_initializer", "training_max_length"))
+    runtime = runtime_at(project, path, optional_fields=(
+        "training_initializer", "training_max_length", "training_context_receipt",
+    ))
     if "training_max_length" in runtime:
-        cfg = read(runtime["model"] / "config.json")
-        model_limit = cfg.get("text_config", cfg).get("max_position_embeddings")
+        model_limit = effective_context_limit(project, runtime)
         requested = runtime["training_max_length"]
         need(type(model_limit) is int and type(requested) is int and 0 < requested <= model_limit,
              "Training sequence length must fit the pinned model's native context")

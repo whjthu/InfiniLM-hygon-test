@@ -1,0 +1,46 @@
+{
+  "owner": "whjthu",
+  "label": "m01-trace-qwen-eurosat-quantile512-64-v1",
+  "status": "NATIVE_HOST_PREFLIGHT_PASSED_AWAITING_EXACT_GPU_PILOT_READBACK",
+  "data_scope": "Internal research using the MIT EuroSAT release. Publisher formal-training designation remains false.",
+  "frozen_pilot_claim": "coordination/tasks/train-qwen-eurosat-quantile512-pilot2-20261204.json",
+  "frozen_pilot_claim_sha256": "7e418e1dd9a9fa73cf2874cc072efd07282154204219786ae58b4834fd7cb7bd",
+  "readback": {
+    "source": "incoming/qwen-vqa-ocr-balanced-pilot-v1/read_vlm_recipe_pilot.py",
+    "source_sha256": "d68778ddcc2fb3733b2bae89252767a14898eead76e45f82f2b8402fd20b0e68",
+    "requires_actual_original_slurm_step": true,
+    "expected_adam_updates": 2,
+    "expected_horizon": 512,
+    "expected_global_batch": 128
+  },
+  "resource": {
+    "parent": "1194900",
+    "nodes": ["f12r3n02", "f12r3n03", "f12r3n04", "f12r3n05", "f12r3n06", "f12r3n07", "f12r3n08", "f12r3n09"],
+    "cards": 64,
+    "minutes": 480,
+    "port": 47393,
+    "prior_n09_step": ["1194900.4358", "COMPLETED", "0:0"],
+    "superseded_node_excluded": "f12r3n20",
+    "refresh_physical_busy_hold_and_port_before_submit": true
+  },
+  "recipe": {"optimizer_updates": 512, "global_batch": 128, "total_samples": 65536, "learning_rate": 0.00005},
+  "source": {
+    "original_qwen_launcher_sha256": "372255120ac67fc8fbab80e684aa6401b7063c335848e56854e759e89cfe9044",
+    "original_qwen_worker_sha256": "ccea4368d3c34da5bb37aaed904504356b235c43339a02e2d1ba6008437e01f1",
+    "native_train_dev_manifest_sha256": "6bee424c71b7de271b2d123b8f171127f8b4d0355294e8aa509536f67333ba5c",
+    "argv": "incoming/qwen-eurosat-quantile512-64-f12r3-n09-v2/formal-argv.json",
+    "argv_sha256": "2d18d03ded263d67378625c4392c79896fb1045b1d814176c128d6b8e8753b9d",
+    "host_preflight_sha256": "86e66cc4ac91d40b5c86a4f94abf3c6ccd651da550861cd9b43b56172bc7091a",
+    "host_preflight_request": "711ca92dd6374c1faabc50b51ddc9ecb"
+  },
+  "evaluation": {
+    "scorer": "tools/vlm_long_training/score_eurosat_quantiles.py",
+    "scorer_sha256": "008ccc0ca456352d5eacd20b442f3b83c1b4e65f7fe323506a0792892611af79",
+    "development_rows": 3069,
+    "independent_heldout_rows": 2426,
+    "independent_heldout_geographic_blocks": 104,
+    "test_gold_read_during_prepare": false,
+    "primary": "Average of six geographically macro-averaged MAEs, target at least 10% lower than a train-only median control. Separately compare against native unadapted Qwen on the frozen prompts.",
+    "coverage": "At most 2% malformed, capped, failed or missing rows. Keep every row in the denominator. Use fixed worst-range penalty 2.0 for each missing field on these rows."
+  }
+}

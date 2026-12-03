@@ -13,7 +13,10 @@ def run(output, expected_nodes, local_world_size):
     import torch.distributed as dist
 
     if not torch.version.hip or not torch.cuda.is_available() or not dist.is_nccl_available():
-        raise RuntimeError("RCCL on a visible HIP device is required")
+        raise RuntimeError(
+            f"RCCL on visible HIP devices is required: "
+            f"hip={torch.version.hip}, visible={torch.cuda.device_count()}, nccl={dist.is_nccl_available()}"
+        )
     rank = int(os.environ["RANK"])
     local_rank = int(os.environ["LOCAL_RANK"])
     world = int(os.environ["WORLD_SIZE"])
