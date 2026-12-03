@@ -1,0 +1,138 @@
+{
+  "gemma": {
+    "accounting_start": "2026-12-03T00:00:00",
+    "approval_sha256": "6c8d228f93875aa174a5102c4dc3363ddf40f3d4550b6422bc61157a300335c6",
+    "blind_inputs_sha256": "a20db42216c905154fd8c379e284b53948604a1520ca5340a539643e12891eb7",
+    "blind_release": "datasets/multimodal-releases/vizwiz-gemma-fresh-blind-256-v2",
+    "blind_sha256": "bdb5d5dac72458022bf1c66c89f5cb2795de0189717ae02cf5914d1aa5504a90",
+    "cards": 64,
+    "checkpoint_interval": 96,
+    "goal": "验证样本覆盖扩量对低质量照片可答准确率、误拒率和不可答拒绝率的影响。用独立 256 图和 6k 原 CP384 配对。",
+    "id": "gemma-vizwiz-joint12000-base64-match384-v1",
+    "inputs_sha256": "86ffd461ce09ede2a3ee8613042bd5b73511b6a5d1ef80abf34690a781de2cf9",
+    "label": "vlm-gemma-vizwiz12000-joint-base-lora-dcu64-v1",
+    "lr": "5e-5",
+    "minutes": 720,
+    "nodes": [
+      "f13r1n01",
+      "f13r1n02",
+      "f13r1n03",
+      "f13r1n04",
+      "f13r1n05",
+      "f13r1n07",
+      "f13r1n08",
+      "f13r1n09"
+    ],
+    "output": "results/gemma-vizwiz12000-joint-base-lora-dcu64-v1",
+    "parent": "1103606",
+    "pilot_proof": "incoming/gemma-vizwiz12000-independent-reader-63e5d0f5/readback.log",
+    "pilot_sha256": "99a3a514ba27a2e807225d681a04a6b1adb67bd2e0db8758751c449e8b1420b7",
+    "pilot_step": "1103606.7352",
+    "placement": "8 identical 8-DCU nodes",
+    "port": 47365,
+    "reader_step": "1103606.7354",
+    "release": "datasets/multimodal-releases/vizwiz-gemma-joint-12000-512-v1",
+    "release_sha256": "a1abd0347471da916549210a1d4b6a702ecfd2f86aabdbcb1d97f015446c87ba",
+    "review_event": {
+      "action": "review",
+      "at": "2026-12-03T11:37:00.640965+00:00",
+      "details": "绑定 12,000 图确切训练用途与当前节点、设备及锁的提交回执后，交现有 Slurm 软件提交 384 步。冻结新盲测只用于评分，旧 256 图只用于保持性检查。成品按可答准确率、误拒率、不可答拒答率和失败分母配对核验。复用原 6,000 对照与原有终态。当前未见正式提交确认，暂不计入就绪容量。",
+      "dossier": "gemma-vizwiz-joint12000-base64-match384-v1",
+      "evidence": [
+        {
+          "sha256": "677837f9552851a603b713ec8a81b924d58836955f790e55eb487134c270baab",
+          "title": "qwen7201-textocr-and-gemma-vizwiz-cp384-evaluations.json"
+        },
+        {
+          "sha256": "fbc2337c9325b1a7c2b3702b691728ed7aa7c50605fe5a2a0071d36a0ca7a347",
+          "title": "training-gemma-vizwiz12000-base64-match384-plan-20261203.json"
+        },
+        {
+          "sha256": "446bbaa54e24c27df8686ac97745ee30bc482f9763a022948e6b12e7245c9655",
+          "title": "slurm-gemma-vizwiz12000-formal384-native-preflight-20261203.json"
+        }
+      ],
+      "id": "gemma-vizwiz12000-positive-history-execution-review-v1",
+      "lane": "training",
+      "outcome": "waiting",
+      "summary": "通过方案评审。采用 6,000 图的底座起训检查点作为对照，旧 256 图盲测准确率 75.59%，256 次推理均完成。暖启动为 74.30%，裸底座有 126 次触达生成上限。新训练将独立照片增至 12,000，仍保持 384 次更新、批量 128、开发集和初始化一致。申请 8 台。两次真实更新和独立检查点读回已完成。",
+      "title": "Gemma VizWiz 由已测效果支撑扩大照片覆盖"
+    },
+    "runtime": "results/gemma-vizwiz6000-base-lrhalf-64-v1/runtime.json",
+    "runtime_sha256": "952ff1edb09a284cd43582007443c142c36c12917e18a4ac8753a6369171ef11",
+    "source": "incoming/gemma-eurosat-full-horizon-pilot-7cb1fc0c89e5",
+    "source_pins": {
+      "launch.py": "084b9d7aee4fede479ca0b6bdcb56e65572ad9ac39a48d734a8dcca6163aaff8",
+      "progress.py": "70c5276335c706570aa102ccf4ebc7e68458cfc4bb8b818e4c63ddd67fecb881",
+      "warm_start.py": "f40c56d42660da6733d672560fd1e1e63e2157c85364f1feae3775b7b067e870"
+    },
+    "steps": 384,
+    "title": "Gemma VizWiz · 12,000 图覆盖扩量",
+    "use": "Isolated research training on the exact 12k release, with the shared-review authorization; no deployment authorization. Both blind splits are evaluation only."
+  },
+  "review": {
+    "at": "2026-12-03T11:37:00.640965+00:00",
+    "source": "model-playground/coordination/workbench-reviews/hpc-review.json"
+  },
+  "schema": 1,
+  "source_sha256": {
+    "dispatch_domain_training_batch.py": "36e0ecc71df47deee0bc04561629e0d84d9ed73ecf09339493ddc8beef41d528",
+    "publish_training_queue.py": "e52530d69bd776651432f7623bb76eca17b7fc656395b5ec4678fbd3a9ba3249",
+    "run_reviewed_gemma_whisper.py": "1fe5146902fe7a2f7b096e97f4bd44aa713038057bf6603bdb06fd484b33bc7d",
+    "slurm_training_refill.py": "7687601c81b9960e7dd3fd6b9df49277377c333a1683b89e22d584d8babba8e1"
+  },
+  "whisper": {
+    "accounting_start": "2026-12-03T00:00:00",
+    "approval_sha256": "ed08018068a9862107f668e2f1530eb516b24ad51dde1ad1c818b326f4b88979",
+    "cards": 8,
+    "dose": "results/whisper-librispeech6k20k-native-dose-lock-cpu-v5/dose-receipt.json",
+    "goal": "比较固定训练剂量下 56 与 180 名说话人对独立 512 条英语语音 WER 的影响。先 6k 后 20k，沿同一全程曲线。",
+    "id": "whisper-librispeech-matched1250",
+    "inputs_sha256": "a80b8e4aa319881ffcac3eaf04d07f8c71f397be938518e075d25ddec9e61be2",
+    "labels": [
+      "whisper-librispeech-matched1250-release6k-v1",
+      "whisper-librispeech-matched1250-release20k-v1"
+    ],
+    "minutes": 720,
+    "nodes": [
+      "f13r2n01"
+    ],
+    "output": "results/whisper-librispeech-6k20k-matched-native-train1250-v1",
+    "parent": "1103606",
+    "pilot_proof": "results/whisper-librispeech-ddp8-2update-dose-v1/result.json",
+    "pilot_sha256": "b847dac6ebf420ecb824bc3d65d7157748fc8f20da01a641ddcf963e697697bf",
+    "pilot_step": "1103606.7343",
+    "placement": "Two arms in sequence on the same 8-DCU node",
+    "prior_plan": "incoming/whisper-train1250-verified-wrapper-c0b449c4/plan.json",
+    "prior_plan_sha256": "c0b449c438340a02f2caeef76847931c68160d2fd9a7bcfb88f0602fc05001e0",
+    "reader_step": "1103606.7351",
+    "review_event": {
+      "action": "review",
+      "at": "2026-12-03T11:37:00.640965+00:00",
+      "details": "确认提交时的节点、资源锁、固定数据用途和正式入口后，按原 1,250 步调度曲线分段续跑。已有八卡验证直接复用。开发和冻盲集各 512 条，按相同原音、分母比较配对 WER。先核验 6k/20k，再用实际结果决定是否扩到 80k。暂不计入就绪容量，待真实临门回执。",
+      "dossier": "whisper-librispeech-scale",
+      "evidence": [
+        {
+          "sha256": "c0b449c438340a02f2caeef76847931c68160d2fd9a7bcfb88f0602fc05001e0",
+          "title": "training-whisper-librispeech-6k20k-native-train1250-20261203.json"
+        },
+        {
+          "sha256": "dc2376b8903aa2430229c9a16baeae8319b97ff33a2d9e2c12492b126786ca5a",
+          "title": "slurm-whisper-librispeech-matched1250-native-preflight-20261203.json"
+        }
+      ],
+      "id": "whisper-librispeech-matched1250-first-full-method-review-v1",
+      "lane": "training",
+      "outcome": "waiting",
+      "summary": "通过方案评审。固定每臂 20,000 次样本曝光及 1,250 次更新，帧量差 0.0422%，词量差 0.4989%，比较 56 与 180 位说话人。八卡实际更新、独立断点复现和全量配置核验已通过，目前没有长训练 WER 结果。两臂顺序使用同一台机器。",
+      "title": "Whisper 首次验证等剂量下提高说话人多样性"
+    },
+    "runtime": "results/gemma-vizwiz6000-base-lrhalf-64-v1/runtime.json",
+    "runtime_sha256": "952ff1edb09a284cd43582007443c142c36c12917e18a4ac8753a6369171ef11",
+    "steps": 1250,
+    "title": "Whisper LibriSpeech · 等剂量说话人覆盖对照",
+    "use": "Full-dose isolated ASR method evaluation with both original released training splits. 80k and chapter-context are separate; no gold in training.",
+    "verify_log": "results/whisper-train1250-verify-dose-c0b449c4-r2/result.log",
+    "verify_log_sha256": "452a28ac6d69de62331a453c9207ce7e378d01fe774cd76c25ea64a734226d46"
+  }
+}
