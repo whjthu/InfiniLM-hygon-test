@@ -1,0 +1,81 @@
+{
+  "blind": {
+    "count": 64,
+    "decode": "greedy, one beam, up to1024 new tokens; cap invalid",
+    "families": 8,
+    "gold_sha256": "b13f03575f3ffe36e45068d1c1ddf681492c90cd901bb59f6d22414d8854e364",
+    "inference_root": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/ppt01-qwen-pilot384-jpeg-zero-v1/public",
+    "media_sha256": "d611a48e1a2c6d848f8305a241063e24c75abc4fbd4c995ec3161e869419f5b3",
+    "private_gold_path": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/ppt01-qwen-pilot384-jpeg-zero-v1/private/test.gold.jsonl",
+    "test_sha256": "c42aa8607f7d8b43a48a6e10b43c0b81f668dce2d5e41592fd1da3f4a616d9c7"
+  },
+  "container_argv": [
+    "/public/software/apps/apptainer/1.3.4/bin/apptainer",
+    "exec",
+    "--rocm",
+    "--no-home",
+    "--bind",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/ppt01-editable-c5ce882c-v1/eval-v2/tools/vlm_long_training:/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/ppt01-editable-c5ce882c-v1/eval-v2/tools/vlm_long_training:ro,/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/ppt01-qwen-pilot384-jpeg-zero-v1/public:/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/ppt01-qwen-pilot384-jpeg-zero-v1/public:ro,/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/training-qwen-original-public-model-v1/model:/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/training-qwen-original-public-model-v1/model:ro,/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/qwen-ppt01-editable-pilot384-8dcu-v1:/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/qwen-ppt01-editable-pilot384-8dcu-v1:ro,/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/training-vlm-swift-offline-runtime-v1:/swift-runtime:ro,/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/training-minicpm-hygon-processor-r2/cpu/runtime-site:/processor:ro,/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/training-qwen-vision014-CPU-v2/vision:/vision:ro,/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/ppt01-qwen-7598-blind-v1:/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/ppt01-qwen-7598-blind-v1:rw,/opt/hyhal:/opt/hyhal:ro",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/containers/dtk26-sandbox-r1",
+    "/bin/bash",
+    "-c",
+    "set -e; source /opt/dtk/env.sh; exec env PYTHONPATH=/vision:/processor:/swift-runtime/site:/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/ppt01-editable-c5ce882c-v1/eval-v2/tools/vlm_long_training HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONNOUSERSITE=1 OMP_NUM_THREADS=1 /usr/bin/python3 -B /public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/ppt01-editable-c5ce882c-v1/eval-v2/tools/vlm_long_training/ppt_qwen_blind_predict.py /public/home/aclsylqidf/hygon-inference-refactor-20261014 /public/home/aclsylqidf/hygon-inference-refactor-20261014/results/ppt01-qwen-pilot384-jpeg-zero-v1/public /public/home/aclsylqidf/hygon-inference-refactor-20261014/results/training-qwen-original-public-model-v1/model /public/home/aclsylqidf/hygon-inference-refactor-20261014/results/qwen-ppt01-editable-pilot384-8dcu-v1 /public/home/aclsylqidf/hygon-inference-refactor-20261014/results/ppt01-qwen-7598-blind-v1/predictions --parent 1103606 --train-step 1103606.7598 --adapter-sha b9767a6a72a2776c440871e2200037371f60e9386c56c60fa58a8f0028cdc2fa --adapter-config-sha 8e386c4906897f9bdca49b4833bc83c587fa75d6e204d2a7ba832122aaf8fad2 --test-sha c42aa8607f7d8b43a48a6e10b43c0b81f668dce2d5e41592fd1da3f4a616d9c7 --media-sha d611a48e1a2c6d848f8305a241063e24c75abc4fbd4c995ec3161e869419f5b3 --model-config-sha 5cd452860dc1e9c29dd71cc3cef7f39b338b7a40793f7a260655c2d3568f3661"
+  ],
+  "goal": "同一64张从未进入训练的领域盲图比较原 Qwen3-VL 与真实两步后的 CP2。保留格式、可编辑对象、表格图表内容与位置。",
+  "id": "ppt01-qwen-7598-base-cp2-paired-blind-v1",
+  "prelaunch": {
+    "output_parent": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/ppt01-qwen-7598-blind-v1",
+    "outputs_absent_required": true,
+    "setup": "创建专用输出父目录，预检 Node/GRES/模型config/CP2/数据摘要。该父目录是预测过程中唯一额外挂载的读写空间；不挂载原金标目录。"
+  },
+  "qualification": "配对结果登记64分母和8独立布局族，原生实际可编辑PPTX重建、条件文本/表格/图表、格式、样式、bbox、overflow/overlap、缺失和超限。工程验证不设交付效果通过点。",
+  "resources": {
+    "cards": 1,
+    "mem_mib": 96000,
+    "nodes": 1,
+    "parent": "1103606",
+    "resource_note": "独立进行一次双臂64题。最坏131,072生成token，实际时长待测；同进程先 bare base 再加载CP2。必须重新选择空闲节点和验证实际PCI。",
+    "time_minutes": 240
+  },
+  "schema": 1,
+  "score_after_frozen_prediction_receipt": [
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/ppt01-editable-c5ce882c-v1/eval-v2/tools/vlm_long_training/ppt_paired_score.py",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/ppt01-qwen-pilot384-jpeg-zero-v1/private/test.gold.jsonl",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/ppt01-qwen-7598-blind-v1/predictions",
+    "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/ppt01-qwen-7598-blind-v1/paired-score.json",
+    "--receipt-sha",
+    "$ACTUAL_PREDICTION_RECEIPT_SHA",
+    "--gold-sha",
+    "b13f03575f3ffe36e45068d1c1ddf681492c90cd901bb59f6d22414d8854e364"
+  ],
+  "score_dependency_env": {
+    "PYTHONPATH": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/ppt01-editable-c5ce882c-v1/python-deps"
+  },
+  "source": {
+    "boundary": "使用独立 eval-v2 束；不覆盖先前已经安装的未绑 config 的观察版。",
+    "model_config_sha256": "5cd452860dc1e9c29dd71cc3cef7f39b338b7a40793f7a260655c2d3568f3661",
+    "relative_names": {
+      "ppt_editable.py": "a87e828042918b0275ad4c611fb900d0286afb89afaf2c88dd3d99451f24ad1a",
+      "ppt_paired_score.py": "ed431296e86c50d34fb29ec022cf3776cf555f39a225af1fd70120f4b03b6b73",
+      "ppt_qwen_blind_predict.py": "c4478d6226285fda24feb82582fd511e97645ed4874fb529b7db4cdb64e88b2f"
+    },
+    "stage": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/ppt01-editable-c5ce882c-v1/eval-v2/tools/vlm_long_training"
+  },
+  "state": "EXACT_INPUT_AND_CP2_AVAILABLE_AWAITING_EVALUATION_ADMISSION",
+  "training": {
+    "adapter_sha256": "b9767a6a72a2776c440871e2200037371f60e9386c56c60fa58a8f0028cdc2fa",
+    "checkpoint": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/qwen-ppt01-editable-pilot384-8dcu-v1/model-output/checkpoint-2",
+    "config_sha256": "8e386c4906897f9bdca49b4833bc83c587fa75d6e204d2a7ba832122aaf8fad2",
+    "loss": [
+      0.918068528175354,
+      0.9168181419372559
+    ],
+    "loss_log_sha256": "2307fe6381a5140a7925badd13204b39d1ee7f09adbb31bd03d6e5607c7e9f69",
+    "result_sha256": "1abfe5aa11cedc5d3c4faae57fc1366f1f6cfa78300bfbd15bbe32257e1b4792",
+    "state": "COMPLETED 0:0",
+    "step": "1103606.7598"
+  }
+}

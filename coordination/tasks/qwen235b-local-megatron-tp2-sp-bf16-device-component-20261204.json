@@ -1,0 +1,61 @@
+{
+  "schema": "infinilm.training-component-claim/v1",
+  "scope": "qwen235b-native-local-tp2sp-lora-bf16-component-v1",
+  "state": "SOURCE_PREPARED_DEVICE_ADMISSION_PENDING",
+  "owner": "bw1000",
+  "objective": "Qualify the exact local Megatron tensor- and sequence-parallel BF16 LoRA branch on two same-node Hygon accelerators before running any full Qwen model update",
+  "source": [
+    {
+      "path": "tools/primus_qwen235b_local_tp_lora.py",
+      "sha256": "44ff3bee38666dbb1384770337ada1028196719f7bb6a88e45debd99bf85575a"
+    },
+    {
+      "path": "tools/check_qwen235b_local_tp_lora_cpu.py",
+      "sha256": "60cf3d917beb90a82070fec4849439e5800430189efe9b10a3589d9ee5835c9b"
+    }
+  ],
+  "launcher": {
+    "path": "tools/launch_qwen235b_local_tp_sp_probe.py",
+    "sha256": "949319b12f2435f799d02dcd15f4f7f051054024b9040c4bcccabe10d121ad8a",
+    "reused_slurm_functions": "tools/launch_glm53_dsa_hip_backward.py",
+    "reused_slurm_functions_sha256": "09155c4545489a91d8c2796e82154d8d99b37205172d45d32f1e58cd39fb0b6e",
+    "admission": "The launcher checks the published claim, both exact source files, both current hold records, the parent owner, hardware, competing accelerator steps, and the one-shot Slurm label before starting."
+  },
+  "runtime": {
+    "megatron_lm_revision": "4b4acac9a1d28ea6829c8d4f566d75698a21249d",
+    "megatron_lm_source_receipt_sha256": "ea5ef1794b2159612bd02e17328789d222fb1e47acfed8d1a55429ea96a1f427",
+    "container_relative_path": "containers/dtk26-sandbox-r1",
+    "setup": "source /opt/dtk/env.sh with the known read-only DTK framework dependency sites; add the pinned Megatron-LM source and these two source files",
+    "argv_in_container": [
+      "python3", "-B", "-m", "torch.distributed.run", "--standalone", "--nproc_per_node=2",
+      "check_qwen235b_local_tp_lora_cpu.py", "--device", "cuda", "--sequence-only"
+    ],
+    "amp_dtype": "BF16",
+    "collective_backend": "RCCL via PyTorch nccl backend"
+  },
+  "resources": {
+    "parent_preference": "1194900",
+    "nodes": 1,
+    "devices": 2,
+    "devices_same_host": true,
+    "slurm_walltime_s": 180,
+    "memory_mib": 8192,
+    "fresh_placement": "One authorized available node, excluding held nodes and any existing competing steps; verify two distinct visible HIP devices.",
+    "per_device_free_floor_bytes": 17179869184
+  },
+  "prior": {
+    "cpu_no_sequence_parallel": "1194900.4437 COMPLETED 0:0; authentic Megatron TP2 Gloo column/row LoRA updates and sharded-state keys",
+    "cpu_with_sequence_parallel": "1194900.4446 FAILED 1:0; the exact upstream ColumnParallelLinear preallocates the sequence buffer with torch.cuda.current_device() before entering the new adapter",
+    "moe_forward_constraint": "Megatron MoELayer training rejects tensor_parallel>1 when sequence_parallel=false"
+  },
+  "acceptance": [
+    "Confirm HIP runtime and exactly two distinct workers and devices. Record per-device free/total and peak allocated/reserved bytes.",
+    "Exercise true local column and row linears with sequence parallelism. Both must have zero initial adapter delta, nonzero B gradient before the first component update and nonzero A gradient after it, unchanged frozen base, and agreement with reconstructed dense reference at rtol 0.025 / atol 0.01.",
+    "Verify original MCore sharded-state keys for both adapters; this scope does not perform a restart or load original weights.",
+    "Record both failures and successes against startup evidence, exact sources and Slurm terminal accounting."
+  ],
+  "original_model_weights_read": 0,
+  "original_model_updates": 0,
+  "gpu_launched": false,
+  "full_235b_training_ready": false
+}
