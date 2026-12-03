@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "id": "sdxl-s06-random-vae-two-update-v1",
+  "portfolio": "S06",
+  "state": "ORIGINAL_COMPONENT_AND_ALL_PHOTOS_VERIFIED_AWAITING_NEW_NATIVE_GPU_CANARY",
+  "scope": "SDXL 1.0 原版约 83.65M VAE 随机全参技术验证。运行两次 L1 重建加 KL 的 AdamW 更新，编码器与解码器均验证参数变化。保留原版像素与潜空间形状。不运行 UNet、文本塔或完整随机训练。",
+  "files": {
+    "tools/sdxl_long_training/scratch_vae.py": "b25304cac345adff398b9c427088f8f295eef7c5ae0f12270262ff8823dc5700",
+    "tools/sdxl_long_training/data.py": "54fdfbc8246fbdeab29d80b3381c6e0ddb3c8cafc866d0ba38dd6b3d65004e05",
+    "tools/sdxl_long_training/worker.py": "ffb6b0ac9036e9654c1e0c20e630bf4c2570a7c079a5e13ea2ca2aa0d8134e57",
+    "tools/sdxl_long_training/checkpoint.py": "a16c9235449535256c91e6a756cf9ddc47e2291629f0c5a92b079aa81f126481"
+  },
+  "frozen_model": {
+    "config": "results/sdxl-official-pipeline18-verify-77973a00e2004b8cb79c38cce05b6eb9/pipeline/vae/config.json",
+    "config_sha": "0b331c8ac22ded5f9997a144a575c1d113d6169aff262c353f39015bd24a6264",
+    "original_config_bytes": 642,
+    "construction": "AutoencoderKL.from_config，仅传原配置，无模型权重。"
+  },
+  "data": {
+    "root": "incoming/sdxl-cc0-silhouette-caption-mse-ddp-f13r2n07-v1/data",
+    "manifest_sha": "9abb88e1fda745724ea7d08a92058a666cfe9fb6d29c02595750c3f531227b89",
+    "groups": [8, 2],
+    "counts": [24, 6],
+    "license": "CC0-1.0 Poly Haven 已验收的渲染照片",
+    "prior_original_training": "1103606.7188，仅证明同图片、容器与 DCU 训练路径可用",
+    "live_readback": "a4f3ae28aac3490ba75ac724c41cc7cf",
+    "live_verified": "共享 NFS 30/30 样本哈希、642B 配置、原 Diffusers provider、Apptainer 和容器路径匹配；本机独立 Pillow 解码全 30 张。"
+  },
+  "resources": {
+    "nodes": 2, "cards": 16, "gres_per_node": "dcu:8", "memory_mib": 224000, "minutes": 30,
+    "cpu": "Slurm default", "global_batch": 16, "unique_training_images": 24, "exposures": 32,
+    "required_free_shared_bytes": 5000000000,
+    "placement": "派发前实际读取父分配、排除保留与在用节点、核独占和端口；暂未锁节点"
+  },
+  "prepare_argv": [
+    "/usr/local/python3.12/bin/python3", "-B", "$STAGED/tools/sdxl_long_training/scratch_vae.py",
+    "prepare", "$R", "$R/results/sdxl-s06-random-vae-two-update-v1-input"
+  ],
+  "train_argv": [
+    "srun", "--jobid=$PARENT", "--job-name=sdxl-s06-random-vae-two-update-v1", "--nodes=2", "--ntasks=2",
+    "--ntasks-per-node=1", "--nodelist=$NODE1,$NODE2", "--gres=dcu:8", "--mem=224000M",
+    "--exclusive", "--immediate=60", "--time=30", "/usr/local/python3.12/bin/python3", "-B",
+    "$STAGED/tools/sdxl_long_training/scratch_vae.py", "worker", "$R",
+    "$R/results/sdxl-s06-random-vae-two-update-v1-input", "$R/results/sdxl-s06-random-vae-two-update-v1",
+    "--plan-sha", "$ACTUAL_PLAN_SHA", "--parent", "$PARENT", "--port", "$AVAILABLE_PORT",
+    "--nodes", "$SCHEDULER_ORDERED_NODE1", "$SCHEDULER_ORDERED_NODE2"
+  ],
+  "acceptance": "真实原生号、16个正确 PCI rank、两个真更新、VAE 两端权重变化、有限重建和 KL、CP1/CP2 模型与优化器及16份 RNG、六个开发图。本机和目标只读通过，设备训练与第二进程恢复未执行。长训与领域模型交付均不计。"
+}
