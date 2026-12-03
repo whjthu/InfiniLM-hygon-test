@@ -1,0 +1,102 @@
+{
+  "ca_file": "/etc/pki/tls/certs/ca-bundle.crt",
+  "candidates_per_class": 32,
+  "data_source": "https://www.clevelandart.org/open-access-api",
+  "dhash_distance": 4,
+  "historical_inventory": [
+    {
+      "path": "datasets/multimodal-releases/cleveland-open-access-annotated-v1/train.jsonl",
+      "sha256": "520a12364ffd53a57a015058fcffa8720b792fde890f07e08a42912ea70a7d64"
+    },
+    {
+      "path": "datasets/multimodal-releases/cleveland-open-access-annotated-v1/dev.jsonl",
+      "sha256": "f47c208928831f6e9063d4a717207664f7c8d48cc812594ef1adc5df3f0a6ec2"
+    },
+    {
+      "path": "datasets/multimodal-releases/cleveland-open-access-annotated-v1/blind.jsonl",
+      "sha256": "10afbea44d093bb6834c10d127d22a8c657ed0fedcfe8ca2bdd7c5ea0b9f1adf"
+    }
+  ],
+  "label": "cleveland-cc0-closed7-fresh140-v1",
+  "labels": [
+    "ceramic",
+    "drawing",
+    "painting",
+    "photograph",
+    "print",
+    "sculpture",
+    "textile"
+  ],
+  "license": "CC0",
+  "minimum_external_request": "At most 32 official CC0 JPG candidates per label, retaining 20 per label after media and identity exclusions. Only publisher metadata pages for credited-photographer discovery are expanded beyond the first API page.",
+  "page_offsets": {
+    "ceramic": [
+      160
+    ],
+    "drawing": [
+      160
+    ],
+    "painting": [
+      160
+    ],
+    "photograph": [
+      160,
+      200,
+      240,
+      280,
+      320,
+      360,
+      400,
+      440,
+      480,
+      520,
+      560,
+      600,
+      640,
+      680,
+      720,
+      760,
+      800,
+      840,
+      880,
+      920,
+      960,
+      1000,
+      1040,
+      1080,
+      1120,
+      1160
+    ],
+    "print": [
+      160
+    ],
+    "sculpture": [
+      160
+    ],
+    "textile": [
+      160
+    ]
+  },
+  "page_size": 40,
+  "pairs_per_class": 20,
+  "policy": "Keep new publisher CC0 objects only; compare every old train/dev/test asset SHA256, dHash distance <=4, catalog ID, original URL and series. For photographs require credited photographers that do not appear in any old arm or elsewhere in the new set. Use a single test photo per admitted group. Old gold is never read by these tools.",
+  "project": "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+  "publisher_metadata_probe_sha256": "503146cc2c77535a92082bff4602e3093cc052db3c6fbee3978181d1e8b88dad",
+  "schema": 1,
+  "seed": "20261203-CMA-closed7",
+  "source_files": {
+    "tools/vlm_long_training/prepare_cleveland_closed7.py": "95dc4a2f0a25954ac6265b0dc429c85e89b8c3f57a4b1656f4556ccb63b3a860"
+  },
+  "status": "OFFICIAL_NEXT_PAGES_CONFIRMED_DATA_NOT_FROZEN",
+  "steps": {
+    "download": "python3 -B tools/acquire_public_training_data.py download DRAFT/source-assets.json --root R/datasets/domain-public-v1 --ca-file /etc/pki/tls/certs/ca-bundle.crt --jobs 4 --workbench-run cleveland-cc0-closed7-fresh140-v1",
+    "enumerate": "python3 -B tools/vlm_long_training/prepare_cleveland_closed7.py enumerate R CLAIM DRAFT",
+    "seal": "python3 -B tools/vlm_long_training/prepare_cleveland_closed7.py seal R CLAIM RELEASE --draft DRAFT/catalog.private.json --draft-sha256 EXPECTED_CATALOG_SHA256"
+  },
+  "storage": {
+    "draft": "datasets/domain-public-v1/metadata/cleveland-cc0-closed7-fresh140-v1",
+    "media_cache": "datasets/domain-public-v1",
+    "release": "datasets/multimodal-releases/cleveland-cc0-closed7-fresh140-v1",
+    "workbench_batch": "cleveland-cc0-closed7-fresh140-v1"
+  }
+}

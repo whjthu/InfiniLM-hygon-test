@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "id": "sdxl-coco4000-count-caption-ddp16-96-v1",
+  "state": "HOST_PREVIEW_PASSED_AWAITING_MATERIALIZATION_AND_PLACEMENT",
+  "owner": "bw1000",
+  "objective": "训练能按数字提示生成指定数量目标的 SDXL LoRA，覆盖二、三、四个同类物体。",
+  "method": "官方实例框按原512实际中心裁剪投影，目标对象各保留≥85%面积、面积≥图像0.4%、同类任意两框IoU≤.45，排除crowd及原文已可能给同类计数的样本。保留原像素及其它caption。在选中行前置清晰数量语句。",
+  "nonduplicate": {
+    "prior_spatial_step": "1194900.4275",
+    "prior_spatial_updates": 80,
+    "prior_spatial_objective": "左右/上下 caption 训练",
+    "active_half_lr_step": "1194900.4293",
+    "active_half_lr_objective": "原 caption 的半学习率对照",
+    "archived_baseline_context": "1194900.4214 是原512/80步对照。候选 CP80 与其按同一提示和种子主配对。CP96 额外16步作为同臂剂量观察单列。"
+  },
+  "sources": {
+    "preparation": "tools/sdxl_long_training/coco_count_caption.py",
+    "preparation_sha256": "9597ddc5d9b138a42982cb0f375bbddeeddda2f987b37a855692a0497942e26d",
+    "reused_crop_helper": "tools/sdxl_long_training/coco_spatial_caption.py",
+    "reused_crop_helper_sha256": "31190e0043b5e69a48dabff94536cb22bc9efc4e7e1c9fd0d9e70dd9668b4aae",
+    "installed_training_source": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-configurable-resolution-945f17eaff4b8eb2/tools/sdxl_long_training",
+    "installed_file_sha256": {
+      "launch.py": "945f17eaff4b8eb2a068639f4f58bf3c441915df2efe94f6e4c76ba3ec5ef0e0",
+      "worker.py": "bf8c19dc7e9ad36bc5ea7fddb1ef4ba79c36a37171ce579a849d6b0307305b02",
+      "data.py": "54fdfbc8246fbdeab29d80b3381c6e0ddb3c8cafc866d0ba38dd6b3d65004e05",
+      "checkpoint.py": "a16c9235449535256c91e6a756cf9ddc47e2291629f0c5a92b079aa81f126481"
+    },
+    "official_pipeline_manifest_sha256": "b0a2515ad9a6422d83991788f6af7749bc50812ad0b4e028e52b86350c519175"
+  },
+  "data": {
+    "root": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1",
+    "original_manifest_sha256": "098ce415505a1d3b4ea52f12e33bebc993f43d59d3bbe9ad3e5e904bdf49748c",
+    "original_data_receipt_sha256": "938299381dd1c7382ce16f0640de08b6c364e8994554c82cdd25d2a137547ec2",
+    "annotation_sha256": "113a836d90195ee1f884e704da6304dfaaecff1f023f49b6ca93c4aaae470268",
+    "derived_manifest": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-count-captions4000-v1.jsonl",
+    "derived_manifest_sha256": "b0b48a6f31fb5bec91374e275797bbfea6b60c1d8724af11c62d87fe53740cb3",
+    "derived_manifest_materialized": false,
+    "counts": {
+      "train": 4000,
+      "dev": 256,
+      "test": 256
+    },
+    "train_rewritten_by_count": {
+      "two": 485,
+      "three": 118,
+      "four": 61
+    },
+    "changed_rows": 664,
+    "distinct_categories": 72,
+    "validation": "原图、分组、行序和开发/盲测保持。沿用已准入照片小范围试验条件，既有 COCO6000 正式授权结果未纳入。"
+  },
+  "runtime": {
+    "scope": "pilot",
+    "resolution": 512,
+    "cards": 16,
+    "steps": 96,
+    "batch": 128,
+    "effective_exposures": 12288,
+    "checkpoint_every": 16,
+    "primary_checkpoint_step": 80,
+    "additional_dose_checkpoint_step": 96,
+    "seed": 20260911,
+    "learning_rate": 0.0001,
+    "objective": "native-mse",
+    "precision": "BF16",
+    "initial_adapter_sha256": "8784eab675398e9be2eb382d21e3765f0f7973d77a23ba234f5b64051187ba78",
+    "expected_duration_minutes": [
+      110,
+      145
+    ],
+    "wall_limit_minutes": 180,
+    "parent": "1194900",
+    "node_names": [
+      "f12r3n15",
+      "f12r3n16"
+    ],
+    "memory_per_node_MiB": 224000,
+    "port": 47341,
+    "output": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-coco4000-count-caption-ddp16-96-v1",
+    "label": "sdxl-long-sdxl-coco4000-count-caption-ddp16-96-v1",
+    "submit_after": "重新确认最初两台无其它任务、保留状态和端口；将新源码和独立认领发布，物化exact manifest并匹配预演SHA，再按现有 launcher 的 data/preflight/train 流程执行。"
+  },
+  "predecessor_evidence": {
+    "terminal_archive": "results/bw1000/2026-12-03/sdxl4275-spatial-caption-80-updates-independent-checkpoint.json",
+    "result_sha256": "b7ed2c27dd1ac11118384bd61ac65ff76db7f2e5a55b3c149494520bbf37503a",
+    "same_two_nodes_train": "1194900.4275 COMPLETED 0:0, 01:32:01, f12r3n15/16, 80 finite real updates and 20 independently checked checkpoint members",
+    "last_current_resource_observation_utc": "2026-12-03T10:11:30.727783+00:00",
+    "resource_observation_request": "544731937b374a28875848440fdb6671",
+    "resource_observation_wrapper_sha256": "00a6c01a9855ccf21ed7c13e6f5bdf0f1ec886111cca74b7053a22cc64392be2",
+    "verified_active_on_nodes": [
+      "1194900.4192 zero-GRES heartbeat",
+      "1194900.extern"
+    ],
+    "manifest_preview_request": "40a13f40a5a44c8b81f64f2d0eaf7573",
+    "manifest_preview_wrapper_sha256": "2e194fdab362c84d34122175edcc75d7db2a0579d5a553f3581a98512ccae23a"
+  },
+  "acceptance": {
+    "training": "Slurm 原步骤退出0，16个真实rank、96次优化器步、完整 checkpoint。按16步保存CP16、32、48、64、80、96，原 MSE、常量学习率和逐槽噪声保证前80步的剂量与 .4214 一致。",
+    "primary_check": "候选 checkpoint-0000080 对照 .4214 checkpoint-0000080。候选整作业终态后，用该训练签名独立 verify CP80 全成员，并核前80步的完整日志覆盖。现有只取终态 checkpoint 路径的评测入口不能直接用于候选 CP80。",
+    "additional_dose": "CP96 与候选自身CP80比，观察额外16步后的变化。",
+    "effect": "冻结独立物体与背景组合，逐提示固定同噪声。精确计数率按全部预注册提示计算，2/3/4单列，错误和无效图留分母。CP80 同剂量的计数率绝对提升≥5个百分点、paired组级95%下界>0，同时通用图文CLIP相对下降≤2%后晋级。",
+    "status": "待固化独立计数提示和盲评入口。训练可以从已核数据启动，未冻结计数盲测前只产出可加载检查点。"
+  },
+  "prepare_argv": [
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "$PUBLISHED_PATH/coco_count_caption.py",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1/manifest.jsonl",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/domain-public-v1/coco-2017-annotations/annotations_trainval2017.zip",
+    "--manifest-sha",
+    "098ce415505a1d3b4ea52f12e33bebc993f43d59d3bbe9ad3e5e904bdf49748c",
+    "--annotations-sha",
+    "113a836d90195ee1f884e704da6304dfaaecff1f023f49b6ca93c4aaae470268",
+    "--min-changed",
+    "200",
+    "--output",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-count-captions4000-v1.jsonl"
+  ],
+  "execute_argv": [
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-configurable-resolution-945f17eaff4b8eb2/tools/sdxl_long_training/launch.py",
+    "execute",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-coco4000-count-caption-ddp16-96-v1",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-captions-4000-256-v1",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/datasets/multimodal-releases/gen02-coco2017-count-captions4000-v1.jsonl",
+    "--manifest-sha",
+    "b0b48a6f31fb5bec91374e275797bbfea6b60c1d8724af11c62d87fe53740cb3",
+    "--parent",
+    "1194900",
+    "--nodes",
+    "f12r3n15",
+    "f12r3n16",
+    "--scope",
+    "pilot",
+    "--port",
+    "47341",
+    "--minutes",
+    "180",
+    "--steps",
+    "96",
+    "--save-steps",
+    "16",
+    "--resolution",
+    "512",
+    "--objective",
+    "native-mse",
+    "--seed",
+    "20260911",
+    "--learning-rate",
+    "1e-4",
+    "--reference-initial-adapter",
+    "8784eab675398e9be2eb382d21e3765f0f7973d77a23ba234f5b64051187ba78"
+  ]
+}
