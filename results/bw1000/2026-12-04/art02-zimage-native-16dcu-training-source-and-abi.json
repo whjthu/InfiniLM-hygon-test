@@ -1,0 +1,88 @@
+{
+  "claim": {
+    "SHA256": "f14733bbca758336defb0f1fef83dd40984e9cd21b83ef323400d4740145e120",
+    "path": "coordination/tasks/training-zimage-art02-native-ddp16-canary-v1.json"
+  },
+  "launcher": {
+    "SHA256": "a23b418e2126a90ea93a08806044320fa50fd20b9674ce572325f05ec3a1d05b",
+    "path": "tools/sdxl_long_training/zimage_native_launch.py"
+  },
+  "next": "真实两节点16卡首两更新，原640步配方不改。核同rank LoRA、完整CP2、同输入新进程恢复制到4并与连续4比较；经真实验证后再长期训练。",
+  "phase": "TARGET_SOURCE_AND_LOCAL_CHECKS_COMPLETE",
+  "recipe": {
+    "SHA256": "6106b922be80cc93910c5a0c8373bb75b16eeefd3c21b2bc7efac2461c0c92a8",
+    "logical_global_exposures": 81920,
+    "optimizer_updates": 640,
+    "path": "coordination/training/zimage-art02-original-native-sft-640-16dcu-v1.json",
+    "world": 16
+  },
+  "retried_local": [
+    "原图/CSV真实读取与16个rank完全独占一轮6400图",
+    "固定续训游标对照",
+    "改拓扑拒绝",
+    "完整16个随机状态成员边界、缺成员和跨配方拒绝",
+    "Python语法",
+    "独立7目录rank cache，16 rank严格成员，恢复只读挂载"
+  ],
+  "runtime_abi": {
+    "files": {
+      "accelerator.py": {
+        "bytes": 197583,
+        "hook_abi": {
+          "clip_grad_norm_": true,
+          "load_state": true,
+          "no_sync": true,
+          "prepare": true,
+          "register_load_state_pre_hook": true,
+          "register_save_state_pre_hook": true,
+          "save_state": true
+        },
+        "sha256": "47088e0ab3bf21eec97e16afa14595e1db511f6ead9ab85c4eaa5f6f66fe5e61"
+      },
+      "checkpointing.py": {
+        "bytes": 14472,
+        "sha256": "1e934b935bfa308e902dbfa38961b4c4c4021dc62c7047d9fe43494469e73be6",
+        "state_names": [
+          "OPTIMIZER_NAME,",
+          "RNG_STATE_NAME,",
+          "SCHEDULER_NAME,",
+          "optimizer_name = f\"{OPTIMIZER_NAME}.bin\" if i == 0 else f\"{OPTIMIZER_NAME}_{i}.bin\"",
+          "scheduler_name = f\"{SCHEDULER_NAME}.bin\" if i == 0 else f\"{SCHEDULER_NAME}_{i}.bin\"",
+          "states_name = f\"{RNG_STATE_NAME}_{process_index}.pkl\"",
+          "optimizer_name = f\"{OPTIMIZER_NAME}.bin\" if i == 0 else f\"{OPTIMIZER_NAME}_{i}.bin\"",
+          "scheduler_name = f\"{SCHEDULER_NAME}.bin\" if i == 0 else f\"{SCHEDULER_NAME}_{i}.bin\"",
+          "states = load(input_dir.joinpath(f\"{RNG_STATE_NAME}_{process_index}.pkl\"))"
+        ]
+      },
+      "constants.py": {
+        "bytes": 3662,
+        "sha256": "d8b51b2b93c583f4ccfd8a9a7b431fbbe0102ac7e0509b20ec55251914709ab0",
+        "state_names": [
+          "RNG_STATE_NAME = \"random_states\"",
+          "OPTIMIZER_NAME = \"optimizer\"",
+          "SCHEDULER_NAME = \"scheduler\""
+        ]
+      }
+    },
+    "rc": 0,
+    "request": "a0237b21e5074efd998a05a486588981",
+    "versions": [
+      "accelerate-1.14.0.dist-info"
+    ],
+    "wrapper": "ccdb9bac648a4e76a9038d4c53847ed6f64b524873792681e2d3e8a2a725771f"
+  },
+  "schema": 1,
+  "script": {
+    "SHA256": "7bf9e9df646d44b5f78128372826a01167d4f561e11088d9ff8a5b6a1544ee22",
+    "path": "tools/sdxl_long_training/zimage_native_sft.py"
+  },
+  "task": "ART-02 原尺寸 Z-Image 640 步与分布式恢复",
+  "verified_local": [
+    "原图/CSV真实读取与16个rank完全独占一轮6400图",
+    "固定续训游标对照",
+    "改拓扑拒绝",
+    "完整16个随机状态成员边界、缺成员和跨配方拒绝",
+    "Python语法"
+  ],
+  "workload": "还未加载GPU模型，无实测 DDP、数值或恢复通过。目标需另真实 Slurm 经审核派发。"
+}

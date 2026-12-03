@@ -24,7 +24,7 @@ HEX = re.compile(r"[0-9a-f]{64}", re.ASCII)
 BINOMIAL = re.compile(r"[A-Z][a-z]+ [a-z]+", re.ASCII)
 THINK = re.compile(r"\s*<think>(.*?)</think>\s*(.*?)\s*", re.DOTALL)
 ROWS, GROUPS, SPECIES, CAP = 293, 71, 32, 128
-ORIGINAL_POLICY = "Which species is shown? Choose one scientific name: "
+ORIGINAL_PROMPT = "<image>\nWhat is the scientific species name of the pictured organism?"
 
 
 def read(path):
@@ -66,12 +66,13 @@ def project_path(project, path):
 def original(project, claim, require_training=True):
     run = project_path(project, claim["run"])
     receipt = read(pinned(run / "dataset/receipt.json", claim["dataset_sha256"]))
-    taxonomy = receipt["taxonomy"]
-    if (receipt["dataset_name"] != "GBIF closed-set species identification" or receipt["rows"]["test"] != ROWS
+    counts = receipt["class_counts"]["train"]
+    if (receipt["dataset_name"] != "MiniCPM 野外物种识别" or receipt["rows"]["test"] != ROWS
             or receipt["groups"]["test"] != GROUPS or receipt["output_sha256"]["test"] != claim["blind_input_sha256"]
-            or receipt["blind_gold_sha256"] != claim["blind_gold_sha256"] or len(taxonomy) != SPECIES
-            or sorted(set(taxonomy)) != taxonomy or any(not BINOMIAL.fullmatch(name) for name in taxonomy)):
-        raise ValueError("The original training and blind taxonomy receipt differs")
+            or receipt["blind_gold_sha256"] != claim["blind_gold_sha256"]
+            or receipt["source_release_sha256"] != claim["publisher_receipt_sha256"]
+            or len(counts) != claim["training_species"] or sum(counts.values()) != receipt["rows"]["train"]):
+        raise ValueError("The original training-class or blind input receipt differs")
     if require_training:
         result = read(pinned(project_path(project, claim["training_result"]), claim["training_result_sha256"]))
         if (result["slurm"] != claim["training_step"] or result["actual_optimizer_updates"] != 256
@@ -97,7 +98,7 @@ def prepare(project, home, claim):
     items = indexed(dataset.read_manifest(pinned(source, claim["blind_input_sha256"])))
     if len(items) != ROWS:
         raise ValueError("Original blind prompts are incomplete")
-    prompt = "<image>\n" + ORIGINAL_POLICY + "; ".join(data["taxonomy"]) + ". Reply with the name only."
+    prompt = ORIGINAL_PROMPT
     target = home / "sealed-inputs"
     if target.exists():
         raise ValueError("Sealed inputs already exist and must be reconciled")
@@ -126,7 +127,7 @@ def prepare(project, home, claim):
         with (stage / "prompts.jsonl").open("x", encoding="utf8", newline="\n") as stream:
             for row in report:
                 stream.write(wire(row))
-        result = {"rows": ROWS, "taxonomy": data["taxonomy"], "source_blind_sha256": claim["blind_input_sha256"],
+        result = {"rows": ROWS, "prompt_policy": "publisher_original_open_response", "source_blind_sha256": claim["blind_input_sha256"],
                   "source_data_receipt_sha256": claim["dataset_sha256"], "gold_opened": False,
                   "prompts_sha256": dataset.file_hash(stage / "prompts.jsonl")}
         write(stage / "receipt.json", result)
@@ -137,14 +138,15 @@ def prepare(project, home, claim):
 def sealed_inputs(home, claim, *, check_media=False):
     source = home / "sealed-inputs"
     receipt = read(source / "receipt.json")
-    if (receipt["rows"] != ROWS or receipt["gold_opened"] is not False or len(receipt["taxonomy"]) != SPECIES
+    if (receipt["rows"] != ROWS or receipt["gold_opened"] is not False
+            or receipt["prompt_policy"] != "publisher_original_open_response"
             or receipt["source_blind_sha256"] != claim["blind_input_sha256"]
             or receipt["source_data_receipt_sha256"] != claim["dataset_sha256"]):
         raise ValueError("Unexpected answer-free preparation identity")
     rows = indexed(dataset.read_manifest(pinned(source / "prompts.jsonl", receipt["prompts_sha256"])))
     if len(rows) != ROWS:
         raise ValueError("Sealed blind request denominator changed")
-    expected_prompt = "<image>\n" + ORIGINAL_POLICY + "; ".join(receipt["taxonomy"]) + ". Reply with the name only."
+    expected_prompt = ORIGINAL_PROMPT
     for ident, row in rows.items():
         media = Path(row["media"])
         if (set(row) != {"id", "media", "prompt", "input_sha256"} or media.parent != Path("media")
@@ -169,16 +171,21 @@ def mince_answer(raw):
     return raw.strip()
 
 
-def answer_record(raw, finish, allowed):
+def canonical_name(raw):
+    clean = " ".join(raw.removesuffix(".").split()).casefold().capitalize()
+    return clean if BINOMIAL.fullmatch(clean) else None
+
+
+def answer_record(raw, finish):
     if finish == "length":
         return {"status": "cap", "finish_reason": finish}
     if finish != "stop" or not isinstance(raw, str):
         return {"status": "failed", "finish_reason": finish}
     rendered = mince_answer(raw)
-    value = " ".join(rendered.removesuffix(".").split()).casefold()
+    value = canonical_name(rendered)
     result = {"status": "invalid_name", "finish_reason": finish, "raw": raw}
-    if value in allowed:
-        result.update(status="ok", species=allowed[value])
+    if value is not None:
+        result.update(status="ok", species=value)
     return result
 
 
@@ -236,7 +243,8 @@ def worker(project, home, claim):
             or torch.cuda.device_count() != 1 or torch.version.cuda or torch.version.hip != "6.3.26113"):
         raise ValueError("Prediction must use the exact one-DCU native step")
     run = project / claim["run"] / "dataset"
-    if any((run / name).exists() for name in ("receipt.json", "train.jsonl", "dev.jsonl", "test.jsonl", "blind-labels.jsonl")):
+    if ((project / claim["publisher_release"]).exists()
+            or any((run / name).exists() for name in ("receipt.json", "train.jsonl", "dev.jsonl", "test.jsonl", "blind-labels.jsonl"))):
         raise ValueError("Original dataset paths, including answers, must be absent in the predictor")
     base_output = project / claim["output"]
     intent = read(base_output / "launch-intent.json")
@@ -249,7 +257,6 @@ def worker(project, home, claim):
         pinned(checkpoint / name, digest)
     engine, options = engine_for(base)
     binding = {"base": None, "cp256": AdapterRequest(name="gbif_cp256", path=str(checkpoint))}
-    allowed = {species.casefold(): species for species in frozen["taxonomy"]}
     output = base_output / "predictions"
     output.mkdir(mode=0o700)
     files, counts = {}, {}
@@ -271,7 +278,7 @@ def worker(project, home, claim):
                     if isinstance(response, Exception):
                         raise response
                     choice, = response.choices
-                    record.update(answer_record(choice.message.content, choice.finish_reason, allowed))
+                    record.update(answer_record(choice.message.content, choice.finish_reason))
                 except (OSError, RuntimeError, TypeError, ValueError) as error:
                     record.update(status="failed", error_type=type(error).__name__)
                 if arm == "cp256" and record["status"] != "failed" and not adapter_verified:
@@ -308,7 +315,8 @@ def metrics(rows, taxonomy):
     }
     return {"rows": len(rows), "accuracy": sum(correct.values()) / len(rows),
             "macro_f1": statistics.fmean(value["f1"] for value in by_species.values()),
-            "status": dict(status), "non_valid_rate": (len(rows) - status["ok"]) / len(rows), "by_species": by_species}
+            "status": dict(status), "non_valid_rate": (len(rows) - status["ok"]) / len(rows),
+            "outside_blind_taxonomy": sum(choices[name] for name in choices.keys() - set(taxonomy)), "by_species": by_species}
 
 
 def bootstrapped(groups, taxonomy, repeats=2000):
@@ -359,7 +367,7 @@ def score(project, home, claim):
     terminal_scope(submission, native, claim, command)
     prepared, prompts = sealed_inputs(home, claim)
     if (read(output / "launch-intent.json")["sealed_receipt_sha256"] != dataset.file_hash(home / "sealed-inputs/receipt.json")
-            or prepared["prompts_sha256"] != native["source_prompt_sha256"] or prepared["taxonomy"] != source["taxonomy"]):
+            or prepared["prompts_sha256"] != native["source_prompt_sha256"]):
         raise ValueError("Prediction identity differs from the original frozen blind inputs")
     observed = {}
     for arm in ARMS:
@@ -373,8 +381,9 @@ def score(project, home, claim):
                 raise ValueError("Image and inference prompt pairing differs")
             if record["status"] not in {"ok", "cap", "invalid_name", "failed"}:
                 raise ValueError("Unknown terminal request state")
-            if record["status"] == "ok" and record["species"] not in source["taxonomy"]:
-                raise ValueError("Successful prediction is outside the original vocabulary")
+            if record["status"] == "ok" and (not isinstance(record.get("species"), str)
+                                             or not BINOMIAL.fullmatch(record["species"])):
+                raise ValueError("Well-formed open response must be a scientific binomial")
             if record["status"] != "ok" and record.get("species") is not None:
                 raise ValueError("Failed prediction cannot carry a classified label")
             states[record["status"]] += 1
@@ -383,30 +392,43 @@ def score(project, home, claim):
         observed[arm] = rows
     if (home / "sealed-inputs/blind-labels.jsonl").exists():
         raise ValueError("Answers must not reside in the predictor scope")
-    gold_path = project_path(project, Path(claim["run"]) / "dataset/blind-labels.jsonl")
+    publisher = project_path(project, claim["publisher_release"])
+    release = read(pinned(publisher / "receipt.json", claim["publisher_receipt_sha256"]))
+    gold_meta, assets_meta = (release["outputs"][k] for k in ("gold", "assets"))
+    if (release["version_id"] != publisher.name or release["counts"]["blind"]["species"] != SPECIES
+            or gold_meta["sha256"] != claim["blind_gold_sha256"] or assets_meta["sha256"] != claim["publisher_assets_sha256"]):
+        raise ValueError("Published gold and group identities do not match")
+    gold_path = project_path(publisher, gold_meta["path"])
     gold = indexed(dataset.read_manifest(pinned(gold_path, claim["blind_gold_sha256"])))
-    if gold.keys() != prompts.keys() or len({r["group"] for r in gold.values()}) != GROUPS:
+    asset_path = project_path(publisher, assets_meta["path"])
+    assets = indexed(row for row in dataset.read_manifest(pinned(asset_path, claim["publisher_assets_sha256"]))
+                     if row["split"] == "blind")
+    if gold.keys() != prompts.keys() or assets.keys() != gold.keys() or len({r["group"] for r in assets.values()}) != GROUPS:
         raise ValueError("Gold IDs or original source/near-duplicate group partition differ")
     data = defaultdict(lambda: {arm: [] for arm in ARMS})
     raw_scores = {arm: [] for arm in ARMS}
-    rare = sorted(source["taxonomy"], key=lambda name: (source["class_groups"]["train"][name], name))[:8]
+    taxonomy = sorted({row["label"] for row in gold.values()})
+    train_counts = source["class_counts"]["train"]
+    if len(taxonomy) != SPECIES or any(name not in train_counts or canonical_name(name) != name for name in taxonomy):
+        raise ValueError("Published blind taxonomy is inconsistent with the frozen train counts")
+    rare = sorted(taxonomy, key=lambda name: (train_counts[name], name))[:8]
     for ident, row in gold.items():
-        expected = row["species"]
-        if expected not in source["taxonomy"] or not HEX.fullmatch(row["group"]):
-            raise ValueError("Blind truth or group is outside the fixed taxonomy")
+        expected, asset = row["label"], assets[ident]
+        if asset["label"] != expected or not isinstance(asset["group"], str) or not asset["group"]:
+            raise ValueError("Blind truth or group is outside the fixed publisher inventory")
         for arm in ARMS:
             result = observed[arm].get(ident, {})
             triple = (expected, result.get("species"), result.get("status", "missing"))
-            data[row["group"]][arm].append(triple)
+            data[asset["group"]][arm].append(triple)
             raw_scores[arm].append(triple)
-    absolute = {arm: metrics(raw_scores[arm], source["taxonomy"]) for arm in ARMS}
+    absolute = {arm: metrics(raw_scores[arm], taxonomy) for arm in ARMS}
     for arm in ARMS:
         values = absolute[arm]["by_species"]
         known = [values[name]["recall"] for name in rare]
         if any(value is None for value in known):
             raise ValueError("Missing preregistered minority species support")
         absolute[arm]["minority_macro_recall"] = statistics.fmean(known)
-    comparison = bootstrapped(data, source["taxonomy"])
+    comparison = bootstrapped(data, taxonomy)
     limits = claim["quality_gate"]
     passed = (native["adapter_values_verified"] is True and comparison["macro_f1_delta"] >= limits["macro_f1_gain"]
               and comparison["paired_group_delta_95_ci"][0] > 0
@@ -415,7 +437,7 @@ def score(project, home, claim):
                   >= limits["minority_recall_min_delta"])
     result = {"step": native["step"], "original_training_step": claim["training_step"],
               "native_receipt_sha256": dataset.file_hash(prediction_dir / "native-receipt.json"),
-              "summary": absolute, "paired": comparison, "minority_species_defined_using_train_groups": rare,
+              "summary": absolute, "paired": comparison, "minority_species_defined_using_train_image_counts": rare,
               "candidate_gate_pass": passed, "adapter_values_verified": native["adapter_values_verified"],
               "row_count": ROWS, "group_count": GROUPS, "group_scope": "published source URL and near-duplicate groups",
               "gold_opened_on_host_after_terminal": True, "optimizer_updates": 0}

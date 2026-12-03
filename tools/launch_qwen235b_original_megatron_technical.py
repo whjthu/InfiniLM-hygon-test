@@ -22,6 +22,39 @@ RUNNER_DEPENDENCIES = {
 }
 
 
+def verified_cli_report(raw: bytes, plan_sha: str, argv_sha: str) -> dict:
+    records = []
+    for line in raw.splitlines():
+        if not line.lstrip().startswith(b"{"):
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(row, dict) and "native_cli_accepted" in row:
+            records.append(row)
+    if len(records) != 1:
+        raise ValueError("Expected exactly one native argument check record in the pinned log")
+    record = records[0]
+    expected = {
+        "native_cli_accepted": True,
+        "visible_device_count": 1,
+        "configured_rank_count": 16,
+        "actual_distributed_ranks": 0,
+        "checkpoint_payload_bytes_read": 0,
+        "optimizer_updates": 0,
+        "plan_sha256": plan_sha,
+        "validated_megatron_argv_sha256": argv_sha,
+        "native_model_config": "GPTModelConfig",
+        "native_run_config": "PretrainConfigContainer",
+    }
+    if any(type(record.get(key)) is not type(val) or record.get(key) != val for key, val in expected.items()):
+        raise ValueError("Recorded one-DCU validation differs from the exact plan and argument list")
+    if not re.fullmatch(r"\d+\.\d+", record.get("slurm_step", "")):
+        raise ValueError("Native argument validation lacks its original numbered Slurm step")
+    return record
+
+
 def verify_nodes(parent: str, nodes: tuple[str, str], label: str) -> list[dict]:
     allocation = field_map(slurm("scontrol", "show", "job", "-o", parent)[0])
     if allocation["JobState"] != "RUNNING" or not allocation["UserId"].endswith(f"({os.getuid()})"):
@@ -70,11 +103,8 @@ def main() -> None:
     if label != "qwen235b-instruct-2507-local-bf16-tp4-pp4-ep4-16dcu-one-update-v1":
         raise ValueError("This entry admits only the exact 16-DCU original-model technical scope")
     project = Path(plan["shared_root"]).resolve(strict=True)
-    cli = json.loads(read_pinned(opts.verified_cli, opts.verified_cli_sha256))
     argv_sha = sha256(json.dumps(plan["megatron_argv_candidate"], separators=(",", ":")).encode()).hexdigest()
-    if (cli.get("native_cli_accepted") is not True or cli.get("visible_device_count") != 1
-            or cli.get("configured_rank_count") != 16 or cli.get("validated_megatron_argv_sha256") != argv_sha):
-        raise ValueError("The argument and configuration package lacks a real one-DCU capability preflight")
+    cli = verified_cli_report(read_pinned(opts.verified_cli, opts.verified_cli_sha256), opts.plan_sha256, argv_sha)
     required_holds = {"user-slurm-node-holds.json", "infiniops-slurm-node-hold.json"}
     if len(opts.hold) != 2 or {p.name for p in opts.hold} != required_holds:
         raise ValueError("Provide both current node hold records")
@@ -86,7 +116,10 @@ def main() -> None:
     read_pinned(native_packages / "source-receipt.json", "ea5ef1794b2159612bd02e17328789d222fb1e47acfed8d1a55429ea96a1f427")
     primus = project / "incoming/amd-primus-v26.10.0-b66e63e1-source-v1"
     read_pinned(primus / "source-receipt.json", "9e752119650fa28c6c3d2ff7cd07e07886767fa8b02a7a74772701a49b3f14ce")
-    bundle = opts.plan.resolve(strict=True).parent
+    plan_path = opts.plan.resolve(strict=True)
+    bundle = plan_path.parent
+    if not bundle.is_relative_to(project):
+        raise ValueError("Install the immutable plan and sources onto project shared storage")
     worker = bundle / Path(plan["entry"]).name
     read_pinned(worker, plan["entry_sha256"])
     for name, sha in RUNNER_DEPENDENCIES.items():
@@ -119,16 +152,17 @@ def main() -> None:
         "HF_HUB_OFFLINE=1", "TRANSFORMERS_OFFLINE=1", f"PYTHONPATH={pythonpath}", f"HOME={output}",
         "python3", "-B", "-m", "torch.distributed.run", "--nnodes=2", "--nproc_per_node=8",
         "--rdzv_backend=c10d", f"--rdzv_endpoint={nodes[0]}:{opts.port}", f"--rdzv_id={label}", "--max_restarts=0",
-        str(worker), "--qwen-plan", str(opts.plan), "--qwen-plan-sha256", opts.plan_sha256,
+        str(worker), "--qwen-plan", str(plan_path), "--qwen-plan-sha256", opts.plan_sha256,
         *plan["megatron_argv_candidate"],
     ]
     if not opts.execute:
-        print(json.dumps({"scope": label, "argv": cmd, "nodes": admission}))
+        print(json.dumps({"scope": label, "argv": cmd, "nodes": admission, "validated_cli_step": cli["slurm_step"]}))
         return
     output.mkdir(mode=0o700)
     with (output / "intent.json").open("x", encoding="utf-8") as handle:
         json.dump({"scope": label, "argv": cmd, "nodes": admission, "plan_sha256": opts.plan_sha256,
-                   "cli_sha256": opts.verified_cli_sha256, "utc": datetime.now(timezone.utc).isoformat()}, handle)
+                   "cli_sha256": opts.verified_cli_sha256, "validated_cli_step": cli["slurm_step"],
+                   "utc": datetime.now(timezone.utc).isoformat()}, handle)
         handle.flush()
         os.fsync(handle.fileno())
     with (output / "stdout").open("xb") as stdout, (output / "stderr").open("xb") as stderr:

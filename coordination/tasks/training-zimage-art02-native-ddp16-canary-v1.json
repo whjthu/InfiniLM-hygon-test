@@ -1,0 +1,106 @@
+{
+  "acceptance": "派发前只加--preflight-only。0:0后独立核首两步有效梯度、真实有效批128、确切GPU/Slurm、所有16 rank相同LoRA哈希、仅LoRA未训练全模型、真实CP2=优化器/RNG/调度器/游标。单独用同640步配方新进程CP2续到4，对照连续4。不能用此认领宣称已有16卡训练或完整长训。",
+  "argv": [
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/art02-zimage-native-ddp16-canary-v1/tools/sdxl_long_training/zimage_native_launch.py",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/art02-zimage-native-ddp16-canary-v1/tools",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/art02-zimage-native-ddp16-canary-v1/recipe.json",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/zimage-art02-native-ddp16-two-updates-v1",
+    "--parent",
+    "1194900",
+    "--nodes",
+    "f12r3n15",
+    "f12r3n16",
+    "--port",
+    "48247",
+    "--minutes",
+    "180",
+    "--stop-after",
+    "2",
+    "--recipe-sha",
+    "6106b922be80cc93910c5a0c8373bb75b16eeefd3c21b2bc7efac2461c0c92a8",
+    "--source-manifest",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/art02-zimage-native-ddp16-canary-v1/sources.json",
+    "--source-manifest-sha",
+    "6939819be881e5d6cc04e6f9a00a62de5f9dd36879a22f05c91bf2c3185610d1",
+    "--holds",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/art02-zimage-native-ddp16-canary-v1/holds"
+  ],
+  "data": {
+    "csv_receipt_sha256": "0f513f4a4e8bb9f42d967b0c659297dfac6bc6f03c4b98c5d860da752cabb64e",
+    "groups": [
+      320,
+      32,
+      32
+    ],
+    "native_7637_result_sha256": "d523d8b65de769ec6256975214fd1b29db797fcd004bf2e5cc2fe27f7b5d885a",
+    "private_geometry_gold_only_scorer": true,
+    "rows": [
+      6400,
+      512,
+      512
+    ]
+  },
+  "id": "zimage-art02-native-ddp16-canary-v1",
+  "owner": "bw1000",
+  "runtime": {
+    "accumulation": 8,
+    "actual_canary_updates": 2,
+    "canary_exposures": 256,
+    "default_slurm_cpu": true,
+    "global_batch": 128,
+    "holds": "按实时 Slurm 和项目已归还状态核准，如节点冲突重放只读preflight，不重提已派训练。",
+    "learning_rate": 0.0001,
+    "logical_full_exposures": 81920,
+    "node_count": 2,
+    "optimizer": "AdamW .01 weight decay",
+    "per_rank_batch": 1,
+    "port": 48247,
+    "precision": "bf16",
+    "preferred_nodes": [
+      "f12r3n15",
+      "f12r3n16"
+    ],
+    "resolution": 512,
+    "slurm_parent": "1194900",
+    "target_updates": 640,
+    "walltime_minutes": 180,
+    "world_size": 16
+  },
+  "schema": 1,
+  "scope": "原始 Z-Image-Turbo 原尺寸，实际融合既有Turbo preset，DiT LoRA rank4，只用新ART-02共享盘数据。两台16卡真实跑2个优化器步，先验证跨rank、输入512和真实CP2。原640步配方不变。",
+  "stage": {
+    "extra_exact_inputs": "安装当前两个用户保留JSON到 stage/holds，部署前用实时原件，依据 RELEASED_BY_USER 处理。",
+    "files": {
+      "runtime-official20.json": "23abd881be38c6d34695eeac68fc2927f89d7500ef0e333c63b41fe000a70ff1",
+      "sdxl_long_training/data.py": "54fdfbc8246fbdeab29d80b3381c6e0ddb3c8cafc866d0ba38dd6b3d65004e05",
+      "sdxl_long_training/zimage_native_data.py": "dfddef46bd954da60f6a0f05944356c3ac9d8856bb8e2f114a8e33aa67580e40",
+      "sdxl_long_training/zimage_native_launch.py": "a23b418e2126a90ea93a08806044320fa50fd20b9674ce572325f05ec3a1d05b",
+      "sdxl_long_training/zimage_native_sft.py": "7bf9e9df646d44b5f78128372826a01167d4f561e11088d9ff8a5b6a1544ee22",
+      "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058"
+    },
+    "recipe": {
+      "path": "coordination/training/zimage-art02-original-native-sft-640-16dcu-v1.json",
+      "remote": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/art02-zimage-native-ddp16-canary-v1/recipe.json",
+      "sha256": "6106b922be80cc93910c5a0c8373bb75b16eeefd3c21b2bc7efac2461c0c92a8"
+    },
+    "repo_to_tools_relative_paths": {
+      "runtime-official20.json": "results/bw1000/2026-11-22/training-zimage-modelscope-complete-runtime-20-files-independent.json",
+      "sdxl_long_training/data.py": "tools/sdxl_long_training/data.py",
+      "sdxl_long_training/zimage_native_data.py": "tools/sdxl_long_training/zimage_native_data.py",
+      "sdxl_long_training/zimage_native_launch.py": "tools/sdxl_long_training/zimage_native_launch.py",
+      "sdxl_long_training/zimage_native_sft.py": "tools/sdxl_long_training/zimage_native_sft.py",
+      "training_pipeline_contracts.py": "tools/training_pipeline_contracts.py"
+    },
+    "root": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/art02-zimage-native-ddp16-canary-v1",
+    "source_manifest": {
+      "path": "coordination/training/zimage-art02-native-ddp16-sources-v1.json",
+      "remote": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/art02-zimage-native-ddp16-canary-v1/sources.json",
+      "sha256": "6939819be881e5d6cc04e6f9a00a62de5f9dd36879a22f05c91bf2c3185610d1"
+    },
+    "target_abi_actual_reference": "a0237b21e5074efd998a05a486588981"
+  },
+  "state": "LOCAL_AND_TARGET_PROVIDER_SOURCE_CHECKED_AWAITING_REAL_SRUN_PREFLIGHT"
+}

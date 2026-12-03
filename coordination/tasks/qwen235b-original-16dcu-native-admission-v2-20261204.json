@@ -1,0 +1,162 @@
+{
+  "schema": "infinilm.qwen235b-original-one-update-technical-admission/v1",
+  "scope": "qwen235b-instruct-2507-local-bf16-tp4-pp4-ep4-16dcu-one-update-v1",
+  "status": "NATIVE_PREFLIGHT_PASSED_GPU_STEP_UNSUBMITTED",
+  "description": "原版 Qwen3-235B-A22B-Instruct-2507 BF16，首次用真实完整分片、4 条原固定 GSM8K 输入和一轮全模型 LoRA 优化器更新检查训练路径。",
+  "entry": {
+    "source": "tools/launch_qwen235b_original_megatron_technical.py",
+    "staged_name": "launch_qwen235b_original_megatron_technical_v2.py",
+    "sha256": "38ad7529e6cd11276c3d82a3fabd536014304e74e7edb8ec93d9f9c2059b9dc7",
+    "worker": "tools/run_qwen235b_local_megatron_sft.py",
+    "worker_sha256": "ea509b4c1a5cd5d52638534b47a2f7203360d97ca9f43833ac977bb869ab4c72",
+    "rank_collective_source": "tools/qwen235b_megatron_rank_preflight.py",
+    "rank_collective_sha256": "c68aeec6ea93bf39346b784b5721033b8761322ecde2d3cda31a169b3c8a7452",
+    "two_node_preflight_source": "tools/qwen235b_technical_two_node_probe.py",
+    "two_node_preflight_sha256": "e74e551633b573eacd95f18dd04a9af1bac42a26ce436633366e778a45d181a4",
+    "terminal_reader": "tools/read_qwen235b_technical_rank_results.py",
+    "terminal_reader_sha256": "f5ed75fef2b6fe55adcb14dbb6cc37f85a2425455b54922536a51292b824b1cf"
+  },
+  "weights": {
+    "model": "Qwen3-235B-A22B-Instruct-2507",
+    "dtype": "BF16",
+    "layers": 94,
+    "original_shards": 118,
+    "original_tensor_names": 36945,
+    "raw_payload_bytes": 470187269120,
+    "original_shard_file_bytes": 470191875040,
+    "checkpoint_root": "/public/home/aclsylqidf/shared/Qwen3-235B-A22B-Instruct-2507",
+    "config_sha256": "ad59a339665ee1c68cbff06ac72c9e59f5183ebfaf3698c98737e003a870e9e2",
+    "index_sha256": "821d06bca7fdd15b787dfd5ac169815ecaf0fa0b6952e143fff472df26072f03",
+    "original_header_receipt_sha256": "31fb50550d93aa93e2ef9b1e6f231d5778eec30070ccc29bfe577d216d6ed9bb",
+    "payload_bytes_loaded_on_16dcus": 0,
+    "calculated_rank_local_base_bytes_min": 28938989056,
+    "calculated_rank_local_base_bytes_max": 29872238592,
+    "calculated_copy_bytes_including_replicas": 470487756800
+  },
+  "runtime": {
+    "primus_commit": "b66e63e1e45ed27a6ff74119c26e96d5870c3df9",
+    "megatron_commit": "4b4acac9a1d28ea6829c8d4f566d75698a21249d",
+    "dtk": "26.04",
+    "tp": 4,
+    "pp": 4,
+    "ep": 4,
+    "etp": 1,
+    "dp": 1,
+    "cp": 1,
+    "sp": true,
+    "pipeline_layer_cuts": [
+      0,
+      23,
+      47,
+      71,
+      94
+    ],
+    "context": 512,
+    "global_batch": 4,
+    "micro_batch": 1,
+    "lora_rank": 8,
+    "lora_alpha": 16,
+    "lora_targets": [
+      "attention qkv",
+      "attention output projection"
+    ],
+    "optimizer_updates_target": 1,
+    "checkpoint_outputs": 0,
+    "trainable_update_acceptance": "Require finite native loss and all 16 independent rank load/optimizer receipts. Each rank's fresh B begins zero and must contain a nonzero finite value after the step."
+  },
+  "resources": {
+    "parent": "1194900",
+    "ordered_nodes": [
+      "f13r4n14",
+      "f13r4n15"
+    ],
+    "cards": 16,
+    "cards_per_node": 8,
+    "parent_allocation_nodes": 40,
+    "parent_allocation_cards": 320,
+    "physical_vram_total_per_card_bytes": 68702699520,
+    "observed_vram_used_per_card_bytes": 2207744,
+    "minimum_train_free_vram_bytes": 17179869184,
+    "host_available_mib": [
+      979564,
+      981011
+    ],
+    "parent_allocated_per_node_mib": 240000,
+    "requested_step_per_node_mib": 128000,
+    "rendezvous_tcp_port": 44072,
+    "slurm_step_wall_minutes": 45,
+    "launcher_wall_seconds": 2720,
+    "max_restarts": 0
+  },
+  "evidence": {
+    "observed_at_utc": "2026-12-03T22:03:10.418273+00:00",
+    "one_dcu_native_cli_step": "1194900.4459",
+    "one_dcu_actual_state": "COMPLETED",
+    "one_dcu_exit_code": "0:0",
+    "one_dcu_stdout_sha256": "9e953980800a3a2dddf9638a4791c4b90906d3d7f28ac19ddf0421054174ac61",
+    "verified_megatron_argv_sha256": "a52fba22e882b444ed64e8a940e34df998a79f0c95680fd800ddad0ce81617c6",
+    "verified_srun_argv_sha256": "1847b93e0b2d8f626bf36b2cd3392e487c5f650be9091998d7f406d0d573cf9c",
+    "device_pci_port_probe": {
+      "step": "1194900.4460",
+      "rc": 0,
+      "wrapper_sha256": "3dbdf5083e1c4c74b344c3199d393ea2fbc8851b513c69e754e1445bc1ab47f0"
+    },
+    "tcp_shared_storage_probe": {
+      "step": "1194900.4461",
+      "rc": 0,
+      "allocated_dcu": 0,
+      "original_request": "bc7476997be84c6b92b8bf4582f84b75",
+      "local_monotonic_rtt_seconds": 4,
+      "wrapper_sha256": "d668e001e949c45df0ce7fc37e6ed839fb581ecd237c956402aa1ba77df14688",
+      "shared_receipt": "two-node-launcher-preflight-v2.json",
+      "shared_receipt_sha256": "b9e94f0d19dcb264a8f89cc0c1a3faaeabea173bf2878bb739ea316358d1330a",
+      "matched_nfs_shard_identity": "a8118cd127992748f5bb70adbe702e30a22a117708c78ed006e892f27c8f01f4",
+      "checkpoint_weight_payload_bytes_read": 0
+    },
+    "superseded_dry_failure": {
+      "rc": 1,
+      "shared_receipt": "two-node-launcher-preflight.json",
+      "sha256": "442ac4493ea211d7e06f6bce07b83c69688cccc03ff885ff778b719ba1307510",
+      "cause": "The pinned original CLI stdout starts with the native launcher log. The revised parser requires a single exact JSON record and retains the original full-file SHA."
+    }
+  },
+  "dispatch": null,
+  "max_gpu_attempts": 1,
+  "before_execution": "现有设备观测有时间边界。派发者确认仍无冲突，保持两个已发布 hold 记录，执行入口重新核验当前父任务、节点、历史同名步骤、实时资源冲突及共享依赖。NFS/TCP 实测只证明 TCP 和共享文件身份，实际跨节点 RCCL/EP/TP/SP 在 16 rank 启动时先检查，再打开原权重。",
+  "execution_boundaries": "原版分片由同一模型实例在每 rank 启动时加载，随后固定 4 条训练样本做 1 次真实更新，不重载整模、不保存检查点。父分配租期至 2026-12-23 11:12:44 调度器时间，本步骤最多 45 分钟。入口先查当前同名步骤与目标节点状态，`mkdir` 固定共享输出目录，排他写 `intent.json` 并 fsync 后才发单一 srun；固定输出目录和每 rank 原回执以排他创建方式保留，失败或未知不直接重播。",
+  "stop_conditions": [
+    "父分配、节点或原件变化，或同一 scope 已有存活、终态、未知步骤时终止派发。",
+    "拓扑/RCCL/权重 dtype、张量形状、训练数据或 16 GiB 显存边界不符立即失败。",
+    "Slurm 45 分钟到期停止。只允许一步且不自动重试，任何 rank 缺 load/update、没有有限 loss 或 LoRA B 步后值不达要求均不验收。",
+    "不从试验结果推断恢复、长训效果、高规模性能或可交付模型。"
+  ],
+  "bundle": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/qwen235b-native-megatron-16dcu-technical-v1",
+  "plan_sha256": "4e7e212d834f35aec10e228f5864fc4f4b565cf438b81a67c10547103e02f672",
+  "data_receipt_sha256": "03e859e534bde75d0f2275750864017885fbd5c11f8dfbae863e6529ef444b8a",
+  "exact_admission_argv": [
+    "/usr/local/python3.12/bin/python3",
+    "-B",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/qwen235b-native-megatron-16dcu-technical-v1/launch_qwen235b_original_megatron_technical_v2.py",
+    "--plan",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/qwen235b-native-megatron-16dcu-technical-v1/plan.json",
+    "--plan-sha256",
+    "4e7e212d834f35aec10e228f5864fc4f4b565cf438b81a67c10547103e02f672",
+    "--verified-cli",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/100b-qwen235b-original-16dcu-argv-one-dcu-local-rope-3041ec0b-v2/native.stdout",
+    "--verified-cli-sha256",
+    "9e953980800a3a2dddf9638a4791c4b90906d3d7f28ac19ddf0421054174ac61",
+    "--parent",
+    "1194900",
+    "--node",
+    "f13r4n14",
+    "--node",
+    "f13r4n15",
+    "--port",
+    "44072",
+    "--hold",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/qwen235b-native-megatron-16dcu-technical-v1/user-slurm-node-holds.json",
+    "--hold",
+    "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/qwen235b-native-megatron-16dcu-technical-v1/infiniops-slurm-node-hold.json"
+  ],
+  "execution_flag": "--execute"
+}
