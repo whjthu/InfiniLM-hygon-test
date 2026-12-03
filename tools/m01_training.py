@@ -204,6 +204,14 @@ def worker(run, project, nodes, master, total_steps, port, resume, data_run, *, 
            "--external_plugins", str(TOOLS / "m01_training_log.py"), "--callbacks", "m01_progress"]
     if learning_rate is not None:
         cmd[cmd.index("--learning_rate") + 1] = str(learning_rate)
+    pilot = run / "validation-schedule.json"
+    if pilot.is_file():
+        check = json.loads(pilot.read_bytes())
+        if (nodes != 1 or check["optimizer_horizon"] != total_steps or check["learning_rate"] != learning_rate
+                or type(check["updates"]) is not int or not 0 < check["updates"] <= 5 < total_steps or resume):
+            raise ValueError("Schedule validation differs from the staged one-node pilot")
+        cmd[cmd.index("--gradient_accumulation_steps") + 1] = "16"
+        env["M01_VALIDATION_SCHEDULE"] = json.dumps(check)
     if resume:
         cmd.extend(["--resume_from_checkpoint", resume])
     binds = [f"{run}:{run}", f"{TOOLS}:{TOOLS}:ro", f"{model}:{model}:ro", f"{swift}:/swift-runtime:ro",

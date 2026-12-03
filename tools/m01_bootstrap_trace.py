@@ -169,13 +169,16 @@ def submit(args):
         require(hold["state"] in {active, "RELEASED_BY_USER"}, "Invalid reserved node manifest")
         require(hold["state"] != active or not set(hold["nodes"]).intersection(args.nodes), "User reservation intersects the run")
     extended = len(args.nodes) == 16 and args.dataset_contract is not None
-    maximum = 16 if len(args.nodes) == 1 else (1920 if extended else 960)
+    pilot = args.validation_updates
+    maximum = 16 if len(args.nodes) == 1 and pilot is None else (1920 if extended else 960)
     max_minutes = 1440 if extended else 720
     require(re.fullmatch(r"[0-9]+", args.parent) and re.fullmatch(r"[A-Za-z0-9-]{1,50}", args.run.name)
             and 0 < args.steps <= maximum and 1 <= args.minutes <= max_minutes
             and 1024 <= args.port <= 65535, "Invalid run budget")
     require(args.learning_rate is None or math.isfinite(args.learning_rate) and args.learning_rate > 0,
             "Learning rate must be positive and finite")
+    require(pilot is None or (len(args.nodes) == 1 and args.learning_rate is not None and 0 < pilot <= 5 < args.steps),
+            "Schedule validation needs one node, a fixed rate, and at most five actual updates")
     ready, manifest_sha, binds, display = training_input(args, module)
     module.check_allocation(args.parent, args.nodes)
     for line in module.scheduler("scontrol", "show", "step", "-o", args.parent):
@@ -193,6 +196,9 @@ def submit(args):
     module.shared(args.run.parent)
     args.run.mkdir(mode=0o700)
     write_snapshot(args.run / "data-mounts.json", {"rows": ready["rows"], "media_mounts": binds})
+    if pilot is not None:
+        write_snapshot(args.run / "validation-schedule.json",
+                       {"updates": pilot, "optimizer_horizon": args.steps, "learning_rate": args.learning_rate})
     logs = args.run / "node-logs"
     logs.mkdir()
     label = "m01-trace-" + args.run.name
@@ -208,17 +214,18 @@ def submit(args):
     write_snapshot(args.run / "launch-intent.json", {"command": command, "label": label, "source": str(args.source),
                    "data_manifest_sha256": manifest_sha, "scope": "fresh_optimizer", "learning_rate": args.learning_rate})
     write_snapshot(args.run / "workbench.json", {"schema": 1, "title": display["title"],
-        "model": "Qwen3-VL-8B-Instruct", "method": display["method"], "target_steps": args.steps,
+        "model": "Qwen3-VL-8B-Instruct", "method": display["method"], "target_steps": pilot or args.steps,
         "dataset": {"name": display["name"], "version": display["version"], **ready["rows"],
                     "manifest": str(args.data / "data/data.json")},
         "metrics": {"path": "loss.jsonl", "format": "jsonl"}, "script": source.relative_to(args.project).as_posix(),
         "repo_script": "tools/m01_bootstrap_trace.py"})
     subprocess.run(command, check=True)
     final = dict(module.checkpoints(args.run, len(args.nodes) * 8))
-    require(args.steps in final, "No complete numbered Qwen checkpoint found")
+    expected = pilot or args.steps
+    require(expected in final, "No complete numbered Qwen checkpoint found")
     saved = json.loads((args.run / "submission.json").read_bytes())
     require(completed_row(module.scheduler, saved["step"]), "Original numbered job did not complete cleanly")
-    module.finalize(args.run, args.steps, final[args.steps])
+    module.finalize(args.run, expected, final[expected])
 
 
 def main():
@@ -238,6 +245,7 @@ def main():
     parser.add_argument("--minutes", type=int, default=30)
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--learning-rate", type=float)
+    parser.add_argument("--validation-updates", type=int)
     parser.add_argument("--dataset-contract", type=lambda value: Path(value).resolve())
     parser.add_argument("--preflight-only", action="store_true")
     submit(parser.parse_args())
