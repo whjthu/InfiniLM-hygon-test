@@ -32,15 +32,15 @@ def pinned(path, digest):
 
 
 def normalized(value):
-    return ' '.join(re.findall(r'\w+', unicodedata.normalize('NFKC', value or '').casefold()))
+    return ' '.join(re.findall(r'\w+', unicodedata.normalize('NFKC', value).casefold())) if isinstance(value, str) else ''
 
 
 def creator_keys(description):
-    if not description:
+    if not isinstance(description, str) or not description:
         return set()
     values = {normalized(item.split(' (', 1)[0]) for item in re.split(r'\),\s*|;\s*', description)}
-    return {value for value in values if value and value not in {'unknown', 'unidentified', 'anonymous',
-                                                                 'the cleveland museum of art'}}
+    return {value for value in values if value and value != 'the cleveland museum of art'
+            and value.split()[0] not in {'unknown', 'unidentified', 'anonymous'}}
 
 
 def catalog_group(creator, series):
@@ -81,7 +81,8 @@ def source_record(record, label):
     identity = record.get('accession_number')
     if not isinstance(identity, str) or not identity:
         return None
-    creators = [x.get('description', '') for x in record.get('creators') or []]
+    creators = [x['description'] for x in record.get('creators') or []
+                if isinstance(x, dict) and isinstance(x.get('description'), str)]
     keys = sorted({value for person in creators for value in creator_keys(person)})
     series = catalog_group(', '.join(creators), record.get('series'))
     return dict(id=str(key), acquisition_id=f'cleveland-artwork-{key}', accession=identity, label=label,

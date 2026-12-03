@@ -44,7 +44,7 @@ def train_metadata(project, entry, tokenizer):
     return items
 
 
-def repeat_counts(small, big, integer_repeat_count):
+def repeat_counts(small, big, integer_repeat_count, tolerance):
     import numpy as np
 
     features = ("frames", "lexical_tokens")
@@ -75,6 +75,26 @@ def repeat_counts(small, big, integer_repeat_count):
     remainder = integer_repeat_count - int(repeats.sum())
     indices = sorted(range(len(small)), key=lambda i: (-(fractional[i] - repeats[i]), small[i]["id"]))[:remainder]
     repeats[indices] += 1
+    # Repair the integer rounding while retaining every utterance and the fixed exposure count.
+    totals = b.sum(axis=0)
+    dose_scale = totals * np.array([tolerance[name] for name in features])
+    units = a / dose_scale
+    residual = (a.sum(axis=0) + repeats @ a - totals) / dose_scale
+    for _ in range(64):
+        if np.max(np.abs(residual)) <= 1:
+            break
+        projection = units @ residual
+        donors = np.flatnonzero(repeats > 0)
+        donors = donors[np.argsort(-projection[donors], kind="stable")[:64]]
+        changes = residual + units[None, :, :] - units[donors, None, :]
+        scores = np.linalg.norm(changes, axis=-1)
+        scores[np.arange(len(donors)), donors] = np.inf
+        donor_index, recipient = np.unravel_index(scores.argmin(), scores.shape)
+        if scores[donor_index, recipient] >= np.linalg.norm(residual):
+            break
+        repeats[donors[donor_index]] -= 1
+        repeats[recipient] += 1
+        residual = changes[donor_index, recipient]
     if int(repeats.sum()) != integer_repeat_count:
         raise ValueError("Repeat allocation does not close to the same optimizer workload")
     return repeats.tolist()
@@ -90,7 +110,7 @@ def pin_plan(spec, left, right):
     too_long = [sum(row["frames"] > spec["maximum_frames"] for row in arm) for arm in (a, b)]
     if any(too_long):
         return None, {"feasible": False, "cause": "requires a new shared maximum-duration scope", "over_cap": too_long}
-    repetitions = repeat_counts(a, b, len(b)-len(a))
+    repetitions = repeat_counts(a, b, len(b)-len(a), spec["tolerance"])
     initial = [(row, repeat) for row, count in zip(a, repetitions, strict=True) for repeat in range(count + 1)]
     expanded = [(row, 0) for row in b]
 

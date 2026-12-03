@@ -1,0 +1,63 @@
+{
+  "candidate_sha256": "1510fe8b002b3e60fc9a5516bdca45cba8cda61bdb30fc0b1b6f4533b9ac7512",
+  "cards": 1,
+  "data_claim": "coordination/tasks/prepare-cleveland-cc0-closed7-fresh140-20261203.json",
+  "data_claim_sha256": "8181ef3c5fb2720be112a433f2e7b2a1679ee79584a8f1c5bd14db9aece4b0bd",
+  "evaluator": "Native Hugging Face Gemma 3 image processor and one BF16 SDPA forward per prompt and arm. Reuse original pinned model, exact CP128, runtime package versions, and tokenizer; no pan-and-scan or open-generation truncation. Hash both arms native input tensors. A\u2013G must tokenize to seven distinct ordinary tokens. Log probabilities are normalized only over these options. Positional mapping is deterministic per object and identical across both arms.",
+  "execution": {
+    "bind": "python3 -B launch_cleveland_closed7.py bind R PUBLISHED_PLAN --claim BUNDLE/claim.json",
+    "predict": "python3 -B launch_cleveland_closed7.py run R BUNDLE/claim.json --mode predict --node OWNED_NODE",
+    "probe": "python3 -B launch_cleveland_closed7.py run R BUNDLE/claim.json --mode probe --node OWNED_NODE",
+    "score": "python3 -B cleveland_closed7.py score R BUNDLE/claim.json R/RESULT --gold R/RELEASE/gold.private.jsonl --gold-sha256 RECEIPT_GOLD_SHA256"
+  },
+  "expected_baseline_sha256": "50a14dd3d89a065e9049b4694a70ea065093e7d6c86052a71cfbc7f9b4bd2f52",
+  "gate": {
+    "accuracy_delta": 0.03,
+    "macro_f1_delta": 0.05,
+    "max_failure_fraction": 0.05
+  },
+  "hip": "6.3.26113",
+  "label": "gemma-cma-closed7-fresh140-cp128-v1",
+  "max_length": 512,
+  "minutes": 30,
+  "node_candidates": [
+    "f13r1n14",
+    "f13r1n15",
+    "f13r1n17",
+    "f13r1n18",
+    "f13r2n09",
+    "f13r2n10"
+  ],
+  "old_exclusion_items_min": 1120,
+  "output": "results/gemma-cma-closed7-fresh140-cp128-v1",
+  "parent": "1103606",
+  "release": "datasets/multimodal-releases/cleveland-cc0-closed7-fresh140-v1",
+  "runtime": {
+    "path": "incoming/gemma-vizwiz256-archive96-52b903288/runtime.json",
+    "sha256": "ff218f4045295884e0decdce0b74cec12c04e0c762bce50780a8e507eae7698c"
+  },
+  "schema": 1,
+  "scope": "New balanced 140-item scored release only. The old 114-case open generation outcome and its gold are outside all selection and scoring.",
+  "source_files": {
+    "cleveland_closed7.py": "a330f6877e9daf19a8f6d74e2e488b14059f7f580c24e9ada55acfae03a07a1c",
+    "launch_cleveland_closed7.py": "b6ba7dbe357267c8c17e20fcbce3541e37460b648930bb4bf3a1524f77f81dcf"
+  },
+  "state": "AWAITING_FRESH_CC0_SEALED_RELEASE",
+  "support": {
+    "ceramic": 20,
+    "drawing": 20,
+    "painting": 20,
+    "photograph": 20,
+    "print": 20,
+    "sculpture": 20,
+    "textile": 20
+  },
+  "training": {
+    "cards": 8,
+    "dataset_sha256": "c32be0f34334a5b75567f47ac893c18ea162fbf789bc59b06bc1cbeda858aac9",
+    "run": "results/gemma-cleveland-art-type-128-dcu8-v1",
+    "step": "1103606.7313",
+    "submission_sha256": "3c92bf16d536289601dc74848194c0e3719e824c5cc87136f5cb4f0bf373549a",
+    "updates": 128
+  }
+}
