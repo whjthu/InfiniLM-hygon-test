@@ -1,0 +1,39 @@
+diff --git a/tests/test_data_workbench_measure.py b/tests/test_data_workbench_measure.py
+index bc1362c..0d87c30 100644
+--- a/tests/test_data_workbench_measure.py
++++ b/tests/test_data_workbench_measure.py
+@@ -11,0 +12,19 @@ class WorkbenchMeasureTests(unittest.TestCase):
++    def test_version_reads_development_count_and_structured_license(self):
++        with TemporaryDirectory() as folder:
++            root = Path(folder)
++            release = root / "datasets/multimodal-releases/sample"
++            release.mkdir(parents=True)
++            (release / "receipt.json").write_text(json.dumps({
++                "counts": {"train": 24, "development": 12},
++                "license": {"id": "CC-BY-4.0"},
++            }), encoding="utf-8")
++            plan = {"archives": [], "crawls": [], "builds": [
++                {"id": "camera", "name": "Camera", "unit": "pairs", "inputs": [], "tasks": [],
++                 "versions": ["sample"], "process": "freeze", "target": [24, 12, 0]},
++            ]}
++            payload, _ = observe(root, plan)
++            camera, = payload["payload"]["dataset_status"]
++            self.assertEqual(camera["version"]["license"], "CC-BY-4.0")
++            self.assertEqual(camera["version"]["splits"]["dev"]["rows"], 12)
++            self.assertEqual(camera["formed"], 36)
++
+diff --git a/tools/publish_data_workbench.py b/tools/publish_data_workbench.py
+index 1bfc47d..e75d7c8 100644
+--- a/tools/publish_data_workbench.py
++++ b/tools/publish_data_workbench.py
+@@ -159 +159,2 @@ def version_row(root, item, version):
+-    splits = {name: counts.get(name, counts.get("test") if name == "blind" else None) for name in SPLITS}
++    aliases = {"dev": "development", "blind": "test"}
++    splits = {name: counts.get(name, counts.get(aliases.get(name))) for name in SPLITS}
+@@ -161,0 +163,3 @@ def version_row(root, item, version):
++    license = doc.get("license")
++    if isinstance(license, dict):
++        license = license.get("id")
+@@ -165 +169 @@ def version_row(root, item, version):
+-                license=" / ".join(sorted(licenses)) or doc.get("license"),
++                license=" / ".join(sorted(licenses)) or license,
