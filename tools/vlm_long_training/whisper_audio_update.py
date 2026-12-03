@@ -29,19 +29,23 @@ def parameters_sha(parameters):
 
 
 def inputs(project, spec, processor):
-    import numpy as np
-
     release = under(project, spec["release"])
     pinned(release / "receipt.json", spec["release_sha256"])
     assets = pinned(release / "assets.jsonl", spec["assets_sha256"])
     train = pinned(release / "train.jsonl", spec["train_sha256"])
     item = next(row for row in rows(assets) if row["split"] == "train")
     sample, = [row for row in rows(train) if row["id"] == item["id"]]
+    return encode(project, processor, item, sample, spec["frames"])
+
+
+def encode(project, processor, item, sample, expected_frames):
+    import numpy as np
+
     if [m["role"] for m in sample["messages"]] != ["user", "assistant"] or sample["audios"] != [item["audio"]]:
         raise ValueError("Expected the complete pinned supervised ASR sample")
     media = pinned(under(project, item["audio"]), item["sha256"])
     frames, rate, pcm, _ = read_flac(media, item)
-    if (frames, rate) != (spec["frames"], 16000) or sha256(pcm).hexdigest() != item["pcm_sha256"]:
+    if (frames, rate) != (expected_frames, 16000) or sha256(pcm).hexdigest() != item["pcm_sha256"]:
         raise ValueError("The fixed audio sample differs from the CPU preflight")
     signal = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
     features = processor(signal, sampling_rate=rate, return_tensors="pt").input_features
@@ -55,7 +59,7 @@ def inputs(project, spec, processor):
     }
 
 
-def setup(project, spec, output, restore):
+def native_model(spec, adapter_path=None):
     import torch
     from peft import LoraConfig, PeftModel, get_peft_model
     from transformers import WhisperForConditionalGeneration, WhisperProcessor
@@ -70,14 +74,11 @@ def setup(project, spec, output, restore):
             raise ValueError(f"Pinned Whisper asset size changed: {name}")
         pinned(file, binding["sha256"])
     processor = WhisperProcessor.from_pretrained(root, local_files_only=True)
-    features, labels, evidence = inputs(project, spec, processor)
-    if features.shape != (1, 128, 3000) or not torch.isfinite(features).all():
-        raise ValueError("Unexpected native Whisper input")
     base = WhisperForConditionalGeneration.from_pretrained(
         root, local_files_only=True, torch_dtype=torch.bfloat16, attn_implementation="sdpa"
     ).cuda().eval().requires_grad_(False)
-    if restore:
-        wrapper = PeftModel.from_pretrained(base, output / "adapter", is_trainable=True)
+    if adapter_path is not None:
+        wrapper = PeftModel.from_pretrained(base, adapter_path, is_trainable=True)
     else:
         wrapper = get_peft_model(base, LoraConfig(r=8, lora_alpha=16, lora_dropout=0.0,
                                                    target_modules=["q_proj", "v_proj"], bias="none"))
@@ -89,6 +90,15 @@ def setup(project, spec, output, restore):
     for section in (".encoder.", ".decoder."):
         if not any(section in name for name, _ in adapter):
             raise ValueError("Expected attention adapters in both encoder and decoder")
+    optimizer = torch.optim.AdamW([tensor for _, tensor in adapter], lr=spec["learning_rate"])
+    return processor, base, wrapper, adapter, frozen, optimizer
+
+
+def batch_forward(base, features, labels):
+    import torch
+
+    if features.shape != (1, 128, 3000) or not torch.isfinite(features).all():
+        raise ValueError("Unexpected native Whisper input")
     starts = base.config.decoder_start_token_id
     if labels.shape[1] < 3 or labels[0, 0].item() != starts:
         raise ValueError("Unexpected tokenizer language/task prefix")
@@ -96,14 +106,20 @@ def setup(project, spec, output, restore):
     decoder = torch.cat((labels.new_full((1, 1), starts), labels[:, :-1]), dim=1)
     features = features.to(device="cuda", dtype=torch.bfloat16)
 
-    def forward():
-        logits = base(input_features=features, decoder_input_ids=decoder, use_cache=False).logits.float()
-        loss = torch.nn.functional.cross_entropy(logits.flatten(0, 1), labels.flatten())
-        if not torch.isfinite(logits).all() or not torch.isfinite(loss):
-            raise ValueError("Nonfinite Whisper forward")
-        return logits, loss
+    logits = base(input_features=features, decoder_input_ids=decoder, use_cache=False).logits.float()
+    loss = torch.nn.functional.cross_entropy(logits.flatten(0, 1), labels.flatten())
+    if not torch.isfinite(logits).all() or not torch.isfinite(loss):
+        raise ValueError("Nonfinite Whisper forward")
+    return logits, loss
 
-    optimizer = torch.optim.AdamW([tensor for _, tensor in adapter], lr=spec["learning_rate"])
+
+def setup(project, spec, output, restore):
+    processor, base, wrapper, adapter, frozen, optimizer = native_model(spec, output / "adapter" if restore else None)
+    features, labels, evidence = inputs(project, spec, processor)
+
+    def forward():
+        return batch_forward(base, features, labels)
+
     return wrapper, adapter, frozen, optimizer, forward, evidence
 
 
