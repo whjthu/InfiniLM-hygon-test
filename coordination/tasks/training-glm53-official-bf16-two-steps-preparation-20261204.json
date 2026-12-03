@@ -1,0 +1,105 @@
+{
+  "acceptance": [
+    "Load all 59585 original BF16 checkpoint entries by pinned mapping, including 791 entries of original MTP. Report extras, missing entries and tensor storage type.",
+    "Verify exact indexer ownership and interleaved main MLA RoPE. Match corresponding CPU oracle outputs, gradients and loss counters on original dimensions.",
+    "Actual update 1 has finite nonzero grad and parameter delta and creates CP1 with optimizer, RNG, data cursor, scheduler and distributed layout. Reload CP1 in new processes and record next alignment before performing actual update 2.",
+    "CP2 contains two effective updates and consistent optimizer step, nonzero LoRA delta, unchanged frozen weights and unchanged topology. Report allocation, memory and wall time separately.",
+    "A small CPU/DCU attention reference exercise, source import, or older FP8 inference checkpoint does not enter the full training progress denominator."
+  ],
+  "model": "zai-org/GLM-5.3-BF16",
+  "runtime": {
+    "compiled_or_qualified": false,
+    "loaded_provider": "Transformers 5.5.0, not compatible with exact GLM-5.3 IndexShare and main MLA interleaved RoPE",
+    "official_reference": "https://docs.nvidia.com/nemo/megatron-bridge/nightly/models/glm/glm5.html",
+    "provider_report": "results/glm53-bf16-official-config-provider-cpu-v1.json",
+    "provider_report_sha256": "f59bfa2797d705d412d4ea32026539b4bdbedfdb21bc3d2e59f9cb4d8a36d16e",
+    "replacement_needed": "Pinned bridge and provider with HIP versions of Hadamard, MLA/DSA selected-key backward and distributed expert collectives. Validate MTP loading/auxiliary loss explicitly; HF's documented causal LM ignores appended MTP.",
+    "target": "DTK 26.04 / HIP 6.3.26113",
+    "vendor_candidate": "Megatron Bridge GLM5Bridge plus HybridModel, MTP enabled explicitly"
+  },
+  "schema": 1,
+  "state": "FULL_TRAIN_NOT_SUBMITTABLE",
+  "training": {
+    "base_weights_frozen": true,
+    "context": {
+      "additional_dsa_targeted_context": 2304,
+      "observation": "Short smoke runs do not prune with official topk=2048. Validate sparse selection above 2048 separately before claiming original full DSA backward.",
+      "smoke_max": 384
+    },
+    "data": {
+      "generator": "tools/prepare_llm_training_smoke.py",
+      "generator_sha256": "f8bca12adbba60a6f34165a6b368fe09b144075da3e5cf36270954f7086a5f9f",
+      "license": "MIT",
+      "partition": "Use frozen train rows 0–31 for the first update and 32–63 for the second. Use the original tokenizer and chat template, train only on the assistant completion, and verify length without truncation. The separate development data is only for diagnostics.",
+      "release": "datasets/multimodal-releases/llm-gsm8k-optimizer-smoke-256-v1",
+      "receipt_sha256": "452c0432d190ed61618ebc66fbc02e94ac164031875e88875661e8b8c10b517e",
+      "train_rows": 256,
+      "development_rows": 64,
+      "development_sha256": "834d1a5293f545fa39919b268a505f90837b4c21e033a441adfcfe3ce92e8db5",
+      "schema": "messages JSONL",
+      "sha256": "8e03e0848633a70f04f7914037286c5ce4aa6684a33868e6f0faaf4bdd0fd548"
+    },
+    "device_limit": 64,
+    "global_batch": 32,
+    "lora": {
+      "alpha": 16,
+      "dropout": 0.0,
+      "indexer_and_experts_frozen": true,
+      "mtp_original_module_preserved": true,
+      "rank": 8,
+      "target_main_stack_modules": [
+        "self_attn.q_b_proj",
+        "self_attn.o_proj"
+      ]
+    },
+    "micro_batch": 1,
+    "optimizer": {
+      "gradient_clip": 1.0,
+      "learning_rate": 5e-05,
+      "name": "AdamW",
+      "weight_decay": 0.01
+    },
+    "precision": "BF16 forward/backward, FP32 adapter optimizer state",
+    "seed": 532024,
+    "stage": "smoke_two_optimizer_steps_with_fresh_process_resume",
+    "tentative_layout": "8 Hygon nodes, TP1/PP2/EP32 candidate only. Choose split before an actual full-indexer layer (candidate layer 38), validate per-rank memory and exact expert sharding; this layout has not been admitted.",
+    "use_cache": false
+  },
+  "weights": {
+    "config_sha256": "ca8f2f47b07919a514c0ca223dc2ea2bc7445afaa5ac76c013a3784e096426ca",
+    "data_delivery": "Use the authorized shared disk downloader after public egress and sustainable shared-storage write and capacity are measured. Pin each LFS content hash and use one unique resumable scope. No bulk local copy or download has started.",
+    "dtype": "BF16 with checkpoint-native non-BF16 metadata/parameters preserved",
+    "index_sha256": "5fd47a926aefce0f2c917f42523e5e0f3c87e23e389e767c3681536a62f5cf5e",
+    "index_tensor_count": 59585,
+    "indexed_shards": 282,
+    "layers_owning_indexer": [
+      0,
+      1,
+      2,
+      6,
+      10,
+      14,
+      18,
+      22,
+      26,
+      30,
+      34,
+      38,
+      42,
+      46,
+      50,
+      54,
+      58,
+      62,
+      66,
+      70,
+      74,
+      78
+    ],
+    "mtp_layer78_tensor_count": 791,
+    "revision": "abf42e6c0e53bc29a875511301e7b7fcd220315b",
+    "target_location": "datasets/models/GLM-5.3-BF16/abf42e6c0e53bc29a875511301e7b7fcd220315b",
+    "tensor_payload_bytes": 1506659919872,
+    "url": "https://huggingface.co/zai-org/GLM-5.3-BF16/tree/abf42e6c0e53bc29a875511301e7b7fcd220315b"
+  }
+}
