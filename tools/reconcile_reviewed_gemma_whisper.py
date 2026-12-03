@@ -5,7 +5,6 @@ from datetime import datetime, timezone
 import fcntl
 import json
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 from cluster_workbench_training import details, register
 from collect_cluster_workbench_slurm import fields, read
@@ -43,33 +42,11 @@ def bind_whisper(project, home, case, row, native_row):
         publish(path, manifest)
     relative = root.relative_to(project).as_posix()
     start = native_row["StartTime"]
-    binding = project / ".workbench-training" / (row["step"] + ".json")
-    archive = None
-    if binding.is_file():
-        previous = load(binding)
-        if previous["started"] != start:
-            if (previous["step"], previous["job_name"], previous["run_dir"]) != (row["step"], row["label"], relative):
-                raise ValueError("Existing binding belongs to a different job")
-            old_local = datetime.fromisoformat(previous["started"])
-            current_utc = datetime.fromisoformat(start).replace(tzinfo=timezone.utc)
-            if old_local.tzinfo is not None or old_local.replace(tzinfo=ZoneInfo("Asia/Shanghai")) != current_utc:
-                raise ValueError("The old timestamp is not the same start in Beijing time")
-            archived = home / "prior-board-bindings"
-            archived.mkdir(exist_ok=True)
-            archive = archived / f'{row["step"]}-{digest(binding)}.json'
-            if archive.exists():
-                raise ValueError("Reconcile the previous binding repair before replacing it")
-            binding.rename(archive)
-    try:
-        register(project, relative, row["step"], row["label"], start, run_id=case["id"],
-                 attempt=index+1, role="train", run_title="Whisper · LibriSpeech 6k/20k 顺序等剂量对照")
-    except Exception:
-        if archive and not binding.exists():
-            archive.rename(binding)
-        raise
+    register(project, relative, row["step"], row["label"], start, run_id=case["id"],
+             attempt=index+1, role="train", run_title="Whisper · LibriSpeech 6k/20k 顺序等剂量对照")
     proof = details(project, relative)
     return dict(arm=arm, order=index+1, metrics=proof.get("metricPath") or proof["metrics"]["path"],
-                target_steps=case["steps"], started_utc=start, prior_binding=str(archive.relative_to(project)) if archive else None)
+                target_steps=case["steps"], started_utc=start)
 
 
 def reconcile(project, home, spec):

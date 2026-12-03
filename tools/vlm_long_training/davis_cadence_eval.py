@@ -68,9 +68,9 @@ def infer(model, processor, row, project, output):
         if not ids:
             raise ValueError("First frame has no initialized objects")
         session = processor.init_video_session(video=images, inference_device="cuda", dtype=torch.bfloat16)
-        for obj_id in ids:
-            processor.add_inputs_to_inference_session(inference_session=session, frame_idx=0, obj_ids=obj_id,
-                                                      input_masks=(first == obj_id))
+        processor.add_inputs_to_inference_session(inference_session=session, frame_idx=0, obj_ids=ids,
+                                                  input_masks=[first == obj_id for obj_id in ids])
+        model(inference_session=session, frame_idx=0)
         masks = None
         for result in model.propagate_in_video_iterator(session):
             if result.frame_idx == len(images) - 1:
@@ -112,7 +112,7 @@ def predict(project, spec, arms, target, output, model_dir, model_sha, model_man
                     infer(model, processor, arms[arm][key], project, path)
                 record.update(status="ok", file=path.name, sha256=sha256(path.read_bytes()).hexdigest())
             except (ValueError, TypeError, RuntimeError, OSError) as e:
-                record.update(status="failed", error=type(e).__name__)
+                record.update(status="failed", error=type(e).__name__, detail=str(e).splitlines()[0][:160] if str(e) else "")
             results[f"{arm}:{key}"] = record
     step = f'{os.environ["SLURM_JOB_ID"]}.{os.environ["SLURM_STEP_ID"]}'
     with (output / "prediction-receipt.json").open("x", encoding="utf-8") as f:
