@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SDXL spatial blind review annotations",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "review_sha256", "reviewer", "ratings"],
+  "properties": {
+    "schema": {"const": 1},
+    "review_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "reviewer": {"type": "string", "minLength": 1, "maxLength": 80},
+    "ratings": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label_a_present", "label_b_present", "observed_order"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[0-9a-f]{24}$"},
+          "label_a_present": {"type": "boolean"},
+          "label_b_present": {"type": "boolean"},
+          "observed_order": {"enum": ["a_before_b", "b_before_a", "ambiguous"]}
+        },
+        "if": {
+          "anyOf": [
+            {"properties": {"label_a_present": {"const": false}}},
+            {"properties": {"label_b_present": {"const": false}}}
+          ]
+        },
+        "then": {"properties": {"observed_order": {"const": "ambiguous"}}}
+      }
+    }
+  }
+}
