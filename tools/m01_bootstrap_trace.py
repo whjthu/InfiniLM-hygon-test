@@ -181,11 +181,6 @@ def submit(args):
             "Schedule validation needs one node, a fixed rate, and at most five actual updates")
     ready, manifest_sha, binds, display = training_input(args, module)
     module.check_allocation(args.parent, args.nodes)
-    for line in module.scheduler("scontrol", "show", "step", "-o", args.parent):
-        row = fields(line)
-        if row.get("State") in {"RUNNING", "COMPLETING", "PENDING"} and "gres/dcu=" in row.get("TRES", ""):
-            active = set(module.scheduler("scontrol", "show", "hostnames", row["NodeList"]))
-            require(not active.intersection(args.nodes), "An active GPU owner occupies the diagnostic roster")
     if args.preflight_only:
         require(not args.run.exists(), "Run namespace is in use")
         for path in (*module.runtime_paths(args.project), Path(module.APPTAINER), args.source / "m01_training_log.py"):
@@ -193,6 +188,11 @@ def submit(args):
         print(json.dumps({"data_manifest_sha256": manifest_sha, "rows": ready["rows"], "parent": args.parent,
                           "nodes": args.nodes, "media_mounts": binds, "learning_rate": args.learning_rate}, ensure_ascii=False))
         return
+    for line in module.scheduler("scontrol", "show", "step", "-o", args.parent):
+        row = fields(line)
+        if row.get("State") in {"RUNNING", "COMPLETING", "PENDING"} and "gres/dcu=" in row.get("TRES", ""):
+            active = set(module.scheduler("scontrol", "show", "hostnames", row["NodeList"]))
+            require(not active.intersection(args.nodes), "An active GPU owner occupies the diagnostic roster")
     module.shared(args.run.parent)
     args.run.mkdir(mode=0o700)
     write_snapshot(args.run / "data-mounts.json", {"rows": ready["rows"], "media_mounts": binds})

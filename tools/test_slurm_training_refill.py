@@ -10,6 +10,33 @@ import slurm_training_refill as refill
 
 
 class RefillTests(TestCase):
+    def test_busy_layout_still_prepares_reviewable_input_proof(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            pilot = root / 'existing-pilot.json'
+            pilot.write_text('pilot evidence', encoding='utf-8')
+            preflight = root / 'preflight.json'
+            preflight.write_text('code and dataset independently validated', encoding='utf-8')
+            case = dict(goal='Full training', priority=1, cards=8, parent='1', nodes=['n01'], minutes=90,
+                        dataset_sha256='a' * 64, first_evidence='first optimizer update', production_inventory=True,
+                        pilot_evidence={'path': pilot.name, 'sha256': refill.digest(pilot)})
+            entry = dict(preflight=preflight.name, preflight_sha256=refill.digest(preflight),
+                         valid_until='2099-01-01T00:00:00+00:00')
+            calls = []
+            def prepare(*args):
+                calls.append('evidence')
+                return entry
+            def admit(*args):
+                calls.append('devices')
+                raise ValueError('The requested node is in use')
+            with (patch.object(refill, 'reconcile', return_value=None), patch.object(refill, 'prepare', prepare),
+                  patch.object(refill, 'admit', admit)):
+                status, ready = refill.classify(root, root, {'jobs': {'scope': case}})
+            self.assertEqual(calls, ['evidence', 'devices'])
+            self.assertEqual(status['scope']['status'], 'WAITING_RESOURCES')
+            self.assertEqual(status['scope']['preflight_sha256'], entry['preflight_sha256'])
+            self.assertEqual(ready, {})
+
     def test_review_is_bound_to_preflight_and_recheck_runs_before_submission(self):
         entry = {'case': {'nodes': ['n01']}, 'preflight_sha256': 'proof',
                  'valid_until': '2099-01-01T00:00:00+00:00'}

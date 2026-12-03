@@ -70,11 +70,6 @@ def classify(project, home, plan):
             record.update(status='ACCOUNTING_UNAVAILABLE', reason=str(error))
             continue
         try:
-            admit(home, case)
-        except (OSError, ValueError, subprocess.SubprocessError) as error:
-            record.update(status='WAITING_RESOURCES', reason=str(error))
-            continue
-        try:
             pilot = case['pilot_evidence']
             if digest(under(project, pilot['path'])) != pilot['sha256']:
                 raise ValueError('Original pilot engineering or training evidence changed')
