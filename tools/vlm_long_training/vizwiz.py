@@ -220,16 +220,36 @@ def score_arm(raw, checkpoint, plan_sha, labels, evaluator):
     return {key: results.get(key, {"status": "missing", "credit_x30": 0, "refusal": False}) for key in labels}
 
 
-def score_scope(project, plan_raw, predictions_raw, evaluator):
+def confirm_native_release(project, plan, binding, training_view_sha256):
+    release = json.loads(score_gqa.exact(project, binding))
+    need(plan.get("source_receipt_sha256") == binding["sha256"]
+         and score_gqa.is_sha(training_view_sha256)
+         and plan.get("training_view_sha256") == training_view_sha256
+         and release["official_labels_sha256"] == plan["validation_sha256"] == VAL_LABELS_SHA
+         and release["official_split"] == "val" and release["evaluation_only"] is True
+         and release["official_votes_per_image"] == 10
+         and release["counts"]["test"]["groups"] == len(plan["samples"]) == 256,
+         "The frozen native VizWiz export is not bound to its release and training scope")
+    return release
+
+
+def score_scope(project, plan_raw, predictions_raw, evaluator, *, native_release=None, training_view_sha256=None):
     plan, predictions = json.loads(plan_raw), json.loads(predictions_raw)
     plan_sha = score_gqa.digest(plan_raw)
     need(plan["metric"] == VOTE_METRIC and plan["split"] == "official_val_balanced_subset"
          and predictions["schema"] == 1 and predictions["plan_sha256"] == plan_sha, "Mismatched exact VizWiz plan")
     gold = score_gqa.exact(project, plan["gold"])
     if plan["schema"] == 1:
-        need(plan["validation_sha256"] == VAL_LABELS_SHA and plan["training_view_sha256"] == TRAIN_VIEW_SHA,
-             "Original VizWiz source changed")
+        if native_release is None:
+            need(plan["validation_sha256"] == VAL_LABELS_SHA and plan["training_view_sha256"] == TRAIN_VIEW_SHA,
+                 "Original VizWiz source changed")
+        else:
+            confirm_native_release(project, plan, native_release, training_view_sha256)
         labels = json.loads(gold)
+        need(all(type(row["answerable"]) is int and row["answerable"] in (0, 1)
+                 and len(row["answers"]) == 10
+                 and all(isinstance(vote, str) and vote.strip() for vote in row["answers"])
+                 for row in labels.values()), "Every native VizWiz item must have all ten official answers")
     else:
         release = json.loads(score_gqa.exact(project, plan["release"]))
         rows = [json.loads(line) for line in gold.splitlines()]
@@ -344,6 +364,9 @@ def main():
     sub.choices["predict"].add_argument("--nodes", nargs="+", required=True)
     sub.choices["predict"].add_argument("--minutes", type=int, default=45)
     sub.choices["predict"].add_argument("--execute", action="store_true")
+    sub.choices["score"].add_argument("--native-release")
+    sub.choices["score"].add_argument("--native-release-sha256")
+    sub.choices["score"].add_argument("--native-training-view-sha256")
     args = parser.parse_args()
     project = args.project.resolve(strict=True)
     os.umask(0o077)
@@ -371,9 +394,13 @@ def main():
         gqa_predict.emit(output / "adapters.json", {"schema": 1, "base_checkpoint_sha256": base_pin,
                          "adapters": {"candidate": candidate}})
     else:
+        native = (args.native_release, args.native_release_sha256, args.native_training_view_sha256)
+        need(all(native) or not any(native), "Provide all three exact native release bindings")
         plan = score_gqa.exact(project, {"path": args.plan, "sha256": args.plan_sha256})
         predictions = score_gqa.exact(project, {"path": args.predictions, "sha256": args.predictions_sha256})
-        result = score_scope(project, plan, predictions, official_evaluator(relative_file(project, args.framework)))
+        result = score_scope(project, plan, predictions, official_evaluator(relative_file(project, args.framework)),
+                             native_release={"path": native[0], "sha256": native[1]} if all(native) else None,
+                             training_view_sha256=native[2])
         gqa_predict.emit(output, result)
         print(json.dumps({name: value for name, value in result.items() if name != "samples"}))
 

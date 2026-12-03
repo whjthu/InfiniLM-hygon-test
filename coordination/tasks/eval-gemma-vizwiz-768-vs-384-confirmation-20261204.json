@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "id": "gemma-vizwiz-768-vs-384-confirmation",
+  "scientific_question": "Does extending the frozen VizWiz 12k training recipe from 384 to 768 optimizer updates improve VQA or reduce mistaken refusals on a new independent holdout?",
+  "checkpoint_scope": {
+    "baseline": "Untuned original Gemma-3-4B-IT using the previous exact evaluation runtime.",
+    "ce_control": {
+      "slurm": "1103606.7363",
+      "run": "results/gemma-vizwiz12000-joint-base-lora-dcu64-v1",
+      "steps": 384,
+      "submission_sha256": "9815f103a9760908925605008023df82436f5ba563341f7b712c535493505b36",
+      "result_sha256": "16e9cb8fec8230d7dca8661a9e61a3fe2e6819c4103fcc8bfb6c72470047db9b",
+      "adapter_config_sha256": "7cf2ef0df28adae7e19a121725154ba5ab0b6cea620883cda561e0456c3921d2",
+      "adapter_weights_sha256": "66c8d303ec7ddb9484b482e724be7da513d666667da4a0cb3ab5bf017f045391"
+    },
+    "candidate": {
+      "slurm": "1103606.7438",
+      "run": "results/gemma-vizwiz12000-horizon768-native-training-v1",
+      "steps": 768,
+      "submission_sha256": "a3ddace0db7d6c65ea13d566b166a075879c667be9451a7ec065697353d7a903",
+      "result_sha256": "b16e79913c6ef2ee0c64e28de321d6b7e4618f53d2a605de0f5ac2b18889063d",
+      "adapter_config_sha256": "a8946a4201b4a2d3d942202a68f0ae730b66b7af739acda3ceac2adfd750a544",
+      "adapter_weights_sha256": "62073799ec8e256f9919a585ee1954bf230e8b58888206149d5d6515094953b7"
+    }
+  },
+  "blind": {
+    "release": "datasets/multimodal-releases/vizwiz-gemma-horizon768-confirmation-256-v1/receipt.json",
+    "release_sha256": "b050d7b25b8858062685245dbd6e7a80706e03948b6d92a25cacd0d0063968d1",
+    "prompt_file": "datasets/multimodal-releases/vizwiz-gemma-horizon768-confirmation-256-v1-native-score/prompts.json",
+    "prompt_file_sha256": "6a56b7396cb98efa6ba6849d37b51c615ae76a27662e19f61b32d664808cc6a3",
+    "plan": "datasets/multimodal-releases/vizwiz-gemma-horizon768-confirmation-256-v1-native-score/score-plan.json",
+    "plan_sha256": "e3a887596150f8a30e78029be1f16d1a45b211299bb0bf05625a4def35d9c3be",
+    "training_view_sha256": "ece74da4e3f9bfc424205d81d7e27b489f057236e9bbe1228876497d91505dee",
+    "answerable": 128,
+    "unanswerable": 128
+  },
+  "runtime": {
+    "runtime_file": "incoming/gemma-vizwiz256-archive96-52b903288/runtime.json",
+    "runtime_sha256": "ff218f4045295884e0decdce0b74cec12c04e0c762bce50780a8e507eae7698c",
+    "installed_predictor": "incoming/gemma-vizwiz256-archive96-52b903288/tools/vlm_long_training/vizwiz.py",
+    "installed_predictor_sha256": "9b74c587bb34643613c95868bc298d3b3a04e6333668cf164e70d85dcec4e7a1",
+    "installed_worker_sha256": "a70a1c76dfe48f4ed559c925223f11be15dea395033ee06ca406f0328547bdd8",
+    "local_scoring_source": "tools/vlm_long_training/vizwiz.py",
+    "max_generation_tokens": 64
+  },
+  "resources": {"parent": "1103606", "preferred_node": "f13r1n01", "cards": 8, "minutes": 45},
+  "output": "results/gemma-vizwiz-768-vs-384-confirmation-v1",
+  "acceptance": "Score the same 256 held-out images for each arm. Report VQA accuracy, refusal rates, all failures and caps, paired image intervals and actual cost. For the full horizon, require +3 VQA points or at least 5-point lower false refusal without more than 3-point unanswerable refusal regression versus CP384. Report engineering completion and quality independently."
+}
