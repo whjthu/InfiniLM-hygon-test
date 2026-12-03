@@ -181,7 +181,7 @@ def main():
     args = parser.parse_args()
     c = json.loads((args.home / "claim.json").read_bytes())
     source = args.project / c["runtime_source"] / "tools"
-    sys.path[:0] = [str(source / "gen_long_training"), str(source)]
+    sys.path[:0] = [str(Path(__file__).resolve().parent), str(source / "gen_long_training"), str(source)]
     import minicpm_eval as runtime
     if args.action == "worker":
         worker(args.project, c, runtime)
