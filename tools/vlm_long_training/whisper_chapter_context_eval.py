@@ -110,7 +110,7 @@ def transcribe(model, processor, pcm):
     return "ok", processor.tokenizer.decode(output, skip_special_tokens=True)
 
 
-def predict(project, spec, offsets, selected, output):
+def predict(project, spec, offsets, selected, output, cached, pilot_sha):
     import torch
     from transformers import WhisperForConditionalGeneration, WhisperProcessor
 
@@ -125,6 +125,10 @@ def predict(project, spec, offsets, selected, output):
     with ExitStack() as stack:
         outputs = {name: stack.enter_context((output / (name + ".jsonl")).open("x", encoding="utf-8")) for name in ARMS}
         for i, ident in enumerate(selected):
+            if ident in cached[ARMS[0]]:
+                for name in ARMS:
+                    print(json.dumps(cached[name][ident], ensure_ascii=False, allow_nan=False), file=outputs[name], flush=True)
+                continue
             joined, clips = load_native_pair(project, offsets[ident])
             for name in (ARMS if i % 2 == 0 else ARMS[::-1]):
                 texts = []
@@ -143,7 +147,19 @@ def predict(project, spec, offsets, selected, output):
     with (output / "prediction-receipt.json").open("x", encoding="utf-8") as f:
         json.dump({"step": f'{os.environ["SLURM_JOB_ID"]}.{os.environ["SLURM_STEP_ID"]}',
                    "gold_read": False, "ids": selected,
+                   "reused_pairs": len(cached[ARMS[0]]), "pilot_prediction_receipt_sha256": pilot_sha,
                    "sha256": {name: checksum(output / (name + ".jsonl")) for name in ARMS}}, f)
+
+
+def reuse_pilot(path, receipt_sha, expected):
+    report = json.loads(pinned(path / "prediction-receipt.json", receipt_sha).read_bytes())
+    ids = set(report["ids"])
+    if report["gold_read"] is not False or not ids or not ids < set(expected) or len(ids) != len(report["ids"]):
+        raise ValueError("Pilot predictions do not bind a strict subset of this same release")
+    cached = {name: by_id(rows(pinned(path / (name + ".jsonl"), report["sha256"][name]))) for name in ARMS}
+    if any(rows.keys() != ids for rows in cached.values()):
+        raise ValueError("Pilot prediction rows do not bind the same IDs in both arms")
+    return cached
 
 
 def score(project, root, spec, offsets, selected, output):
@@ -182,6 +198,8 @@ def main():
     p.add_argument("--claim-sha256", required=True)
     p.add_argument("--output", type=Path)
     p.add_argument("--pilot", action="store_true")
+    p.add_argument("--reuse-pilot", type=Path)
+    p.add_argument("--reuse-pilot-sha256")
     args = p.parse_args()
     project = args.project.resolve(strict=True)
     spec = json.loads(pinned(args.claim, args.claim_sha256).read_bytes())
@@ -192,7 +210,15 @@ def main():
         print(json.dumps({"pairs": len(selected), "distinct_speakers": len({offsets[key][3] for key in selected}),
                           "over_30_seconds": sum(offsets[key][2] > RATE * 30 for key in selected), "gold_read": False}))
     elif args.action == "predict":
-        predict(project, spec, offsets, selected, under(project, args.output))
+        if args.pilot:
+            cached = {name: {} for name in ARMS}
+        else:
+            if (not args.reuse_pilot or not args.reuse_pilot_sha256
+                    or args.reuse_pilot_sha256 != spec.get("pilot_prediction_receipt_sha256")):
+                p.error("A full score must preserve the original pilot predictions")
+            cached = reuse_pilot(under(project, args.reuse_pilot), args.reuse_pilot_sha256, selected)
+        predict(project, spec, offsets, selected, under(project, args.output), cached,
+                None if args.pilot else args.reuse_pilot_sha256)
     else:
         score(project, root, spec, offsets, selected, under(project, args.output))
 
