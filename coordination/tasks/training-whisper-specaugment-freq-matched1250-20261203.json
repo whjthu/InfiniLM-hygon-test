@@ -1,0 +1,320 @@
+{
+  "acquisition": {
+    "gold_use": "The native trainer and prediction subprocess never read or transfer blind references. The isolated CPU scorer reads the original pinned private test references in place.",
+    "license": "CC BY 4.0",
+    "mask_materialized_to_disk": false,
+    "new_download": false,
+    "offline_inputs": true,
+    "sample_sets": {
+      "dev": {
+        "duration_seconds": 3739.125,
+        "groups": 9,
+        "rows": 512
+      },
+      "test": {
+        "duration_seconds": 4035.125,
+        "groups": 9,
+        "rows": 512
+      },
+      "train": {
+        "duration_seconds": 253785.507,
+        "groups": 180,
+        "rows": 20000
+      }
+    },
+    "source": "https://www.openslr.org/12/",
+    "train_inputs": "Official LibriSpeech recorded speech plus paired human transcripts. Only same 20,000 official training utterances are used for gradient updates."
+  },
+  "admission": {
+    "device_prerequisite": "1103606.7343",
+    "device_prerequisite_claim": "coordination/tasks/training-whisper-librispeech-ddp8-2update-dose-20261203.json",
+    "device_prerequisite_claim_sha256": "9d98f603e0922fa6e3b11cca923b632481848fb83e6555dcc4d79f6befce3384",
+    "need": [
+      "Original numbered step terminal success and independent comparison of all eight restarted rank/PCI and optimizer states",
+      "Feasible 3–4 vs 1 sampler receipt and full verify-dose output for both sampler SHAs",
+      "Fresh parent expiry, correct holds, exact roster and unique idle physical devices, immutable same runtime, adequate shared and host capacity",
+      "Derive time from measured max rank training interval and full checkpoint cost plus startup/recovery reserve. Timer and segment bounds must fit actual lease."
+    ]
+  },
+  "checkpoint_interval": 100,
+  "dose_admission": "Use the independent terminal result and exact dose-receipt SHA of the feasible bounded sampler. To choose a qualifying later version, pin its new claim SHA and receipt root before submitting. Do not substitute earlier receipts.",
+  "dose_claim": "coordination/tasks/training-whisper-librispeech6k20k-native-dose-lock-r5-20261203.json",
+  "dose_plan_sha256": "fb740d9074e0ac9baaf9068fd313e8d1d1187656903dc477f16420d8060eb012",
+  "dose_root": "results/whisper-librispeech6k20k-native-dose-lock-cpu-v5",
+  "duration_minutes": 160,
+  "evaluation": {
+    "advance_when": {
+      "challenge_candidate_minus_control_wer_max": -0.01,
+      "challenge_paired_95_ci_upper_max_inclusive": 0,
+      "clean_candidate_minus_base_wer_max": 0.005,
+      "failure_rate_regression_max": 0.01
+    },
+    "after_success": "Publish adapter and reproducible quantitative scope; independent waveform noise or real hardware is needed to qualify claims outside synthetic frequency loss.",
+    "arms": [
+      "frozen base",
+      "nomask same-dose 20k checkpoint",
+      "frequency-mask same-dose 20k checkpoint"
+    ],
+    "bare_and_nomask_reuse": "Use original clean predictions only when exact input/checkpoint/decoding pins match; measure all three new challenge arms independently.",
+    "clean_recipe": "incoming/whisper-frequency-mask-matched1250-v1/whisper_matched_eval.py",
+    "count_failures_caps_missing": true,
+    "denominator": 512,
+    "minimum_blind_runs": 3,
+    "scope": "Transcription robust to synthetic elimination of one shifted 24-bin log-Mel band on official held-out recordings.",
+    "speakers": 9,
+    "test_recipe": "incoming/whisper-frequency-mask-matched1250-v1/whisper_frequency_eval.py"
+  },
+  "frequency_augmentation": {
+    "arms": [
+      "release20k"
+    ],
+    "original_control_root": "results/whisper-librispeech-6k20k-matched-native-train1250-v1",
+    "paper": "https://www.isca-archive.org/interspeech_2019/park19e_interspeech.html",
+    "parameters": {
+      "challenge_cases": 512,
+      "eval_always_mask": true,
+      "eval_challenge_width_bins": 24,
+      "fill": "single mean over the original valid speech feature slice",
+      "mode_seed": "Separate reviewed SHA256 salt for training and evaluation",
+      "probability": 0.75,
+      "training_width_bins": {
+        "max": 16,
+        "min": 1
+      }
+    },
+    "policy": "frequency-mask-mean-v1",
+    "source_sha256": {
+      "audio_release_preflight.py": "dbd7746e36d3196bdbe09029614408ce32dc39598403fd82882dd5ddaf1f7d9b",
+      "score_whisper_asr.py": "6cdc4b65dd0eb7bbc3405e984fa0298ee4a46040f1a6dc65b898e5a892301cea",
+      "whisper_audio_ddp8.py": "86a2231ac85afd5b335081f76cc677860fd4d2c643a85d65bd6f7a882f769f51",
+      "whisper_audio_resume16.py": "55a8fd91f5a029dad88fafc931a600356c57d9c57489eb1605fe341c34a2e9a3",
+      "whisper_audio_update.py": "91b74897bbbb07ab4a5300be40dc97eb0d28d5f9db4b710531f120175ad61c82",
+      "whisper_frequency_eval.py": "52dab79f32c3557a33ac35e92a56764125369a5b38d6b8fb20b869d298385ec5",
+      "whisper_frequency_mask.py": "a0851c6da4d7ace052d05b2c669331423525640ac22c84ea8246ce712b0487c6",
+      "whisper_matched_eval.py": "ed22c94915c438df80679708f8f2b8b306274b2bd1c0569688d9eb0de95bae23",
+      "whisper_matched_sampler.py": "80e227fd5562db0b28e85801351184912cc5a6a83ddb3ea2246f63631005b9d9",
+      "whisper_matched_train.py": "d5f9db9217358d6b07c2e5f3d588a5dbdf12cf2423aa9757266ad8824c999028",
+      "whisper_specaugment_native.py": "61e4a60e4f96aaab509b623d17f56b0cf34a5ccddf590d1166c59329a5672f95"
+    },
+    "stated_reproduction_scope": "Frequency masking component of SpecAugment on existing Whisper LoRA, matched same public dose and native optimizer. No time warping/masking and no full paper benchmark claim.",
+    "unique_output_root": "results/whisper-librispeech-specaugment-freq-matched1250-v1"
+  },
+  "hip": "6.3.26113",
+  "holdouts": {
+    "dev.jsonl": "8ce12033adb12f5bdf3c644109a2de1cb3a939462342376a086d7446b0ae6c96",
+    "gold.private.jsonl": "672bc099ae44030e5cc1841241a87248bb39f11360086b1af436624761c9552b",
+    "test.jsonl": "6832f81f3f175d45daafa5a4807088aed4c2b2316b6edfa2460536936be7a381"
+  },
+  "learning_rate": 0.0001,
+  "local_checks": "PASS two 20,000-row sampler fixtures; rejected concentrated repeats; final step 1249 exposes positions through 19,999; refused unknown original execution and permitted exact terminal + checkpoint continuation. Prediction merge preserved missing rows.",
+  "maximum_frames": 480000,
+  "model_assets": {
+    "config.json": {
+      "bytes": 1256,
+      "sha256": "c5b526b3e3cd64cd8940dabb45e8ba726629e22d8ed389c29b552f9140daf04a"
+    },
+    "generation_config.json": {
+      "bytes": 3772,
+      "sha256": "cce11bfe3aaa6ae9e072ea2637caaec8795e68d9b67e655a5af16ee509681a4c"
+    },
+    "merges.txt": {
+      "bytes": 493869,
+      "sha256": "2df2990a395e35e8dfbc7511e08c12d56018d8d04691e0133e5d63b21e154dc6"
+    },
+    "model.safetensors": {
+      "bytes": 1617824864,
+      "sha256": "542566a422ae4f3fd23f1ba11add198fca01bbf82e66e6a2857b3f608b1eb9d1"
+    },
+    "normalizer.json": {
+      "bytes": 52666,
+      "sha256": "bf1c507dc8724ca9cf9903640dacfb69dae2f00edee4f21ceba106a7392f26dd"
+    },
+    "preprocessor_config.json": {
+      "bytes": 340,
+      "sha256": "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711"
+    },
+    "special_tokens_map.json": {
+      "bytes": 2186,
+      "sha256": "baea4ea09372eb4fca86b4e4346139fd73cb807d5087e9de0948e971739c3e74"
+    },
+    "tokenizer.json": {
+      "bytes": 2710337,
+      "sha256": "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd"
+    },
+    "tokenizer_config.json": {
+      "bytes": 282843,
+      "sha256": "844b642c73a91359722f47b35705f7174686df33d252695d8572cf9ac03a6389"
+    },
+    "vocab.json": {
+      "bytes": 1036558,
+      "sha256": "e2aa043ef015641d363d8288e7c241c85e36a5c761fb303598e0710233344387"
+    }
+  },
+  "model_root": "/public/home/aclsylqidf/shared/whisper-large-v3-turbo",
+  "native_dispatch": {
+    "accumulation": 2,
+    "cards": 8,
+    "effective_batch": 16,
+    "entry": "incoming/whisper-frequency-mask-matched1250-v1/whisper_specaugment_native.py",
+    "expected_micro_batch": 1,
+    "label": "whisper-librispeech-specaugment-freq-matched1250-v1",
+    "limit_minutes": 160,
+    "node": "f13r2n01",
+    "parent": "1103606",
+    "plan_filename": "training-whisper-specaugment-freq-matched1250-20261203.json",
+    "preflight": "Confirm no earlier same label or attempt; recompute actual known dose pins and placement; unique launch intent before srun.",
+    "required_dose_sha256": "a80b8e4aa319881ffcac3eaf04d07f8c71f397be938518e075d25ddec9e61be2",
+    "sacct_known_at_observation": [
+      "1103606.7380|COMPLETED|0:0|5481|cpu=1,gres/dcu=8,mem=224000M,node=1|f13r2n01"
+    ],
+    "same_placement_comparison": "Control 1103606.7380 on f13r2n01; the 160-minute cap adds headroom to its observed 5481s.",
+    "slurm_memory_mib": 224000,
+    "source_namespace": "incoming/whisper-frequency-mask-matched1250-v1",
+    "stop_at": 1250
+  },
+  "output_root": "results/whisper-librispeech-specaugment-freq-matched1250-v1",
+  "owner": "bw1000",
+  "placement_status": "Provisional module-test roster copied for same physical A/B. The prior qualification allocates this roster until its verified closure; current shape, availability, shared filesystem and lease must be checked before new submission.",
+  "placements": {
+    "release20k": {
+      "node": "f13r2n01",
+      "parent": "1103606"
+    },
+    "release6k": {
+      "node": "f13r2n01",
+      "parent": "1103606"
+    }
+  },
+  "prior_dose_evidence": [
+    {
+      "result": "Dose mismatch exceeded frame bound.",
+      "step": "1103606.7342"
+    },
+    {
+      "result": "Matched totals but allowed up to 64 exposures of an utterance; inadmissible for this contrast.",
+      "step": "1103606.7345"
+    },
+    {
+      "result": "3–4 exposures and 0.880267% frame mismatch; inadmissible despite bounded repeats.",
+      "step": "1103606.7346"
+    }
+  ],
+  "ready": false,
+  "releases": {
+    "release20k": {
+      "path": "datasets/multimodal-releases/librispeech-original-expanded-20000-v1",
+      "sha256": "0d3b7d82183b584b4ca52fe74fa896f445269d65c5f7e808441b5ba6da048e5d"
+    },
+    "release6k": {
+      "path": "datasets/multimodal-releases/librispeech-original-expanded-6000-v1",
+      "sha256": "7b4b2ac1bb15bdf3dd360441aa02166e176798181361eeca912653b8e39c0366"
+    }
+  },
+  "repo_files": {
+    "tools/vlm_long_training/audio_release_preflight.py": "dbd7746e36d3196bdbe09029614408ce32dc39598403fd82882dd5ddaf1f7d9b",
+    "tools/vlm_long_training/score_whisper_asr.py": "6cdc4b65dd0eb7bbc3405e984fa0298ee4a46040f1a6dc65b898e5a892301cea",
+    "tools/vlm_long_training/whisper_audio_ddp8.py": "86a2231ac85afd5b335081f76cc677860fd4d2c643a85d65bd6f7a882f769f51",
+    "tools/vlm_long_training/whisper_audio_resume16.py": "55a8fd91f5a029dad88fafc931a600356c57d9c57489eb1605fe341c34a2e9a3",
+    "tools/vlm_long_training/whisper_audio_update.py": "91b74897bbbb07ab4a5300be40dc97eb0d28d5f9db4b710531f120175ad61c82",
+    "tools/vlm_long_training/whisper_matched_eval.py": "ed22c94915c438df80679708f8f2b8b306274b2bd1c0569688d9eb0de95bae23",
+    "tools/vlm_long_training/whisper_matched_sampler.py": "80e227fd5562db0b28e85801351184912cc5a6a83ddb3ea2246f63631005b9d9",
+    "tools/vlm_long_training/whisper_matched_train.py": "d5f9db9217358d6b07c2e5f3d588a5dbdf12cf2423aa9757266ad8824c999028"
+  },
+  "runtime": "results/gemma-vizwiz6000-base-lrhalf-64-v1/runtime.json",
+  "runtime_sha256": "952ff1edb09a284cd43582007443c142c36c12917e18a4ac8753a6369171ef11",
+  "schedule": {
+    "exposures": 20000,
+    "global_batch": 16,
+    "gradient_accumulation": 2,
+    "holdout": "512 dev and 512 blind; score both from independent prediction artifacts",
+    "initializer": "both fresh from identical pinned BF16 base and same LoRA initial seed; verify initial adapter SHA in the two native receipts",
+    "learning_rate": "identical AdamW with full-horizon cosine",
+    "nodes": 1,
+    "per_rank_microbatch": 1,
+    "physical_dcu": 8,
+    "updates": 1250
+  },
+  "schema": "bw1000.training.whisper.specaugment-freq-matched1250.v1",
+  "scope_limit": "New code and local synthetic contracts only. Do not count as formal READY, running, performance or WER result.",
+  "seed": 20261203,
+  "state": "AWAITING_TARGET_NATIVE_ADMISSION",
+  "submitted": false,
+  "technical_checks": {
+    "fresh_placement_receipt_sha256": "d9b43879666ad4f94db0dd868d261a2e745e326b9dfd114525911d86af6fa2ef",
+    "fresh_placement_request": "5d33c9d114204f3f96e87586641aaf62",
+    "local_rows_contract": "Identical original 20,000 audio dose and IDs consumed from the native frozen order.",
+    "observed_nodes": {
+      "f13r1n10": {
+        "eligible": true,
+        "gpu_work": [],
+        "gres": "dcu:Hygon:8(S:0-7)",
+        "state": "MIXED"
+      },
+      "f13r1n11": {
+        "eligible": true,
+        "gpu_work": [],
+        "gres": "dcu:Hygon:8(S:0-7)",
+        "state": "MIXED"
+      },
+      "f13r1n14": {
+        "eligible": true,
+        "gpu_work": [],
+        "gres": "dcu:Hygon:8(S:0-7)",
+        "state": "MIXED"
+      },
+      "f13r1n15": {
+        "eligible": true,
+        "gpu_work": [],
+        "gres": "dcu:Hygon:8(S:0-7)",
+        "state": "MIXED"
+      },
+      "f13r2n01": {
+        "eligible": true,
+        "gpu_work": [],
+        "gres": "dcu:Hygon:8(S:0-7)",
+        "state": "MIXED"
+      }
+    },
+    "parent_end_utc": "2026-12-13T04:19:17",
+    "shapes": "Whisper features [1,128,3000]; only valid speech frames receive mask; unpadded frames inferred using actual PCM samples and original hop160"
+  },
+  "train": {
+    "continue": "Use the same plan, arm and exact node/PCI plus --previous-accounting FILE --previous-accounting-sha256 SHA --resume-sha256 CHECKPOINT_PROGRESS_SHA. Extend stop step without altering the 1250-step scheduler horizon. Previous RECONCILED terminal accounting has {accounting:[actual original sAcct rows]}.",
+    "entry": "tools/vlm_long_training/whisper_matched_train.py",
+    "launch": "python3 -B whisper_matched_train.py pipeline PROJECT PLAN --plan-sha256 PLAN_SHA --dose-receipt-sha256 DOSE_SHA --arm release6k --stop-at STOP",
+    "saved": "At step multiples of 100 and the declared stop: adapter, all eight optimizer/scheduler/python/CPU/DCU RNG state files, sampler prefix and next occurrence, dose counts, exact immutable progress/receipt hashes. Keep logs of each numbered attempt separately.",
+    "slurm": "One exclusive task, nodes=1, gres=dcu:8, 224000 MiB planned, no explicit CPUs per task. For release20k start the same entry with --arm release20k and a distinct output/numbered submission.",
+    "verify": "python3 -B whisper_matched_train.py verify-dose PROJECT PLAN --plan-sha256 PLAN_SHA --dose-receipt-sha256 DOSE_SHA"
+  },
+  "unique_and_repeats": {
+    "release20k": {
+      "max": 1,
+      "min": 1,
+      "unique": 20000
+    },
+    "release6k": {
+      "max": 4,
+      "min": 3,
+      "unique": 6000
+    }
+  },
+  "unmasked_control": {
+    "clean_512_base_wer": 0.026073479806728053,
+    "clean_512_control_wer": 0.03464308505789042,
+    "evaluation_handoff_sha256": "b113cc3f4bc35e1f0af6a57cb9314f4ced2cb2af2f91ef932d1704c26678d35c",
+    "final_adapter_sha256": "5f98862e444f50a88746f7d48d9fcdbd6ed2382eef1b8d463585517293007c99",
+    "matched_totals": {
+      "exposures": 20000,
+      "frames": 4060568105,
+      "lexical_tokens": 1381964,
+      "max_exposures_per_example": 1,
+      "min_exposures_per_example": 1,
+      "speakers": 180,
+      "unique": 20000
+    },
+    "plan_sha256": "c0b449c438340a02f2caeef76847931c68160d2fd9a7bcfb88f0602fc05001e0",
+    "sampler_sha256": "1b40c7f5d32779245838f35f9891bf4046a0d23804e7708b47ac76e8432f293e",
+    "score_sha256": "961951d6c72b8045471695f12f4faea687868b6a64ae459f66ff556906070be3",
+    "training_step": "1103606.7380"
+  }
+}
