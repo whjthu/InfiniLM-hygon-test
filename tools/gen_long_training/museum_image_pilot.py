@@ -6,6 +6,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import re
 import unicodedata
 
 
@@ -66,15 +67,28 @@ def verify(project, claim):
 
 def predict(project, claim, output):
     import torch
-    from swift.infer_engine import InferRequest
-    from minicpm_eval import inference_engine, short_answer
+    from swift.infer_engine import InferRequest, RequestConfig, TransformersEngine
+    from swift.model import get_model_processor
+    from swift.template import get_template
 
     step = os.environ['SLURM_STEP_ID']
     if not step.isdecimal() or os.environ['SLURM_JOB_ID'] != claim['parent'] or torch.cuda.device_count() != 1:
         raise ValueError('Expected exactly one assigned MiniCPM DCU')
     data = project/claim['release']/'test.jsonl'
     items = rows(pin(data,claim['splits']['test']['sha256']))
-    engine, options = inference_engine(project/claim['model'],128)
+    model, processor = get_model_processor(str(project/claim['model']), model_type='minicpmv4_6', load_model=True,
+                                           download_model=False, device_map={'':0}, torch_dtype=torch.bfloat16,
+                                           attn_impl='sdpa')
+    if getattr(model,'peft_config',{}) or processor.model_meta.template!='minicpmv4_6':
+        raise ValueError('Expected the frozen native MiniCPM base and image template')
+    model.eval().requires_grad_(False)
+    template = get_template(processor, template_type='minicpmv4_6',max_length=4096,max_pixels=262144,
+                            padding_side='right',padding_free=False,truncation_strategy='raise')
+    engine = TransformersEngine(model,template=template,max_batch_size=1)
+    options = RequestConfig(max_tokens=128,temperature=0,num_beams=1,n=1,stream=False,return_details=True,stop=[])
+    actual = engine._prepare_generation_config(options)
+    if actual.do_sample or actual.num_beams!=1 or actual.max_new_tokens!=128:
+        raise ValueError('Native evaluation decoding differs from the planned configuration')
     with (output/'base.jsonl').open('x',encoding='utf-8') as stream:
         for item in items:
             result = dict(id=item['id'])
@@ -87,7 +101,10 @@ def predict(project, claim, output):
                 choice, = response.choices
                 if choice.finish_reason == 'length' or not isinstance(choice.message.content,str):
                     raise ValueError('Missing or capped answer')
-                result.update(answer=short_answer(choice.message.content),status='scored')
+                answer = re.sub(r'^\s*<think>.*?</think>\s*', '', choice.message.content, count=1, flags=re.DOTALL).strip()
+                if not answer or '<think>' in answer or '</think>' in answer:
+                    raise ValueError('Missing final short answer')
+                result.update(answer=answer,status='scored')
             except (ValueError, RuntimeError, TypeError, OSError, AttributeError) as error:
                 result.update(status='failed',reason=type(error).__name__)
             print(json.dumps(result,ensure_ascii=False,allow_nan=False),file=stream,flush=True)
