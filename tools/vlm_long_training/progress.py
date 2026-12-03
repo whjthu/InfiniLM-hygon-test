@@ -55,9 +55,22 @@ else:
             expected_steps = int(os.environ["VLM_TARGET_STEPS"])
             if args.world_size != expected_size or state.max_steps != expected_steps:
                 raise ValueError("Actual Swift world size or step budget differs from the plan")
+            declaration = os.environ.get("VLM_VALIDATION_UPDATES")
+            self.validation_updates = int(declaration) if declaration is not None else None
+            if self.validation_updates is not None and (state.global_step != 0
+                    or not 0 < self.validation_updates < state.max_steps):
+                raise ValueError("Qualification requires a fresh start and a bounded stop")
             if state.is_world_process_zero:
                 self.initial, self.count = parameter_hash(kwargs["model"])
                 self.started = state.global_step
+                if self.validation_updates is not None:
+                    scheduler = getattr(args.lr_scheduler_type, "value", args.lr_scheduler_type)
+                    path = Path(os.environ["TRAINING_FLOW_DIR"]) / "scheduler-witness.json"
+                    atomic_json(path, {"horizon": state.max_steps, "scheduler": scheduler,
+                                      "configured_learning_rate": args.learning_rate,
+                                      "warmup_steps": args.get_warmup_steps(state.max_steps),
+                                      "gradient_accumulation": args.gradient_accumulation_steps,
+                                      "world_size": args.world_size, "validation_updates": self.validation_updates})
                 if declaration := os.environ.get("VLM_INITIAL_ADAPTER"):
                     from importlib.util import module_from_spec, spec_from_file_location
 
@@ -75,6 +88,11 @@ else:
 
         def on_step_end(self, args, state, control, **kwargs):
             del args, kwargs
+            if state.global_step == self.validation_updates:
+                control.should_evaluate = False
+                control.should_save = True
+                control.should_training_stop = True
+                return control
             if state.global_step == state.max_steps:
                 control.should_evaluate = True
                 control.should_save = True

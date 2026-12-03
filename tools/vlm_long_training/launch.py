@@ -190,7 +190,7 @@ def finish(run, checkpoint, step, phase):
     write_snapshot(run / "train-result.json", result)
 
 
-def terminal_result(run, total, complete):
+def terminal_result(run, total, complete, validation_updates=None):
     stop = run / "stop.json"
     if stop.is_file():
         record = read(stop)
@@ -199,6 +199,14 @@ def terminal_result(run, total, complete):
         need(step in complete, "The early-stop optimizer and RNG state is missing")
         finish(run, complete[step], step, "dev_loss_stopped")
         return True
+    if validation_updates is not None:
+        if validation_updates not in complete:
+            return False
+        witness = read(run / "scheduler-witness.json")
+        need(witness["horizon"] == total and witness["validation_updates"] == validation_updates,
+             "The qualification checkpoint does not retain its original scheduler horizon")
+        finish(run, complete[validation_updates], validation_updates, "qualification_completed")
+        return True
     if total in complete:
         finish(run, complete[total], total, "target_completed")
         return True
@@ -206,10 +214,14 @@ def terminal_result(run, total, complete):
 
 
 def train(model, run, project, runtime_path, parent, nodes, steps, minutes, port, lr, *,
-          initial_checkpoint=None, checkpoint_interval=None, runtime_attestation=None):
+          initial_checkpoint=None, checkpoint_interval=None, runtime_attestation=None, validation_updates=None):
     need(not set(nodes) & user_held_nodes(REPO), "User/InfiniOps hold intersects the selected nodes")
     runtime, initializer = training_runtime(project, runtime_path, model, verify_weights=True)
     data, data_digest = validate_dataset(model, run, project, len(nodes), steps)
+    if validation_updates is not None:
+        need(type(validation_updates) is int and checkpoint_interval is not None
+             and 0 < validation_updates <= 5 and validation_updates < checkpoint_interval <= steps
+             and initial_checkpoint is None, "Qualification needs a fresh start and an early checkpoint before normal cadence")
     initial_identity = None
     need(initial_checkpoint is None or initializer is None, "Choose either a full restore or an archived adapter initializer")
     if initial_checkpoint is not None:
@@ -226,6 +238,8 @@ def train(model, run, project, runtime_path, parent, nodes, steps, minutes, port
                   runtime=runtime_digest, original_launch=file_hash(launch_reference(model)))
     if checkpoint_interval is not None:
         intent["checkpoint_interval"] = checkpoint_interval
+    if validation_updates is not None:
+        intent["validation_updates"] = validation_updates
     if initial_identity is not None:
         intent["initial_checkpoint"] = initial_identity
     if initializer is not None:
@@ -242,8 +256,9 @@ def train(model, run, project, runtime_path, parent, nodes, steps, minutes, port
         need(submitted.is_file() and read(submitted)["attempt"] == read(previous_attempt)["attempt"],
              "A previous attempt has no scheduler receipt; reconcile its exact command before retry")
         status, code = prior_accounting(read(submitted)["step"])
-        if status == "COMPLETED" and code == "0:0" and terminal_result(run, steps, complete):
+        if status == "COMPLETED" and code == "0:0" and terminal_result(run, steps, complete, validation_updates):
             return
+        need(validation_updates is None, "Reconcile the original qualification rather than restart it")
         need(not (run / "stop.json").is_file(), "A stopped attempt requires its exact outcome to be reviewed")
     if runtime_digest != runtime_attestation:
         validate_runtime_bytes(runtime, project)
@@ -261,7 +276,7 @@ def train(model, run, project, runtime_path, parent, nodes, steps, minutes, port
     write_snapshot(previous_attempt, {"attempt": attempt, "label": label, "parent": parent})
     write_snapshot(run / "workbench.json", {"schema": 1, "title": MODELS[model][0] + " · 领域 SFT",
         "model": MODELS[model][0], "method": "归档 LoRA 初始化 SFT" if initializer else "公共数据答案/描述 LoRA SFT",
-        "target_steps": steps,
+        "target_steps": validation_updates or steps,
         "dataset": {"name": data["source"], "version": data["version"], **data["rows"],
                     "manifest": str(run / "data/data.json"), "sha256": data_digest},
         "metrics": {"path": "loss.jsonl", "format": "jsonl"},
@@ -275,15 +290,18 @@ def train(model, run, project, runtime_path, parent, nodes, steps, minutes, port
                     attempt, str(resume or "")]
     if checkpoint_interval is not None:
         invocation.append(str(checkpoint_interval))
+    if validation_updates is not None:
+        invocation.append(str(validation_updates))
     subprocess.run(invocation, check=True)
     saved = read(run / "submission.json")
     need(saved["attempt"] == attempt and wait_for_terminal(saved["step"]) == ("COMPLETED", "0:0"),
          "Missing exact scheduler success")
     complete = dict(verified_checkpoints(run, len(nodes) * 8))
-    need(terminal_result(run, steps, complete), "Completed Slurm step misses the target optimizer and RNG state")
+    need(terminal_result(run, steps, complete, validation_updates), "Completed Slurm step misses the target optimizer and RNG state")
 
 
-def worker(model, run, project, runtime_path, nodes, steps, port, lr, attempt, resume, checkpoint_interval=None):
+def worker(model, run, project, runtime_path, nodes, steps, port, lr, attempt, resume, checkpoint_interval=None,
+           validation_updates=None):
     runtime, initializer = training_runtime(project, runtime_path, model, verify_weights=False)
     rank = int(os.environ["SLURM_NODEID"])
     roster = scheduler("scontrol", "show", "hostnames", os.environ["SLURM_STEP_NODELIST"])
@@ -305,6 +323,8 @@ def worker(model, run, project, runtime_path, nodes, steps, port, lr, attempt, r
            "PYTHONPATH": ":".join(runtime["pythonpath"])}
     if initializer and not resume:
         env["VLM_INITIAL_ADAPTER"] = json.dumps(initializer, separators=(",", ":"))
+    if validation_updates is not None:
+        env["VLM_VALIDATION_UPDATES"] = validation_updates
     cmd = swift_argv(model, runtime, run, nodes, steps, lr, resume, checkpoint_interval, initializer)
     reserved = [f"{project}:{project}:ro", f"{run}:{run}:rw", "/opt/hyhal:/opt/hyhal:ro"]
     bind = reserved + [f"{host}:{guest}:ro" for host, guest in runtime["bind_ro"].items()]
@@ -427,8 +447,9 @@ def main():
         common = (model, Path(run), Path(project), Path(runtime))
         if mode == "worker":
             nodes, steps, port, lr, attempt, resume, *interval = args
+            need(len(interval) <= 2, "Expected checkpoint cadence and optional qualification limit")
             return worker(*common, int(nodes), int(steps), int(port), lr, attempt, resume or None,
-                          int(interval[0]) if interval else None)
+                          *(int(value) for value in interval))
         if mode == "preflight":
             nodes, steps, lr = args
             return preflight(*common, int(nodes), int(steps), lr)
@@ -436,13 +457,13 @@ def main():
             parent, node, port, lr = args
             return smoke(*common, parent, node, int(port), lr)
         parent, nodes, steps, minutes, port, lr, *interval = args
-        need(len(interval) <= 1, "Expected at most one checkpoint interval")
+        need(len(interval) <= 2, "Expected checkpoint cadence and optional qualification limit")
         save_steps = int(interval[0]) if interval else None
         if save_steps is not None:
             need(0 < save_steps <= int(steps) and int(steps) % save_steps == 0,
                  "Checkpoint interval must divide the planned updates")
         return train(*common, parent, nodes.split(","), int(steps), int(minutes), int(port), lr,
-                     checkpoint_interval=save_steps)
+                     checkpoint_interval=save_steps, validation_updates=int(interval[1]) if len(interval) == 2 else None)
     if len(sys.argv) > 1 and sys.argv[1] in {"resume-inventory", "development", "record"}:
         mode, run, *args = sys.argv[1:]
         if mode == "resume-inventory":
