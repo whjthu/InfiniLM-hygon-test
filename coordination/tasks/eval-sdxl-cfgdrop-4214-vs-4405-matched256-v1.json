@@ -1,0 +1,138 @@
+{
+  "execution": {
+    "archive": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/models/domain-model-archive",
+    "bind_argv": [
+      "/usr/local/python3.12/bin/python3",
+      "-B",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-cfgdrop-4214-vs-4405-matched-eval-v1/tools/sdxl_long_training/cfg_dropout_holdout.py",
+      "bind",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-gen02-coco4000-ddp16-res512-pilot80-v1",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-coco4000-cfgdrop10-ddp16-80-v1",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-coco4000-res512-cp80-blind64-v1/plan.json",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/models/domain-model-archive",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-cfgdrop-4214-vs-4405-matched-eval-v1",
+      "--terminal-sha",
+      "c86d80a4a6b762ffb3ea1c96ba4c525f930e1028b60f16a3a497bfba77bdb54b"
+    ],
+    "dedupe": "实际准备及提交前重新读父分配、在途节点、现行保留、精确标签与唯一结果命名空间。",
+    "device_python_argv": [
+      "/usr/bin/python3",
+      "-B",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-cfgdrop-4214-vs-4405-matched-eval-v1/tools/sdxl_long_training/holdout_denoising.py",
+      "evaluate",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-cfgdrop-4214-vs-4405-matched-eval-v1",
+      "$BINDING_PLAN_SHA256",
+      "1194900"
+    ],
+    "dynamic_identities": "从真实绑定回执和真实执行结果填入两个 SHA。单独读只原生计账、每臂256分母、逐图误差，再执行 host score。输出下独立可写 HOME/XDG/MIOpen cache，数据、源和权重只读。",
+    "host_score_argv": [
+      "/usr/local/python3.12/bin/python3",
+      "-B",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-cfgdrop-4214-vs-4405-matched-eval-v1/tools/sdxl_long_training/cfg_dropout_holdout.py",
+      "score",
+      "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-cfgdrop-4214-vs-4405-matched-eval-v1",
+      "--anchor-sha",
+      "82b2d184c55de8e46be14cfe4bcfadea3f3c1c1f91c47505a8fdd9af0defeea1",
+      "--result-sha",
+      "$ACTUAL_RESULT_SHA256"
+    ],
+    "output": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-cfgdrop-4214-vs-4405-matched-eval-v1"
+  },
+  "generation_qualification": "64个同提示同seed的生成锚随绑定冻结。此次仅执行条件去噪，未资格生成效果、通用质量或FID。",
+  "id": "sdxl-cfgdrop-4214-vs-4405-matched-eval-v1",
+  "inputs": {
+    "admitted": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-gen02-coco4000-ddp16-res512-pilot80-v1/data.json",
+    "admitted_sha256": "90a9e12bf6abb2acb5a2ddb905a8d10fd58014cb3888677d7eb300b9d296c982",
+    "denoising_rows": 256,
+    "generation_rows": 64,
+    "independent_comparison": "裸基础模型、.4214 CP80 和 .4405 CP80 同一进程一次加载，逐图共享噪声/timestep/latent seeds。两份 CP80 是主要同配方比较。",
+    "original": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-coco4000-res512-cp80-blind64-v1/plan.json",
+    "planned_denoising_identity_sha256": "82b2d184c55de8e46be14cfe4bcfadea3f3c1c1f91c47505a8fdd9af0defeea1",
+    "planned_generation_identity_sha256": "895dabbfaeb12a20657d008164e64727c42feb2b10b9236c34e0549d6a0bf91b",
+    "sha256": "8a31f459c67916f101dbff309274c2e77e0a242f95cb97a971e8937f7469306d",
+    "use": "沿原 COCO4000 内部研究范围。生成图、原输入与逐图结果留项目共享盘。"
+  },
+  "owner": "bw1000",
+  "primary_acceptance": "两臂同图主指标是候选减控制的条件去噪MSE和按图像组配对95%区间，任一缺失保留分母，不从不完整数据推结论。工程准确后才另行比较条件控制、图文一致与图像观感。",
+  "question": "在同源 COCO4000、512像素、80次更新、相同初始 LoRA 和完全同批次下，10%文本条件丢弃是否改变独立的256图条件去噪误差。",
+  "resources": {
+    "dcus": 1,
+    "explicit_cpu": false,
+    "mem_mib": 64000,
+    "nodes": 1,
+    "parent": "1194900",
+    "precedent_estimate": "原.4218 两臂各64图约156秒；本作业三臂各256图，按约6倍即16分钟并留加载及收尾。",
+    "preferred_after_fresh_admission": [
+      "f12r3n15",
+      "f12r3n16",
+      "f14r3n03"
+    ],
+    "time_minutes": 45
+  },
+  "schema": 1,
+  "sources": {
+    "files": {
+      "cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+      "cluster_workbench_training.py": "b4b3b7ecc7f36d0e4d16cb9f921d2e5e7bf38acb0bb543f3296c873301f5fe0b",
+      "collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+      "m01_training.py": "24350ee88dd9375938ef574e315a65322a59e7764b22ae4c29ea63e071de1bf6",
+      "prepare_m01_textvqa.py": "131aa376f6f162c961e61fde3f397c30850186665ff89ef8961718b5d4826892",
+      "read_training_slurm_membership.py": "9b3b0ca57c7ade5c28874faf46aa6925178ec0536f666842a085a76825d06de7",
+      "run_training_flow.py": "22b3e7e942f346ae69973f16cc34784ba065f5c2301b98cc756b0a9b310ae75b",
+      "sample_training80_busy.py": "6e4a964b9fe4af69974a73dc1f5d3338d1c7cacc7d68426d0890c58cd158e324",
+      "sdxl_long_training/cfg_dropout_holdout.py": "0038879406db5e94e4064c1a271ee77fe24c77d2079627bfd6d838fb0a8a5660",
+      "sdxl_long_training/checkpoint.py": "a16c9235449535256c91e6a756cf9ddc47e2291629f0c5a92b079aa81f126481",
+      "sdxl_long_training/data.py": "54fdfbc8246fbdeab29d80b3381c6e0ddb3c8cafc866d0ba38dd6b3d65004e05",
+      "sdxl_long_training/half_lr_holdout.py": "b2562cd2337fd942a4ff0323bec4a968066ddc983c40c967c8075eec57be41ab",
+      "sdxl_long_training/holdout_denoising.py": "4c4ea8d7e9fc133b90f1ed443092dcddc76d8075549b68cd3dc7f3b930a0d477",
+      "sdxl_long_training/launch.py": "945f17eaff4b8eb2a068639f4f58bf3c441915df2efe94f6e4c76ba3ec5ef0e0",
+      "sdxl_long_training/worker.py": "bf8c19dc7e9ad36bc5ea7fddb1ef4ba79c36a37171ce579a849d6b0307305b02",
+      "training_dispatch_allocation.py": "bc68718ab63ee923e3a193f62d9e16a599f116c810c39b6f634bee62a5d17e33",
+      "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058",
+      "tuning_queue.py": "2b5f636ef5ac9e3f5bf5730f91849f4f3606227d65e2f154cd3b61b76fe6c354"
+    },
+    "known_base": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-configurable-resolution-945f17eaff4b8eb2/tools",
+    "local_additions": [
+      "sdxl_long_training/cfg_dropout_holdout.py",
+      "sdxl_long_training/half_lr_holdout.py",
+      "sdxl_long_training/holdout_denoising.py"
+    ],
+    "runtime": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/training-t06-sdxl-runtime-v1",
+    "sandbox": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/containers/dtk26-sandbox-r1",
+    "stage": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/incoming/sdxl-cfgdrop-4214-vs-4405-matched-eval-v1/tools",
+    "weights": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/sdxl-official-pipeline18-verify-77973a00e2004b8cb79c38cce05b6eb9/pipeline",
+    "weights_manifest_sha256": "b0a2515ad9a6422d83991788f6af7749bc50812ad0b4e028e52b86350c519175"
+  },
+  "state": "ORIGINAL_TERMINALS_VERIFIED_NEW_EVAL_AWAITING_ADMISSION",
+  "terminal_evidence": {
+    "file": "results/bw1000/2026-12-04/sdxl4405-4214-80-matched-native-terminal.json",
+    "independent_request": "3140c4e2098b4e80ac834cf7dd7f872c",
+    "pair": {
+      "1194900.4214": {
+        "checkpoint_manifest_sha256": "bd4416301d51be0c640de57089ae84f5a06970411a618ec5ebd1d397025ce5db",
+        "export_adapter_sha": "154c45829bb96c31fc188ee201792128681f4dcbd60e27a05fde47fc286e3d23",
+        "final_dev": 0.14113977551460266,
+        "first_loss": 0.15912316739559174,
+        "initial": "8784eab675398e9be2eb382d21e3765f0f7973d77a23ba234f5b64051187ba78",
+        "last_loss": 0.13656242191791534,
+        "member_count": 20,
+        "native_adapter_sha": "cfb05d1a581178022de7789dd84bf8a6ffccca43edac888b214789ed2c58e971",
+        "result_sha": "cf68a20903f07188ff139fe91175610f060d878fddffed00ee8b57644e493862",
+        "sacct": "1194900.4214|COMPLETED|0:0|01:36:58|f14r3n[02-03]"
+      },
+      "1194900.4405": {
+        "checkpoint_manifest_sha256": "7a333d211fc9b014322765f30c7825a0519c5e55cbab988ea0b75dc005bc4c7e",
+        "export_adapter_sha": "ac5a4ab74a60538dc38d1cdac7b57f9a791c3c3ddb69e8ff691e9209cba23818",
+        "final_dev": 0.14114917814731598,
+        "first_loss": 0.15946348011493683,
+        "initial": "8784eab675398e9be2eb382d21e3765f0f7973d77a23ba234f5b64051187ba78",
+        "last_loss": 0.1365784853696823,
+        "member_count": 20,
+        "native_adapter_sha": "389451fab342cb4ddf8e2ef3b8ca24037469955c3221e2b25dff19ace7c5bfe0",
+        "result_sha": "c86d80a4a6b762ffb3ea1c96ba4c525f930e1028b60f16a3a497bfba77bdb54b",
+        "sacct": "1194900.4405|COMPLETED|0:0|01:30:20|f12r3n[15-16]"
+      }
+    },
+    "sha256": "636d642dab9bd10b116933acad56bf47d8a78ee37531143afe5408aefb3a24ab"
+  }
+}
