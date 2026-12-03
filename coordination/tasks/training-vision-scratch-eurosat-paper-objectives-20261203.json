@@ -1,0 +1,85 @@
+{
+  "arms": {
+    "qwen3vl-focal": [
+      "qwen3-vl",
+      "multiclass_focal"
+    ],
+    "qwen3vl-label-smoothing": [
+      "qwen3-vl",
+      "cross_entropy_label_smoothing"
+    ]
+  },
+  "attempt": 4,
+  "batch": 20,
+  "candidate_nodes": {
+    "qwen3vl-focal": "f12r3n06",
+    "qwen3vl-label-smoothing": "f12r3n05"
+  },
+  "classes": [
+    "annual crop",
+    "forest",
+    "herbaceous vegetation",
+    "highway",
+    "industrial",
+    "pasture",
+    "permanent crop",
+    "residential",
+    "river",
+    "sea or lake"
+  ],
+  "counts": {
+    "dev": 3069,
+    "test": 2426,
+    "train": 16774
+  },
+  "dataset_use": "Internal research method comparison on an existing licensed EuroSAT RGB release. No new media download.",
+  "decision": "Prioritize macro-F1 on development, and report independent geographic test estimates, per-class coverage and failure counts. This is a paper method transfer to EuroSAT, using the intact 2,426-image frozen test.",
+  "files": {
+    "dev": "0380cf1ecc9c9dcae7b3de7e26ac085402aaa67c18ba3fbba0078c884b2c5773",
+    "gold": "6f7ab67dbb68eb030f1ee6effb4f6821f0f88fd774c70b659542f86310f31e6e",
+    "test": "621c945b9b3345de34e4291c4fef17e54b7d376f54e907643f8bff33411d8f75",
+    "train": "77c44c688ede3697c9863760b00679d5c31a7de631765ae3362691847df84145"
+  },
+  "formal_model_acceptance": false,
+  "hip": "6.3.26113",
+  "id": "eurosat-qwen3vl-paper-objectives-matched-dose-v1",
+  "launcher_sha256": "97f650194ee495a4e0d909bd590be61b38a2b10e204cb081aa3dff5232c14bf3",
+  "learning_rate": 0.0005,
+  "model_scope": "Reduced randomly initialized Qwen3-VL with four layers per backbone, 128 hidden width, 64px images and a ten-category classifier.",
+  "objective_settings": {
+    "cross_entropy_label_smoothing": {
+      "epsilon": 0.1
+    },
+    "multiclass_focal": {
+      "gamma": 2
+    }
+  },
+  "output": "results/vision-scratch-eurosat-paper-objectives-v1",
+  "papers": {
+    "cross_entropy_label_smoothing": "https://arxiv.org/abs/1512.00567",
+    "multiclass_focal": "https://arxiv.org/abs/1708.02002"
+  },
+  "parent": "1194900",
+  "primary_metric": "Top-1 accuracy and macro F1 on all 2,426 geographically isolated test rows. Compare methods within each family using identical initial parameter and sample-order SHA.",
+  "purpose": "Measure label smoothing and multiclass focal loss separately under the previously executed cross-entropy control. Fixed data, seed, sample order, learning-rate curve, and 1,024 optimizer updates.",
+  "receipt_sha256": "030a13c33d8fefb61c76b2fae1bb17cc6050c680e7946b587e935d650f2db38f",
+  "release": "datasets/multimodal-releases/eurosat-v2-spatial-rgb-multispectral-v1",
+  "runtime": "results/gemma-vizwiz6000-base-lrhalf-64-v1/runtime.json",
+  "runtime_sha256": "952ff1edb09a284cd43582007443c142c36c12917e18a4ac8753a6369171ef11",
+  "schema": 1,
+  "score_references": {
+    "qwen3vl-ce": {
+      "arm": [
+        "qwen3-vl",
+        "cross_entropy"
+      ],
+      "result_sha256": "022e4fab9fdfbd5449f89b0986a9636926b961d7bc36300045254dc90cf08f0d",
+      "run": "results/vision-scratch-eurosat-native-v2/qwen3vl-ce",
+      "step": "1194900.4347"
+    }
+  },
+  "seed": 20261203,
+  "source_sha256": "eb7e18ab367d382502b085b7305eea59d17649e9eb7ed3fccf923a0cc9218dc9",
+  "updates": 1024,
+  "wall_minutes": 65
+}

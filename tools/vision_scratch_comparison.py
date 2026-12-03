@@ -161,6 +161,38 @@ def evaluate(model, rows, cache, device, torch, width, output):
     return correct
 
 
+def make_objective(method, settings, torch):
+    cross_entropy = torch.nn.functional.cross_entropy
+    if method == "cross_entropy":
+        return lambda logits, features, target, ce: (ce, ce.new_zeros(()))
+    if method == "cross_entropy_supcon":
+        def combined(logits, features, target, ce):
+            aux = contrastive(features, target, torch)
+            return ce + 0.25 * aux, aux
+
+        return combined
+    if method == "cross_entropy_label_smoothing":
+        epsilon = settings["epsilon"]
+        if not 0 < epsilon < 1:
+            raise ValueError("Expected label smoothing epsilon between zero and one")
+
+        def smoothed(logits, features, target, ce):
+            return cross_entropy(logits, target, label_smoothing=epsilon), ce.new_zeros(())
+
+        return smoothed
+    if method == "multiclass_focal":
+        gamma = settings["gamma"]
+        if not 0 < gamma <= 5:
+            raise ValueError("Expected a focal exponent in (0, 5]")
+
+        def focal(logits, features, target, ce):
+            negative_log_p = cross_entropy(logits, target, reduction="none")
+            return (negative_log_p * (-torch.expm1(-negative_log_p)).pow(gamma)).mean(), ce.new_zeros(())
+
+        return focal
+    raise ValueError("Unknown controlled training objective")
+
+
 def train(project, plan, family, method, output):
     import torch
     from safetensors.torch import save_file
@@ -168,8 +200,7 @@ def train(project, plan, family, method, output):
     if (os.environ.get("SLURM_JOB_ID") != plan["parent"] or not os.environ.get("SLURM_STEP_ID", "").isdecimal()
             or torch.cuda.device_count() != 1 or torch.version.hip != plan["hip"]):
         raise ValueError("Expected one native owned DCU and the fixed DTK runtime")
-    if method not in {"cross_entropy", "cross_entropy_supcon"}:
-        raise ValueError("Unknown controlled training objective")
+    objective = make_objective(method, plan.get("objective_settings", {}).get(method, {}), torch)
     verified(project / plan["release"] / "receipt.json", plan["receipt_sha256"])
     training, dev, test = [read_split(project, plan, name) for name in ("train", "dev", "test")]
     paths = [{row[1] for row in split} for split in (training, dev, test)]
@@ -208,9 +239,9 @@ def train(project, plan, family, method, output):
             optim.zero_grad(set_to_none=True)
             with torch.autocast("cuda", dtype=torch.bfloat16):
                 logits, features = model(images_batch(batch, cache, device))
-            ce = torch.nn.functional.cross_entropy(logits.float(), target)
-            aux = contrastive(features, target, torch) if method == "cross_entropy_supcon" else ce.new_zeros(())
-            loss = ce + 0.25 * aux
+            logits = logits.float()
+            ce = torch.nn.functional.cross_entropy(logits, target)
+            loss, aux = objective(logits, features, target, ce)
             loss.backward()
             grad = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
             if not torch.isfinite(loss) or not grad > 0:
@@ -239,16 +270,25 @@ def score(project, plan, root):
     release = project / plan["release"]
     expected = {row[0] for row in read_split(project, plan, "test")}
     work = {}
-    for key in plan["arms"]:
-        run = root / key
-        result = json.loads((run / "train-result.json").read_bytes())
+    fresh = {key: (root / key, *descriptor, None) for key, descriptor in plan["arms"].items()}
+    references = plan.get("score_references", {})
+    if references.keys() & fresh.keys():
+        raise ValueError("An immutable reference cannot replace a new arm")
+    reused = {key: (project / reference["run"], *reference["arm"], reference)
+              for key, reference in references.items()}
+    for key, (run, family, method, reference) in (fresh | reused).items():
+        result_file = run / "train-result.json"
+        if reference:
+            verified(result_file, reference["result_sha256"])
+        result = json.loads(result_file.read_bytes())
         native = result["step"]
+        if reference and native != reference["step"]:
+            raise ValueError("The original reference Slurm step changed")
         command = ["sacct", "-nP", "-j", native, "-o", "JobIDRaw,State,ExitCode"]
         if f"{native}|COMPLETED|0:0" not in subprocess.check_output(command, text=True, timeout=15).splitlines():
             raise ValueError("Native training and prediction did not finish cleanly")
         observed = records(verified(run / "test-predictions.jsonl", result["test_predictions_sha256"]))
         guesses = {row["id"]: row["prediction"] for row in observed}
-        family, method = plan["arms"][key]
         if (result["gold_read"] is not False or (result["family"], result["method"]) != (family, method)
                 or result["actual_updates"] != plan["updates"] or guesses.keys() != expected
                 or len(guesses) != len(observed) or any(not 0 <= k < len(plan["classes"]) for k in guesses.values())):
@@ -257,7 +297,7 @@ def score(project, plan, root):
     common = {row[0]["sample_order_sha256"] for row in work.values()}
     if len(common) != 1:
         raise ValueError("Each method must consume the same per-step draw sequence")
-    for family in {pair[0] for pair in plan["arms"].values()}:
+    for family in {result["family"] for result, _ in work.values()}:
         if len({r["initialization_sha256"] for r, _ in work.values() if r["family"] == family}) != 1:
             raise ValueError("The two methods did not start from exactly identical random weights")
     raw = records(verified(release / "gold.private.jsonl", plan["files"]["gold"]))
