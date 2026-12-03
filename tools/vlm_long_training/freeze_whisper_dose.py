@@ -44,59 +44,40 @@ def train_metadata(project, entry, tokenizer):
     return items
 
 
-def repeat_counts(small, big, integer_repeat_count, tolerance):
+def repeat_counts(small, big, integer_repeat_count, tolerance, seed):
     import numpy as np
 
     features = ("frames", "lexical_tokens")
-    vector = lambda rows: np.array([[r[name] for name in features] for r in rows], dtype=np.float64)
+    def vector(rows):
+        return np.array([[row[name] for name in features] for row in rows], dtype=np.float64)
+
     a, b = vector(small), vector(big)
-    offset, scale = a.mean(axis=0), a.std(axis=0)
-    if not np.all(scale > 0) or integer_repeat_count <= 0:
-        raise ValueError("Matched-dose planning requires a varied smaller cohort and positive repeats")
-    standardized = (a - offset) / scale
-    target = ((b.sum(axis=0) - a.sum(axis=0)) / integer_repeat_count - offset) / scale
-    coefficient = np.zeros(2)
-    for _ in range(40):
-        logp = standardized @ coefficient
-        p = np.exp(logp - np.max(logp))
-        p /= p.sum()
-        mean = p @ standardized
-        error = target - mean
-        if float(np.linalg.norm(error)) < 1e-8:
-            break
-        centered = standardized - mean
-        covariance = (centered * p[:, None]).T @ centered
-        delta = np.linalg.solve(covariance, error)
-        coefficient += delta / max(1, float(np.linalg.norm(delta)))
-    else:
-        raise ValueError("Cannot construct the requested matched frame and token dose")
-    fractional = p * integer_repeat_count
-    repeats = np.floor(fractional).astype(np.int64)
-    remainder = integer_repeat_count - int(repeats.sum())
-    indices = sorted(range(len(small)), key=lambda i: (-(fractional[i] - repeats[i]), small[i]["id"]))[:remainder]
-    repeats[indices] += 1
-    # Repair the integer rounding while retaining every utterance and the fixed exposure count.
+    minimum, extras = divmod(integer_repeat_count, len(small))
+    repeats = np.full(len(small), minimum, dtype=np.int64)
+    order = sorted(range(len(small)), key=lambda i: sha256(f"{seed}:{small[i]['id']}".encode()).digest())
+    repeats[order[:extras]] += 1
     totals = b.sum(axis=0)
     dose_scale = totals * np.array([tolerance[name] for name in features])
     units = a / dose_scale
     residual = (a.sum(axis=0) + repeats @ a - totals) / dose_scale
-    for _ in range(64):
-        if np.max(np.abs(residual)) <= 1:
+    for _ in range(128):
+        if np.max(np.abs(residual)) <= 0.5 or extras == 0:
             break
         projection = units @ residual
-        donors = np.flatnonzero(repeats > 0)
+        donors = np.flatnonzero(repeats > minimum)
+        recipients = np.flatnonzero(repeats == minimum)
         donors = donors[np.argsort(-projection[donors], kind="stable")[:64]]
-        changes = residual + units[None, :, :] - units[donors, None, :]
+        recipients = recipients[np.argsort(projection[recipients], kind="stable")[:256]]
+        changes = residual + units[recipients][None, :, :] - units[donors, None, :]
         scores = np.linalg.norm(changes, axis=-1)
-        scores[np.arange(len(donors)), donors] = np.inf
-        donor_index, recipient = np.unravel_index(scores.argmin(), scores.shape)
-        if scores[donor_index, recipient] >= np.linalg.norm(residual):
+        donor_index, recipient_index = np.unravel_index(scores.argmin(), scores.shape)
+        if scores[donor_index, recipient_index] >= np.linalg.norm(residual):
             break
         repeats[donors[donor_index]] -= 1
-        repeats[recipient] += 1
-        residual = changes[donor_index, recipient]
-    if int(repeats.sum()) != integer_repeat_count:
-        raise ValueError("Repeat allocation does not close to the same optimizer workload")
+        repeats[recipients[recipient_index]] += 1
+        residual = changes[donor_index, recipient_index]
+    if int(repeats.sum()) != integer_repeat_count or min(repeats) < minimum or max(repeats) > minimum + 1:
+        raise ValueError("Repeat allocation does not close within the uniform exposure cap")
     return repeats.tolist()
 
 
@@ -110,7 +91,7 @@ def pin_plan(spec, left, right):
     too_long = [sum(row["frames"] > spec["maximum_frames"] for row in arm) for arm in (a, b)]
     if any(too_long):
         return None, {"feasible": False, "cause": "requires a new shared maximum-duration scope", "over_cap": too_long}
-    repetitions = repeat_counts(a, b, len(b)-len(a), spec["tolerance"])
+    repetitions = repeat_counts(a, b, len(b)-len(a), spec["tolerance"], spec["seed"])
     initial = [(row, repeat) for row, count in zip(a, repetitions, strict=True) for repeat in range(count + 1)]
     expanded = [(row, 0) for row in b]
 
