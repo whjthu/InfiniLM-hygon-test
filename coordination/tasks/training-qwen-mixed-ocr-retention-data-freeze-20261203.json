@@ -1,0 +1,60 @@
+{
+  "execution": {
+    "gres": 0,
+    "label": "qwen-balanced-vqa-ocr-freeze-cpu-v1",
+    "memory_mib": 8192,
+    "minutes": 30,
+    "node": "f12r2n12",
+    "output": "results/qwen-textvqa-region-replay-balanced60000-v1",
+    "parent": "1103606"
+  },
+  "experiment": {
+    "cards": 64,
+    "dose": 122880,
+    "effective_batch": 128,
+    "model": "Qwen3-VL",
+    "preflight": "Freeze real media and resolve content overlap, then run two optimizer updates and reopen the checkpoint at the selected scale.",
+    "purpose": "Measure OCR accuracy and TextVQA retention at one shared training dose",
+    "runtime_source": "results/bw1000/2026-12-03/slurm-refill-live-review-and-candidate-preflight.json",
+    "starting_point": "Bare weights, as in the two single-task references",
+    "steps": 960,
+    "target_gate": "Both frozen panels. Regional F1 must recover at least 75% of the CP1920 gain over bare, and TextVQA must remain within 1 percentage point of bare. Freeze development checkpoint selection before final scoring."
+  },
+  "owner": "whjthu",
+  "protected": [
+    {
+      "format": "swift-jsonl",
+      "path": "results/vlm05-textocr-regions-grid-v1/blind/dev-inputs.jsonl",
+      "sha256": "3c146c69f5242423f8f13e098a245284c486902bdfc8f6e8678ad1ec50079bae"
+    },
+    {
+      "format": "indexed-json",
+      "path": "results/qwen7193-unused-textvqa-validation-v1/prompts.json",
+      "sha256": "e132a3db71e29c5bf03718b34327edadca903ebad6ea92d8502daf01117a1a03"
+    }
+  ],
+  "schema": 1,
+  "seed": 261203,
+  "sources": [
+    {
+      "manifests": {
+        "dev": "results/m01-public-textvqa-v051-dcu64-v2/data/dev.jsonl",
+        "train": "results/m01-public-textvqa-v051-dcu64-v2/data/train.jsonl"
+      },
+      "receipt": "results/m01-public-textvqa-v051-dcu64-v2/data/data.json",
+      "sha256": "a1126c3d5f14e2a7efd6295d8804ffa44888050dd5c9028cd6a9c471fade2a17",
+      "task": "scene_text_vqa"
+    },
+    {
+      "manifests": {
+        "dev": "results/vlm05-textocr-regions-grid-v1/data/dev.jsonl",
+        "train": "results/vlm05-textocr-regions-grid-v1/data/train.jsonl"
+      },
+      "receipt": "results/vlm05-textocr-regions-grid-v1/data/data.json",
+      "sha256": "b1d9f2d5eac2e508921aa84c881dd52dd928329e20fff04e58d7a1f26ee6604c",
+      "task": "regional_ocr"
+    }
+  ],
+  "tool_sha256": "3e64378811622f01f5800c2fb901115e57500edd429dd0bacce186addd519bb7",
+  "train_rows_per_task": 30000
+}
