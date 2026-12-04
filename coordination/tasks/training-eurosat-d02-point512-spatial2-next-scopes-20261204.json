@@ -1,0 +1,159 @@
+{
+  "state": "ACTUAL_USE_VERIFIED_SOURCE_READY_FOR_POINT_NATIVE_RENDER",
+  "task": "eurosat-geo-d02-rgb-to-ndvi-ndwi-ndbi-point-spatial",
+  "source": {
+    "path": "tools/geometry_long_training/eurosat_dense_point_pilot_v4/next_scopes_native.py",
+    "sha256": "0e647d704f57bd494801c4f44edbafc0fc5d042338489f96a03854bd4a316d0d",
+    "install_as": "native.py",
+    "package": "incoming/eurosat-d02-point512-spatial2-scopes-v1",
+    "reuse_actual_v4_provider": "incoming/eurosat-dense-point-two-update-static-v4",
+    "native_srun_sha256": "200e69baf58877ea84d80551a54ac422b3b7ba97b9f1e6e416de80a3237ae6b5",
+    "reused_pins": {
+      "data_view.py": "eb2f99077d37b6433dd0a2bfeb91863e98524c1ed18af909563d4e97dc175b4f",
+      "dense.py": "56bff1d01b5c1b0bec0873a6aef3783860275b51f535e836694eac3d44570a44",
+      "alignment.py": "e87d11aee41ed3ba78a6e18846642bcf4cda01c16f181ebefece3cee677c5d51",
+      "tools/run_eurosat_dense_rgb_baseline.py": "5f21ed86798d6d512ee8e9964b4bede012331a4044e4730aa9351ec85584b69d"
+    },
+    "change_scope": "Both phases enforce the actual signed data-use bytes on host and in every worker. Scientific model, training numerics and checkpoint state remain the same. No option to start a full run, resume, or open blind inputs.",
+    "launcher_path": "tools/geometry_long_training/eurosat_dense_point_pilot_v4/next_scopes_native_srun.py",
+    "prior_native_srun_sha256": "6bacd4712732cb0a5893cf025524e7197a73bb1db0e3c261ff77908bb5927e7f"
+  },
+  "same_inputs_and_conditions": {
+    "source_receipt_sha256": "340aa446e461d7bc1f6d5309944f418dca7b7d1307eebdef63a0ef369417f076",
+    "source_train_manifest_sha256": "e22b84923de10ff5a76eca4aa3ce8a8305b8ea91a29e3021673a3821235cc151",
+    "supervised_view": "datasets/eurosat-geo-d02-supervised-only-v2",
+    "supervised_view_sha256": "3abcbb0c6582db5969e2fe6274d47aa8bc0d2293a12a31c337d4224e2b4d2768",
+    "rows_and_geographic_groups": {
+      "train": [
+        16774,
+        662
+      ],
+      "dev": [
+        3069,
+        108
+      ]
+    },
+    "point_qualification": "Original native 1103606.7731, independent CPU CP2 1103606.7750",
+    "same_seed": 38167,
+    "parameter_elements_per_arm": 4451,
+    "effective_batch": 64,
+    "optimizer": "AdamW and cosine horizon 1536 with lr 0.0003",
+    "no_blind_data_mounted": true
+  },
+  "first_point_leg": {
+    "phase": "first512",
+    "arm": "point",
+    "label": "eurosat-dense-point-first512-v1",
+    "output": "results/eurosat-geo-d02-point-formal512-v1/continuous",
+    "expected_usage_decision": "authorized_for_requested_dose",
+    "dose_fields": {
+      "devices": 8,
+      "scheduler_horizon": 1536,
+      "effective_batch": 64,
+      "optimizer_updates": 512,
+      "sample_presentations": 32768
+    },
+    "checkpoint_interval": 256,
+    "proposed_minutes": 180,
+    "port": 49066,
+    "fresh_start": true,
+    "dev": "Full frozen 3,069 development images independently by geography, at CP256 and CP512; no training from them.",
+    "usage": "control/multimodal-data-observation/usage-audits/eurosat-geo-d02-point-full-use-v1.json",
+    "usage_sha256": "036a1b882930f7717981da11401b6f23ba87749b438c293f33169428d138ad5b",
+    "original_independent_cp2_sha256": "d980f4fbdd32a42e632515223e8b24897e56f25a0634aa67594d9134dd6e00f2",
+    "recipe": {
+      "path": "incoming/eurosat-d02-point512-spatial2-scopes-v1/point-first512.json",
+      "from_json": {
+        "arm": "point",
+        "phase": "first512",
+        "label": "eurosat-dense-point-first512-v1",
+        "output": "results/eurosat-geo-d02-point-formal512-v1/continuous",
+        "port": 49066,
+        "use": "control/multimodal-data-observation/usage-audits/eurosat-geo-d02-point-full-use-v1.json",
+        "use_sha256": "036a1b882930f7717981da11401b6f23ba87749b438c293f33169428d138ad5b",
+        "parent": "1103606",
+        "nodes": [
+          "f12r2n11"
+        ],
+        "minutes": 180,
+        "memory_mib": 96000,
+        "workers_per_rank": 0,
+        "view": "datasets/eurosat-geo-d02-supervised-only-v2",
+        "view_sha256": "3abcbb0c6582db5969e2fe6274d47aa8bc0d2293a12a31c337d4224e2b4d2768",
+        "control": "tools/run_eurosat_dense_rgb_baseline.py"
+      },
+      "sha256": "6d2b0485ac51dc250ed466dfc511c399e548d3de06eae30ca2bd9aa64541a991",
+      "serialization": "UTF-8 compact sorted JSON followed by a single LF"
+    }
+  },
+  "independent_spatial_qualification": {
+    "phase": "short",
+    "bounded_pilot": true,
+    "arm": "spatial",
+    "label": "eurosat-dense-spatial-pointmatch-short-2u-v1",
+    "output": "results/eurosat-geo-d02-spatial-pilot-v1/continuous",
+    "expected_usage_decision": "authorized_for_bounded_spatial_trial",
+    "dose_fields": {
+      "devices": 8,
+      "scheduler_horizon": 1536,
+      "effective_batch": 64,
+      "fresh_updates": 2,
+      "fresh_image_presentations": 128
+    },
+    "checkpoint_interval": 1,
+    "proposed_minutes": 20,
+    "port": 49067,
+    "fresh_start": true,
+    "scope": "The spatial arm adds the intended local aggregations with unchanged trainable size. Qualification emits only CP1/2, no development scoring or blind work.",
+    "usage": "control/multimodal-data-observation/usage-audits/eurosat-geo-d02-spatial-two-update-use-v1.json",
+    "usage_sha256": "6bf2a6d3017c2782c14e374fefbe46c815bf3561f094ed42d2cd7f39c3dc80d7",
+    "recipe": {
+      "path": "incoming/eurosat-d02-point512-spatial2-scopes-v1/spatial-short.json",
+      "from_json": {
+        "arm": "spatial",
+        "phase": "short",
+        "label": "eurosat-dense-spatial-pointmatch-short-2u-v1",
+        "output": "results/eurosat-geo-d02-spatial-pilot-v1/continuous",
+        "port": 49067,
+        "use": "control/multimodal-data-observation/usage-audits/eurosat-geo-d02-spatial-two-update-use-v1.json",
+        "use_sha256": "6bf2a6d3017c2782c14e374fefbe46c815bf3561f094ed42d2cd7f39c3dc80d7",
+        "parent": "1103606",
+        "nodes": [
+          "f13r1n11"
+        ],
+        "minutes": 20,
+        "memory_mib": 96000,
+        "workers_per_rank": 0,
+        "view": "datasets/eurosat-geo-d02-supervised-only-v2",
+        "view_sha256": "3abcbb0c6582db5969e2fe6274d47aa8bc0d2293a12a31c337d4224e2b4d2768",
+        "control": "tools/run_eurosat_dense_rgb_baseline.py"
+      },
+      "sha256": "3ed550d0cba60c89de6dce53ca64a4a8541d3d95a048fea6389c006ea6baf3fd",
+      "serialization": "UTF-8 compact sorted JSON followed by a single LF"
+    }
+  },
+  "limit_each_usage_record": "The actual point receipt approves point data use at 1,536 total updates but demands CP256/512 in the first 512 and a verified CP512 for any continuation. This launch admits only that first leg; dispatch authority is separate. The spatial receipt fixes one output and exactly two fresh updates; it grants no formal spatial training, replay or blind use.",
+  "placement": {
+    "point": {
+      "parent": "1103606",
+      "node": "f12r2n11",
+      "exclusive_devices": 8,
+      "memory_mib": 96000
+    },
+    "spatial": {
+      "parent": "1103606",
+      "node": "f13r1n11",
+      "exclusive_devices": 8,
+      "memory_mib": 96000
+    },
+    "observed": "Live parent and membership/CfgTRES read request 0c068483768640ca853574b0164aa912; exact current-step check before admission. Ignore the known low-memory zero-card heartbeat."
+  },
+  "local_checks": "Correct exact allowances pass. Extra update, 16-card substitutions, another output and any resume were rejected for both arms.",
+  "gpu_submitted": false,
+  "evidence": {
+    "shared_receipts_read_request": "8aad4d6dfafb4d28a15041c932fd9605",
+    "source_and_physical_nodes_read_request": "0c068483768640ca853574b0164aa912",
+    "original_point_train": "1103606.7731",
+    "independent_cp2_readback": "1103606.7750"
+  }
+}
