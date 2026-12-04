@@ -119,18 +119,24 @@ def compile_argv(project, stage, plan, phase, runtime, authority, plan_pin, data
 def measured_steps(stdout, steps):
     seen = {step: {} for step in steps}
     hardware = {}
+    decoder = json.JSONDecoder()
     for line in stdout.read_text(encoding="utf-8",errors="replace").splitlines():
-        if not line.startswith("{"):
+        pending=line.lstrip()
+        if not pending.startswith("{"):
             continue
-        row = json.loads(line)
-        if "device" in row:
-            hardware[row["rank"]] = row
-        if "train_loss" in row and row["step"] in seen:
-            bucket = seen[row["step"]]
-            if (row["rank"] in bucket or row["global_batch"] != 32 or row["gradient_norm"] <= 0
-                    or not all(isfinite(row[key]) for key in ("train_loss","gradient_norm","seconds_per_step_window"))):
-                raise ValueError("Invalid native training telemetry")
-            bucket[row["rank"]] = row
+        while pending:
+            row, end=decoder.raw_decode(pending)
+            pending=pending[end:].lstrip()
+            if "device" in row:
+                if row["rank"] in hardware:
+                    raise ValueError("Duplicate native hardware rank")
+                hardware[row["rank"]] = row
+            if "train_loss" in row and row["step"] in seen:
+                bucket = seen[row["step"]]
+                if (row["rank"] in bucket or row["global_batch"] != 32 or row["gradient_norm"] <= 0
+                        or not all(isfinite(row[key]) for key in ("train_loss","gradient_norm","seconds_per_step_window"))):
+                    raise ValueError("Invalid native training telemetry")
+                bucket[row["rank"]] = row
     if any(set(rows) != set(range(4)) for rows in seen.values()) or set(hardware)!=set(range(4)):
         raise ValueError("Missing native training rows or missing initial DCU identity")
     return {"steps":seen,"hardware":hardware}
@@ -162,7 +168,32 @@ def read_checkpoint(helpers, plan, runtime, control, model_out, checkpoint, step
     raise ValueError("Independent checkpoint deserialization lacks native C0 accounting")
 
 
-def run(project, stage, data_path, preflight_path, approval_path, helpers_path, bindings):
+def consume_terminal(helper, plan, runtime, control, phase, row, checkpoint):
+    device=json.loads((control/(phase+"-device.json")).read_bytes())
+    if device["step"]!=row[0] or device["node"]!=plan["node"]:
+        raise ValueError("Checkpoint run identity differs from the original accounting")
+    measurements=(1,25) if phase=="fresh25" else (26,)
+    telemetry=measured_steps(control/(phase+"-stdout.log"),measurements)
+    model_out=Path(plan["training_output"])
+    latest=model_out/"latest.pt"
+    if phase=="fresh25":
+        archive=control/"checkpoint-25.pt"
+        os.link(latest,archive)
+        checkpoint=digest(archive)
+        if digest(latest)!=checkpoint:
+            raise ValueError("Immutable CP25 archive differs")
+        readback=read_checkpoint(helper,plan,runtime,control,model_out,archive,25)
+    else:
+        readback=read_checkpoint(helper,plan,runtime,control,model_out,latest,26)
+    if not latest.stat().st_size:
+        raise ValueError("A portable optimizer state must exist")
+    evidence={"native_step":row[0],"telemetry":telemetry,"checkpoint_sha256":digest(latest),
+              "optimizer_updates":PHASES[phase],"device":device,"independent_checkpoint_readback":readback}
+    return evidence,checkpoint
+
+
+def run(project, stage, data_path, preflight_path, approval_path, helpers_path, bindings,
+        original_terminal_pin=None, original_controller_failure_pin=None):
     plan_pin, data_pin, preflight_pin, approval_pin = bindings
     plan = read_pinned(stage/"plan.json",plan_pin)
     data = read_pinned(data_path,data_pin)
@@ -175,12 +206,33 @@ def run(project, stage, data_path, preflight_path, approval_path, helpers_path, 
     helper = runpy.run_path(str(helpers_path))
     write,native,observe,admit=(helper[key] for key in ("write","native","observe","admit"))
     control=Path(plan["control_output"])
-    control.mkdir(mode=0o700)
+    recovering=original_terminal_pin is not None or original_controller_failure_pin is not None
+    outcome=control/("reconciled-result.json" if recovering else "control-result.json")
+    if not recovering:
+        control.mkdir(mode=0o700)
+    elif not original_terminal_pin or not original_controller_failure_pin or outcome.exists():
+        raise ValueError("Recovery requires both original immutable receipts and one fresh continuation")
     checkpoint=None
     phases={}
-    do_again={"fresh25":(1,25),"resume26":(26,)}
     try:
-        for phase in PHASES:
+        if recovering:
+            old=read_pinned(control/"control-result.json",original_controller_failure_pin)
+            original=read_pinned(control/"fresh25-native-terminal.json",original_terminal_pin)
+            label=plan["phases"][0]["label"]
+            row,=native(plan["parent"],label)
+            resume_label=plan["phases"][1]["label"]
+            if (old["state"]!="FAILED_OR_UNRECONCILED" or old["completed"] or old["error_type"]!="JSONDecodeError"
+                    or not old["reason"].startswith("Extra data:")
+                    or original["step"]!=row[0] or original["state"]!="COMPLETED" or original["exit_code"]!="0:0"
+                    or original["subprocess_rc"] or row[2:4]!=["COMPLETED","0:0"] or "gres/dcu=4" not in row[6]
+                    or native(plan["parent"],resume_label) or observe(plan["parent"],resume_label)
+                    or (control/"checkpoint-25.pt").exists()):
+                raise ValueError("Only the known post-run telemetry parse failure may continue after original CP25")
+            phases["fresh25"],checkpoint=consume_terminal(helper,plan,runtime,control,"fresh25",row,checkpoint)
+            write(control/"fresh25-reconciled-result.json",dict(phases["fresh25"],config_sha256=plan_pin,
+                  prior_controller_failure_sha256=original_controller_failure_pin))
+        arm_sequence=("resume26",) if recovering else PHASES
+        for phase in arm_sequence:
             arm_home=control/("cache-"+phase)
             arm_home.mkdir(mode=0o700)
             for name in ("miopen-db","miopen-cache"):
@@ -223,32 +275,14 @@ def run(project, stage, data_path, preflight_path, approval_path, helpers_path, 
                                                          "elapsed":row[4],"subprocess_rc":rc})
             if rc or row[2:4]!=["COMPLETED","0:0"] or "gres/dcu=4" not in row[6]:
                 raise ValueError("Original four-DCU training step failed")
-            device=json.loads((control/(phase+"-device.json")).read_bytes())
-            if device["step"]!=row[0] or device["node"]!=plan["node"]:
-                raise ValueError("Checkpoint run identity differs from the original accounting")
-            telemetry=measured_steps(control/(phase+"-stdout.log"),do_again[phase])
-            model_out=Path(plan["training_output"])
-            latest=model_out/"latest.pt"
-            if phase=="fresh25":
-                archive=control/"checkpoint-25.pt"
-                os.link(latest,archive)
-                checkpoint=digest(archive)
-                if digest(latest)!=checkpoint:
-                    raise ValueError("Immutable CP25 archive differs")
-                readback=read_checkpoint(helper,plan,runtime,control,model_out,archive,25)
-            else:
-                readback=read_checkpoint(helper,plan,runtime,control,model_out,latest,26)
-            if not latest.stat().st_size:
-                raise ValueError("A portable optimizer state must exist")
-            phases[phase]={"native_step":row[0],"telemetry":telemetry,"checkpoint_sha256":digest(latest),
-                           "config_sha256":plan_pin,"optimizer_updates":PHASES[phase],"device":device,
-                           "independent_checkpoint_readback":readback}
+            phases[phase],checkpoint=consume_terminal(helper,plan,runtime,control,phase,row,checkpoint)
+            phases[phase]["config_sha256"]=plan_pin
             write(control/(phase+"-result.json"),phases[phase])
-        write(control/"control-result.json",{"state":"NATIVE_25_PLUS_1_COMPLETE","phases":phases,
-                                            "actual_total_waveform_presentations":832,"formal_training":False})
+        write(outcome,{"state":"NATIVE_25_PLUS_1_COMPLETE","phases":phases,"resumed_from_original_cp25":recovering,
+                       "actual_total_waveform_presentations":832,"formal_training":False})
     except Exception as error:
-        write(control/"control-result.json",{"state":"FAILED_OR_UNRECONCILED","completed":list(phases),
-                                             "error_type":type(error).__name__,"reason":str(error)})
+        write(outcome,{"state":"FAILED_OR_UNRECONCILED","completed":list(phases),
+                       "error_type":type(error).__name__,"reason":str(error)})
         raise
 
 
@@ -258,9 +292,12 @@ def main():
         parser.add_argument(argument,type=Path,metavar=argument.replace("_","-"))
     for argument in ("plan","data-use","preflight","execution-approval"):
         parser.add_argument(f"--{argument}-sha256",required=True)
+    parser.add_argument("--original-fresh25-terminal-sha256")
+    parser.add_argument("--original-controller-failure-sha256")
     args=parser.parse_args()
     run(args.project,args.stage,args.data_use,args.preflight,args.execution_approval,args.helpers,
-        (args.plan_sha256,args.data_use_sha256,args.preflight_sha256,args.execution_approval_sha256))
+        (args.plan_sha256,args.data_use_sha256,args.preflight_sha256,args.execution_approval_sha256),
+        args.original_fresh25_terminal_sha256,args.original_controller_failure_sha256)
 
 
 if __name__=="__main__":

@@ -1,0 +1,71 @@
+{
+  "id": "eurosat-d02-spatial-first512-matched-point",
+  "state": "ACTUAL_SPATIAL_QUALIFICATION_AND_SIGNED_SEPARATE_DATA_SCOPE_PRESENT",
+  "source": {
+    "install": "incoming/eurosat-d02-spatial-formal512-v1",
+    "worker": {
+      "path": "tools/geometry_long_training/eurosat_dense_point_pilot_v4/spatial_first512_native.py",
+      "sha256": "a7dfd8c01fbd9d201287387fd28dcdb7caba64a4ffe03ed6d9e7b29e39432689",
+      "install_as": "native.py"
+    },
+    "launcher": {
+      "path": "tools/geometry_long_training/eurosat_dense_point_pilot_v4/spatial_first512_srun.py",
+      "sha256": "0766bbf376fcff3bab9f4bb1d8fbff105b956e9f1f14184ce46a038b5678d94c",
+      "install_as": "native_srun.py"
+    },
+    "dependencies_from": "incoming/eurosat-dense-point-two-update-static-v4",
+    "reuse_pins": {
+      "data_view.py": "eb2f99077d37b6433dd0a2bfeb91863e98524c1ed18af909563d4e97dc175b4f",
+      "dense.py": "56bff1d01b5c1b0bec0873a6aef3783860275b51f535e836694eac3d44570a44",
+      "alignment.py": "e87d11aee41ed3ba78a6e18846642bcf4cda01c16f181ebefece3cee677c5d51"
+    }
+  },
+  "recipe": {
+    "path": "incoming/eurosat-d02-spatial-formal512-v1/formal-recipe.json",
+    "sha256": "c7cb23055b471e42684c6f4a4391303aa759fa2a80def6541146ffebc033d9d7",
+    "from_json": {
+      "arm": "spatial",
+      "phase": "first512",
+      "label": "eurosat-dense-spatial-first512-v1",
+      "output": "results/eurosat-geo-d02-spatial-formal512-v1/continuous",
+      "port": 49069,
+      "use": "control/multimodal-data-observation/usage-audits/eurosat-geo-d02-spatial-formal512-use-v1.json",
+      "use_sha256": "4df75492d56f791695d295039fae640244c6b24ac1d59ed484ddbd8b4385e3ac",
+      "parent": "1103606",
+      "nodes": [
+        "f13r1n11"
+      ],
+      "minutes": 180,
+      "memory_mib": 96000,
+      "workers_per_rank": 0,
+      "view": "datasets/eurosat-geo-d02-supervised-only-v2",
+      "view_sha256": "3abcbb0c6582db5969e2fe6274d47aa8bc0d2293a12a31c337d4224e2b4d2768",
+      "control": "incoming/eurosat-dense-point-two-update-static-v4/tools/run_eurosat_dense_rgb_baseline.py"
+    },
+    "serialization": "UTF-8 sorted compact JSON with terminal LF"
+  },
+  "scope": {
+    "natural_point_training": "1103606.7792",
+    "natural_point_proof": "1103606.7802",
+    "spatial_short_training": "1103606.7812",
+    "spatial_short_proof": "1103606.7816",
+    "spatial_short_proof_sha256": "cd0430d38d93e5fbaf48dfd5edaeaa505ba9a734b1d18879f1229f511a471add",
+    "original_model_trainable_elements": 4451,
+    "scope_decision_readback": "655b7a5590a54e17bebd8272c6788552",
+    "development": {
+      "rows": 3069,
+      "geographic_groups": 108,
+      "actual_fixed_checkpoints": [
+        256,
+        512
+      ]
+    },
+    "actual_required_updates": 512,
+    "global_batch": 64,
+    "horizon": 1536,
+    "expected_image_presentations": 32768,
+    "seed": 38167
+  },
+  "boundary": "Fresh initial parameters. No CP2 resume, replay, blind, subsequent 1,024 steps or resource movement. Same development protocol, geometry and total applied dose as point. Report spatial vs point only paired at common steps; no external aggregate without matched score and spatial completion.",
+  "submitted": false
+}
