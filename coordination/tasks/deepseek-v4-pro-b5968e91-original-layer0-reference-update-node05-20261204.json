@@ -1,0 +1,51 @@
+{
+  "schema": "bw1000.deepseek-v4-pro-original-layer0-reference-update/v1",
+  "model": "deepseek-ai/DeepSeek-V4-Pro",
+  "revision": "b5968e9190ef611bbf34a7229255be88a0e937c1",
+  "goal": "Use the real original BF16 embedding and first-layer mixed checkpoint for one full-width HCA and hash-routed MoE forward/backward and a single Q-A adapter update on Hygon.",
+  "parent": "1194900",
+  "node": "f12r3n05",
+  "cards": 1,
+  "hip": "6.3.26113",
+  "wall_minutes": 30,
+  "host_memory_mib": 112000,
+  "updates": 1,
+  "seed": 61204,
+  "learning_rate": 0.003,
+  "output": "results/deepseek-v4-pro-b5968e91-original-layer0-reference-one-update-node05-v2",
+  "input": {
+    "tokens": 256,
+    "distinct_tokens": 30,
+    "token_ids_sha256": "01b9ccb1f5d288bb1c596b93fe346eedf4ec3df4a31623f61f12886576f58426",
+    "native_tokenizer_preflight": "1194900.4555",
+    "native_tokenizer_preflight_sha256": "ac8a648921218f3a3dcd191a30f439ae42b84495941c38b401b29e7b42a38834",
+    "original_embedding_shard_sha256": "0ef64d991b80c86f24bd78d1bac9d452d95bc78e6b1d8feb6a182dae0240c7e5",
+    "original_embedding_receipt_sha256": "8a5a2c5d5905c3a8dd61052b1064e76859c9365d07c6e18eb87c7e0d5ae6a233",
+    "original_decoder_shard_sha256": "a2eba858e27f76c45c72be841904fdab61430038d10a6eb1315382c463edd05b",
+    "original_decoder_receipt_sha256": "e22563c8426f12b4c3cdae64bc6be36275dc94362355bdb44a1d0b44c95ae956",
+    "exact_layer0_full_input_preflight": "1194900.4563",
+    "exact_layer0_full_input_preflight_sha256": "4a52524d62958cd87024fe05b316e5d51b43596c599376eb33432453d169981a",
+    "original_layer_keys": 2337,
+    "eligible_experts": 384,
+    "selected_experts": 139,
+    "routed_assignments": 1536,
+    "selected_expert_bf16_tensor_bytes": 18364760064
+  },
+  "sources": {
+    "deepseek_v4_pro_official_shard_loader.py": "3f0bd76f04ee51a2298d7c97a75fec93b14cb80a1b33c59c0ec1ed0df6b5f6b6",
+    "deepseek_v4_pro_quantized_weights.py": "6d30034d97035eed0141245f7a64470be045ebcaedac3c1a1cf0194c1e7d0994",
+    "deepseek_v4_pro_reference_layer0.py": "53dc35440d5432ebdf1151992f717db4b6fbe91032adb720ce5806946642c819",
+    "run_deepseek_v4_pro_reference_layer0_update.py": "d0c0fe49f8ba4f60a3db0aa06cfee8a30d76205bdc9aea957d1f4d1b982f022b",
+    "check_deepseek_v4_pro_full_layer0_inputs.py": "ec87c560cdc77a7c4506c35a242013917e379900b59249992b6f1b79ef74656c"
+  },
+  "boundary": "One original layer, original hidden width 7168, 128 attention heads, ratio 128 with two real compression groups, four actual hyperconnection streams, original 384 expert choices and true token-to-expert routes. Use explicit BF16 dequantized frozen base projections and float32 reductions, without native activation FP8 quantization. Diagnostic loss is an activation norm, so the result establishes component autograd and its one update. It has no language-model task score, native Primus parity or full-model optimizer update.",
+  "acceptance": "Bind actual one-card Slurm accounting, original input/count identities, finite forward and input gradients, positive Q-A rank-8 B gradient from the zero-B initializer, frozen base, persisted finite adapter update, and complete HCA/MoE coverage. Record raw result fingerprints, device memory, cold weight materialization time and original-native failure if any.",
+  "placement_recovery": {
+    "prior_scope_sha256": "619a5e38b8c88b4b3ad1c152f70aab4ad945177c5dbba64a040bb7ae7bba5b78",
+    "original_request": "3aac98fbe8cf4b6989b60986156a6c38",
+    "prior_gpu_step": null,
+    "original_native_stderr_sha256": "0d6a8f11431e06c477e6a6927a8c4915fa0dabdffacf4eb993a3a692d310e789",
+    "prior_admission": "Requested nodes are busy; no GPU step identifier, device worker or model output",
+    "different_placement": "f12r3n05 has no competing active GPU step or visible lingering numbered GPU step in exact readback 290b6cd6664e4773b41c83dd18998785. Its original one-card Qwen workload 1194900.4373 completed. Keep resources, source, weights and input frozen."
+  }
+}

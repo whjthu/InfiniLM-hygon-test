@@ -18,6 +18,10 @@ def derive(original):
         ('ACCUMULATION_BY_NODES = {1: 16}', 'ACCUMULATION_BY_NODES = {8: 2}'),
         ('(nodes, steps) == (1, 1024)', '(nodes, steps) == (8, 1024)'),
         (ORIGINAL_LABEL, LABEL),
+        ('''        preflight_shell = "".join("test ! -e " + shlex.quote(str(path)) + "; " for path in denied)''',
+         '''        preflight_shell = "".join("test ! -e " + shlex.quote(str(path)) + "; " for path in denied)
+        mounted_manifests = [run / "data" / name for name in ("train.jsonl", "dev.jsonl")]
+        preflight_shell += "".join("test -s " + shlex.quote(str(path)) + "; " for path in mounted_manifests)'''),
         ('''    need((model, parent, nodes, steps, validation_updates, checkpoint_interval, initial_checkpoint)
          == ("internvl", PARENT, [NODE], HORIZON, 2, 128, None),''',
          '''    need((model, len(nodes), steps, validation_updates, checkpoint_interval, initial_checkpoint)
