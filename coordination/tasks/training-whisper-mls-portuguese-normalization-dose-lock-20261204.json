@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "state": "FIXED_REAL_DOSE_AND_RUNTIME_PROPOSED_GPU_REVIEW",
+  "base_plan": "coordination/tasks/training-whisper-mls-portuguese-normalization-candidate-20261204.json",
+  "base_plan_sha256": "c47655906d251ee5198a37d4dd5ad15b8c9d31ad3e9c121ef6324eb417a8e6bd",
+  "staged_directory": "incoming/whisper-mls-portuguese-dose-order-v2",
+  "training_launch_entry": "tools/vlm_long_training/launch_whisper_mls_train.py",
+  "training_launch_sha256": "deb1955c52333cedf22e7093eb8769cff3986522ca24866e2be6eb54a5fc1f1b",
+  "override": {
+    "ordered_waveforms": "results/whisper-mls-portuguese-dose-order-v1/ordered-waveforms.jsonl",
+    "ordered_waveforms_sha256": "04fe6a23e2b2519d8b1af0d4f728c7d0131af0133d1ff7c6b308acef25dd6fec",
+    "dose_receipt_sha256": "64dec78bff406f5e4dbe2884683fa5769a8eda64155b3f3fe5291f2ba67a6d9b",
+    "entry_sha256": "c61a9a887988f4c880704744e36f09ce4b6a3f4a81817bef0ffccfdff8b105a5",
+    "authorized_arms": {
+      "token-mean": 0,
+      "utterance-mean": 0
+    },
+    "output": "results/whisper-mls-portuguese-loss-normalization-pair-first2-v1",
+    "launch": {
+      "cards": 8,
+      "nodes": 1,
+      "minutes": 60,
+      "memory_mib": 224000,
+      "runtime": "results/gemma-vizwiz6000-base-lrhalf-64-v1/runtime.json",
+      "runtime_sha256": "952ff1edb09a284cd43582007443c142c36c12917e18a4ac8753a6369171ef11",
+      "labels": {
+        "token-mean": "whisper-mls-portuguese-token-mean-first2-v1",
+        "utterance-mean": "whisper-mls-portuguese-utterance-mean-first2-v1"
+      },
+      "source_sha256": {
+        "whisper_mls_portuguese_train.py": "c61a9a887988f4c880704744e36f09ce4b6a3f4a81817bef0ffccfdff8b105a5",
+        "launch_whisper_mls_train.py": "deb1955c52333cedf22e7093eb8769cff3986522ca24866e2be6eb54a5fc1f1b",
+        "whisper_mls_portuguese.py": "a65755f2365cd12f06432bb017fd2553560d55e1c421917c1efbd80c70ecab08",
+        "whisper_audio_ddp8.py": "86a2231ac85afd5b335081f76cc677860fd4d2c643a85d65bd6f7a882f769f51",
+        "whisper_audio_resume16.py": "55a8fd91f5a029dad88fafc931a600356c57d9c57489eb1605fe341c34a2e9a3",
+        "whisper_audio_update.py": "91b74897bbbb07ab4a5300be40dc97eb0d28d5f9db4b710531f120175ad61c82",
+        "whisper_audio_preflight.py": "d8023e2b3208a3ef1f788f926ce75a3fba408c65e4624bf648e4707d3f0c5882",
+        "audio_release_preflight.py": "dbd7746e36d3196bdbe09029614408ce32dc39598403fd82882dd5ddaf1f7d9b",
+        "score_whisper_asr.py": "6cdc4b65dd0eb7bbc3405e984fa0298ee4a46040f1a6dc65b898e5a892301cea"
+      }
+    }
+  },
+  "execution_contract": "This overlay records the first two updates per arm for independent review. Merge its explicit overrides onto the exact base plan only when creating an approved scope. The currently proposed plan authorizes zero updates. Any approved first-two-updates run uses the complete frozen 2400-step scheduler horizon. Training worker recomputes and verifies every waveform occurrence against the previously materialized ordered manifest. The only method variable is global token-mean versus global utterance-mean.",
+  "admission": "Use one eligible owned node with eight free DCUs and no user/InfiniOps hold. The base plan candidate f13r3n13 cannot be reserved until the active one-card development inference ends, unless a different exact node is authorized. Reserve the two arms sequentially on identical placement, no explicit CPU count. The published full-dose recipe has its own approval, separate from this engineering qualification."
+}

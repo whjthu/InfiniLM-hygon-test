@@ -32,7 +32,27 @@ def freeze(public, test_sha, media_sha):
     return rows
 
 
-def predict(model_dir, adapter, case_rows, output):
+def reuse_base(receipt_path, receipt_sha, model_sha, test_sha, media_sha, case_rows):
+    if digest(receipt_path) != receipt_sha:
+        raise ValueError("Original paired prediction receipt changed")
+    receipt = json.loads(receipt_path.read_bytes())
+    if (receipt["model_config_sha256"], receipt["test_sha256"], receipt["media_sha256"],
+            receipt["arms"], receipt["sample_count"], receipt["cap"], receipt["gold_read"]) != (
+            model_sha, test_sha, media_sha, ["base", "candidate"], 64, 1024, False):
+        raise ValueError("Original base used a different model, blind suite or generation budget")
+    base = receipt_path.with_name("base.jsonl")
+    content = base.read_bytes()
+    if sha256(content).hexdigest() != receipt["predictions_sha256"]["base"]:
+        raise ValueError("Original base prediction bytes changed")
+    rows = records(base)
+    if [row["id"] for row in rows] != [row["id"] for row in case_rows] or any(
+            row["finish_reason"] != "stop" or not isinstance(row["prediction"], str)
+            or not row["prediction"].strip() for row in rows):
+        raise ValueError("Original base does not cover all original prompts with natural stops")
+    return content, {"slurm": receipt["slurm"], "prediction_receipt_sha256": receipt_sha}
+
+
+def predict(model_dir, adapter, case_rows, output, base_content=None, checkpoint_step=2):
     import torch
     from swift.infer_engine import AdapterRequest, InferRequest, RequestConfig, TransformersEngine
     from swift.model import get_model_processor
@@ -52,11 +72,15 @@ def predict(model_dir, adapter, case_rows, output):
     resolved = engine._prepare_generation_config(config)
     if resolved.do_sample or resolved.num_beams!=1 or resolved.max_new_tokens!=1024:
         raise ValueError("Actual decoding settings changed")
-    chosen = AdapterRequest(name="ppt01_paired_cp2",path=str(adapter))
+    chosen = AdapterRequest(name=f"ppt01_paired_cp{checkpoint_step}",path=str(adapter))
     outcomes = {}
     for arm, selected in (("base",None),("candidate",chosen)):
         target = output/f"{arm}.jsonl"
         with target.open("xb") as stream:
+            if arm == "base" and base_content is not None:
+                stream.write(base_content)
+                outcomes[arm] = sha256(base_content).hexdigest()
+                continue
             for row in case_rows:
                 witness = dict(id=row["id"],prediction=None)
                 try:
@@ -87,6 +111,9 @@ def main():
         ap.add_argument(name,type=Path)
     for name in ("parent","train-step","adapter-sha","adapter-config-sha","test-sha","media-sha","model-config-sha"):
         ap.add_argument("--"+name,required=True)
+    ap.add_argument("--checkpoint-step", type=int, default=2)
+    ap.add_argument("--reuse-base-receipt", type=Path)
+    ap.add_argument("--reuse-base-receipt-sha")
     a = ap.parse_args()
     root = a.project.resolve(strict=True)
     base, public, run = (p.resolve(strict=True) for p in (a.original_model,a.public,a.training_run))
@@ -99,17 +126,29 @@ def main():
     shared(out.parent)
     final = json.loads((run/"train-result.json").read_bytes())
     adapter = Path(final["checkpoint"]).resolve(strict=True)
-    if ((final["slurm"],final["step"])!=(a.train_step,2) or not adapter.is_relative_to(run)
-            or adapter.name!="checkpoint-2" or digest(adapter/"adapter_model.safetensors")!=a.adapter_sha
+    if (a.checkpoint_step < 1 or (final["slurm"],final["step"])!=(a.train_step,a.checkpoint_step)
+            or not adapter.is_relative_to(run) or adapter.name!=f"checkpoint-{a.checkpoint_step}"
+            or digest(adapter/"adapter_model.safetensors")!=a.adapter_sha
             or digest(adapter/"adapter_config.json")!=a.adapter_config_sha):
-        raise ValueError("The adapter does not bind the original completed two-update training run")
+        raise ValueError("The adapter does not bind the named original training step and checkpoint")
     rows = freeze(public,a.test_sha,a.media_sha)
+    if bool(a.reuse_base_receipt) != bool(a.reuse_base_receipt_sha):
+        raise ValueError("Base reuse requires both the prior receipt and its frozen SHA-256")
+    base_content, base_source = None, None
+    if a.reuse_base_receipt:
+        prior = a.reuse_base_receipt.resolve(strict=True)
+        if not prior.is_relative_to(root):
+            raise ValueError("Prior base predictions must remain on the project filesystem")
+        base_content, base_source = reuse_base(
+            prior, a.reuse_base_receipt_sha, a.model_config_sha, a.test_sha, a.media_sha, rows)
     out.mkdir(mode=0o700)
-    digests = predict(base,adapter,rows,out)
+    digests = predict(base,adapter,rows,out,base_content,a.checkpoint_step)
     receipt = dict(schema=1,slurm=a.parent+"."+step,training_step=a.train_step,adapter_sha256=a.adapter_sha,
                    model_config_sha256=a.model_config_sha,
                    test_sha256=a.test_sha,media_sha256=a.media_sha,predictions_sha256=digests,
                    arms=["base","candidate"],sample_count=64,cap=1024,gold_read=False)
+    if a.checkpoint_step != 2 or base_source:
+        receipt.update(checkpoint_step=a.checkpoint_step, base_source=base_source)
     (out/"prediction-receipt.json").write_bytes(canonical(receipt))
 
 

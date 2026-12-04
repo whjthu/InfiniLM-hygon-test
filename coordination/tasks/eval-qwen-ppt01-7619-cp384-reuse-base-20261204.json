@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "id": "ppt01-qwen-7619-cp384-reuse-base-blind64",
+  "objective": "Measure whether the completed Qwen3-VL adapter can reconstruct editable presentation pages from unseen screenshots.",
+  "checkpoint": {
+    "native_training_step": "1103606.7619",
+    "run": "results/qwen-ppt01-editable-384-dcu64-v1",
+    "required_working_step": 384,
+    "expected_folder": "model-output/checkpoint-384",
+    "before_dispatch": "Require exact native success, train-result.json linked to original step, trainer state 384 and exact adapter/config digests."
+  },
+  "evaluation": {
+    "source": "results/ppt01-qwen-pilot384-jpeg-zero-v1/public",
+    "sample_count": 64,
+    "independent_layout_families": 8,
+    "tables": 32,
+    "bar_charts": 32,
+    "prompt_sha256": "c42aa8607f7d8b43a48a6e10b43c0b81f668dce2d5e41592fd1da3f4a616d9c7",
+    "media_sha256": "d611a48e1a2c6d848f8305a241063e24c75abc4fbd4c995ec3161e869419f5b3",
+    "private_gold_sha256": "b13f03575f3ffe36e45068d1c1ddf681492c90cd901bb59f6d22414d8854e364",
+    "base_model_config_sha256": "5cd452860dc1e9c29dd71cc3cef7f39b338b7a40793f7a260655c2d3568f3661",
+    "prior_base": {
+      "native_step": "1103606.7629",
+      "receipt": "results/ppt01-qwen-7598-blind-v1-cache-v1/predictions/prediction-receipt.json",
+      "sha256": "66c367ca93686e82054871cde9b4fe5413796bdc877f6385c8bd71659f950d45",
+      "result": "64 of 64 generated naturally, 0 of 64 accepted by the native editable schema."
+    },
+    "generation": "Same exact prompt, original Qwen base, BF16 SDPA, greedy up to 1024 tokens and same end condition. Reuse base output after checking every row, model/inputs, manifest, and output bytes. Generate only the CP384 arm.",
+    "scoring": "Use the CPU-only existing paired scorer with both byte-verified prediction sets and separate gold mount. Report schema, native rendering, editability, text/detail/layout and all failures using the same 64-page denominator and eight layout families."
+  },
+  "runtime": {
+    "cards": 1,
+    "minutes": 150,
+    "worker": "tools/vlm_long_training/ppt_qwen_blind_predict.py",
+    "worker_sha256": "7acc2606e764128a7feb7a88aeba1dee156bbe231f24cb2dac8c3c3754da3e77",
+    "cache_wrapper": "tools/vlm_long_training/ppt_qwen_blind_shared_cache.py",
+    "scorer": "tools/vlm_long_training/ppt_paired_score.py",
+    "option_arguments": ["--checkpoint-step", "384", "--reuse-base-receipt", "$FROZEN_BASE_RECEIPT", "--reuse-base-receipt-sha", "66c367ca93686e82054871cde9b4fe5413796bdc877f6385c8bd71659f950d45"],
+    "output": "results/ppt01-qwen-7619-cp384-blind64-v1"
+  },
+  "follow_up": "If CP384 still fails the schema, retain the negative result and test constrained decoding before running a new full dose. If it yields editable pages, use a distinct uncontaminated layout family test to confirm generalization.",
+  "inventory": "evaluation_only"
+}

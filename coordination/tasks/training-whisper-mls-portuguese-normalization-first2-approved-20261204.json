@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "state": "APPROVED_DATA_USE_EXACT_TWO_FRESH_UPDATES_PER_ARM",
+  "purpose": "验证同一葡语 Whisper-large-v3-turbo LoRA 的逐词元均值和逐话语均值，比较相同声学与转录输入下的真实梯度、更新、时间及模型快照。",
+  "background": {
+    "baseline_step": "1103606.7725",
+    "baseline_commit_evidence": "results/bw1000/2026-12-04/whisper-mls-portuguese-dev826-base-7725-native-score.json",
+    "baseline_evidence_sha256": "7e58b2aa5ff89662ca39e326d9a7a5306ee47d98228cd23e42ff40f268511102",
+    "baseline_wer": 0.06638239808971516,
+    "baseline_cer": 0.026208403636174434,
+    "baseline_macro_speaker_wer": 0.06902424119980277,
+    "public_dev_duration_diagnosis_sha256": "ba3d33f217c591fb9c9e174ffd80be02b78178ac1b2614d9f91252502a481dad",
+    "short_utterance_wer": 0.08251533742331288,
+    "long_utterance_wer": 0.061229674796747964,
+    "hypothesis": "短转录和困难说话人存在额外错误，逐句等权是否改善属于待验证假设。首两步只验工程与可比较梯度；领域效果在相同剂量的独立长训之后再衡量。"
+  },
+  "base_plan": "coordination/tasks/training-whisper-mls-portuguese-normalization-candidate-20261204.json",
+  "base_plan_sha256": "c47655906d251ee5198a37d4dd5ad15b8c9d31ad3e9c121ef6324eb417a8e6bd",
+  "dose_overlay": "coordination/tasks/training-whisper-mls-portuguese-normalization-dose-lock-20261204.json",
+  "dose_overlay_sha256": "30b5fb220dcd010269866a1bd6871665aa2af7d476989cfaa84d9294300c33f2",
+  "dataset_use": "control/multimodal-data-observation/usage-audits/whisper-mls-portuguese-normalization-two-updates-use-v1.json",
+  "dataset_use_sha256": "757cc731c8a76367bc95b8fedfdd145494a0999693b3a965d7a32ca36739ca5a",
+  "authorized_arms": {
+    "token-mean": 2,
+    "utterance-mean": 2
+  },
+  "fresh_only": true,
+  "arm_order": ["token-mean", "utterance-mean"],
+  "node": "f13r3n13",
+  "parent": "1103606",
+  "resources": {
+    "cards": 8,
+    "nodes": 1,
+    "minutes_per_arm": 60,
+    "host_memory_mib": 224000,
+    "explicit_cpu_allocation": false
+  },
+  "staged_sources": "incoming/whisper-mls-portuguese-dose-order-v2",
+  "identity": {
+    "model_assets_sha256": "9d98f603e0922fa6e3b11cca923b632481848fb83e6555dcc4d79f6befce3384",
+    "launch_script_sha256": "deb1955c52333cedf22e7093eb8769cff3986522ca24866e2be6eb54a5fc1f1b",
+    "worker_sha256": "c61a9a887988f4c880704744e36f09ce4b6a3f4a81817bef0ffccfdff8b105a5",
+    "ordered_waveforms_sha256": "04fe6a23e2b2519d8b1af0d4f728c7d0131af0133d1ff7c6b308acef25dd6fec",
+    "ordered_first_32_sha256": "a4714d04b6162a021b5491fc40801bde9a82c63932e9f68a5b9a40a4139161b5",
+    "cpu_lock_sha256": "2e0308f96287cf4ce67d36c7b87a3684915f8367a48c375a2b11b890e4983888"
+  },
+  "scope": {
+    "operation": "Private internal engineering qualification with the exact two objectives. Same original model/base state, optimizer, scheduler, seed, rank layout, sequence, 32 unique waveforms and labels, no step replay.",
+    "samples_per_update": 16,
+    "updates_per_arm": 2,
+    "actual_total_sample_exposures": 64,
+    "scheduler_horizon": 2400,
+    "official_test": false,
+    "formal_training_authorized": false,
+    "checkpoint_replay_authorized": false,
+    "output": "results/whisper-mls-portuguese-loss-normalization-pair-first2-v1"
+  },
+  "verification": {
+    "before_dispatch": "Authenticate the approved data-use original, preserve existing isolation and model alias bound read-only, validate actual complete ordered manifest and its approved first 32 lines, run no-weight no-DCU in-container source/FLAC admission. Recheck owned allocation, current eight-device availability and unique scope under the existing publisher lock.",
+    "arm_start": "Require actual numbered native Slurm state and eight-rank allreduce, actual PCI uniqueness, identical initialized adapter across objectives, finite optimizer updates 1/2 and same observed PCM, label and feature evidence.",
+    "after_training": "Retain separate raw native accounts for both arms and CP1/CP2. Independently validate eight per-rank optimizer/scheduler/RNG states and exactly two updates. Compare both loss normalization metrics, gradient, first updates, time, DCU peak and checkpoints with identical input fingerprints. Checkpoint replay is not part of this approval."
+  }
+}

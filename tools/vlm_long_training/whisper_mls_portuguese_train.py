@@ -43,6 +43,18 @@ def schedule(project, release_root):
     return (cohort+remainder)[:UPDATES*BATCH]
 
 
+def ordered_waveform(index, item):
+    return {"index":index,"id":item["id"],"pcm_md5":item["pcm_md5"],
+            "flac_sha256":item["sha256"],"frames":item["frames"]}
+
+
+def verify_order(project, plan, planned):
+    binding=pinned(under(project,plan["ordered_waveforms"]),plan["ordered_waveforms_sha256"])
+    for index,(item,frozen) in enumerate(zip(planned,rows(binding),strict=True)):
+        if ordered_waveform(index,item)!=frozen:
+            raise ValueError("The computed training order differs from the frozen formal waveform dose")
+
+
 def loss_multiplier(arm, tokens, global_tokens):
     if arm=="token-mean":
         return WORLD/global_tokens
@@ -151,6 +163,7 @@ def worker(args):
     expected_prefix,lock=cpu_lock(args.lock,plan["cpu_lock_sha256"])
     source=under(args.project,plan["release"])
     samples=schedule(args.project,source)
+    verify_order(args.project,plan,samples)
     base=verify_model_files(spec)
     seed(SEED)
     torch.manual_seed(SEED)
