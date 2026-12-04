@@ -1,0 +1,116 @@
+{
+  "schema": "infinilm.qwen235b-original-local-layer-native-qualification/v1",
+  "scope": "qwen235b-original-layer2-bf16-local-tp4ep4sp-moe-boundary-v3",
+  "owner": "bw1000",
+  "state": "SOURCE_PREPARED_PENDING_NEW_GPU_APPROVAL_AND_FRESH_PLACEMENT",
+  "project": "/public/home/aclsylqidf/hygon-inference-refactor-20261014",
+  "node": "f13r4n16",
+  "port": 44086,
+  "resources": {
+    "parent": "1194900",
+    "gpu": 4,
+    "memory_mib": 65536,
+    "wall_minutes": 12
+  },
+  "derived_from": {
+    "prior_terminal": "1194900.4477 FAILED 1:0 536s",
+    "prior_failure": "Native TorchNorm rejected default persistent layer norm and disallowed Sequence Parallel.",
+    "patched_norm_cpu": "1194900.4481 COMPLETED 0:0 103s",
+    "physical_runtime": "DTK 26.04, Torch 2.10.0, ROCm HIP 6.3.26113, Megatron-LM 4b4acac9",
+    "original_v1_native_step": "1194900.4490",
+    "original_v1_native_state": "FAILED 1:0, 289s, zero updates",
+    "original_v1_independent_result_sha256": "77aa886cc8d45417df740c603a9a0c87f3d1d241c91e6d518ab1f043f0840f2c",
+    "original_v1_stderr_sha256": "ce088032011f4fcf56e6189b6c332e76f2816c7e99b12ba58509c58417c0ee06",
+    "original_same_grad_step": "1194900.4501 FAILED 1:0 293s",
+    "original_same_grad_independent_terminal_sha256": "d6a9e33db41b98094009409736abeb942668cd638161e5781a2d866292fc95a1",
+    "original_same_grad_stderr_sha256": "827b25df0e5fc70fc91a4a6f830675b2a7826bec14fcd8f808421f7940c32501",
+    "original_same_grad_public_attribution_sha256": "70ba55b1661fdaf176fc92ed5d47cb0c47901995139193924d812e2f6a61052c"
+  },
+  "staged_sources": {
+    "check_primus_dtk_provider.py": "d2b94fcdc79f346ca50d7573ff59e3e0be879aedda5467b3a24e9b64b6d3f909",
+    "check_qwen235b_lora_preflight.py": "ec93e941458c76f289e9ca710103166b1497386543a3bb695eb38d356b03c798",
+    "check_qwen235b_native_original_layer_tp4.py": "114bce8044c4159b585ebdd78672bca869a7bb059b44776ef06a3f2ff7b54597",
+    "launch_glm53_dsa_hip_backward.py": "09155c4545489a91d8c2796e82154d8d99b37205172d45d32f1e58cd39fb0b6e",
+    "launch_qwen235b_original_layer_tp4.py": "337033d5ec85b4f90061872ac4379e3509b83338cc9653bed8cbd8add8e14832",
+    "primus_qwen235b_hf_partition.py": "10f80476aa689bfeb022dc1338ea6555d0203a7a98074905026ee02d4aca7eeb",
+    "primus_qwen235b_local_tp_lora.py": "44ff3bee38666dbb1384770337ada1028196719f7bb6a88e45debd99bf85575a",
+    "qwen235b_megatron_rank_preflight.py": "c68aeec6ea93bf39346b784b5721033b8761322ecde2d3cda31a169b3c8a7452",
+    "qwen235b_layer_bf16_equality_diagnostics.py": "159b8340324da2880a7cc66ff9f393f48c88436b87a95a99d5def61b2e9da846",
+    "qwen235b_layer_moe_boundary_trace.py": "8ac53224f49070bf461641baa3368345797e00e335117b877eede3ef78e72eae"
+  },
+  "hold_files": {
+    "infiniops-slurm-node-hold.json": "417a81b80b826677a00e636d75879bb51ae03a9c97b4dfff31cfd371bd5dd779",
+    "user-slurm-node-holds.json": "96b757b338e00c80c092ccc67550355bc6f15986ada79d0d0420a3c9e79155c5"
+  },
+  "exact_original_input": {
+    "checkpoint": "/public/home/aclsylqidf/shared/Qwen3-235B-A22B-Instruct-2507",
+    "checkpoint_config_sha256": "ad59a339665ee1c68cbff06ac72c9e59f5183ebfaf3698c98737e003a870e9e2",
+    "checkpoint_index_sha256": "821d06bca7fdd15b787dfd5ac169815ecaf0fa0b6952e143fff472df26072f03",
+    "original_layer_zero_based": 2,
+    "original_unique_tensors": 393,
+    "full_experts": 128,
+    "raw_dtype": "BF16",
+    "static_rank_copy_bytes": 1244676608,
+    "total_logical_rank_copy_bytes_including_replication": 4978706432,
+    "validated_rank_tensor_copies": 105,
+    "validated_rank_parameter_tensors": 71
+  },
+  "experiment": {
+    "tp": 4,
+    "ep": 4,
+    "etp": 1,
+    "pp": 1,
+    "dp": 1,
+    "cp": 1,
+    "sequence_parallel": true,
+    "local_kernel_mode": "local, unfused RoPE and attention",
+    "q_heads": 64,
+    "kv_groups": 4,
+    "hidden_width": 4096,
+    "head_width": 128,
+    "moe_ffn_hidden": 1536,
+    "exact_topk": 8,
+    "query_positions": 512,
+    "controlled_batch": 1,
+    "rope_base": 5000000,
+    "activation_input": "seeded controlled hidden vectors, no tokenizer/embedding/lm head or end-to-end language objective",
+    "min_free_device_bytes": 17179869184,
+    "optimizer_check": "One isolated PyTorch AdamW update of QKV/output LoRA in native layer. Includes finite nonzero input and B gradients and immutable original base.",
+    "four_forward_modes": [
+      "unwrapped grad",
+      "unwrapped grad repeat",
+      "unwrapped no_grad",
+      "zero LoRA grad"
+    ],
+    "strict_zero_adapter_gate": {
+      "rtol": 0,
+      "atol": 0
+    },
+    "fp32_shadow": "Two true local QKV rows and original weight, FP32 CPU accumulation",
+    "moe_boundary_order": [
+      "expert_input",
+      "expert_output",
+      "reverse_all_to_all",
+      "unpermute_input",
+      "unpermute_output"
+    ],
+    "moe_combiner_override_enabled": false,
+    "future_isolated_fixed_order_candidate": "Requires all four native ranks to trace complete same-gradient controls and establish that contributor values and order match through the exact unpermute arguments, with the first numeric divergence at its output. This observation determines whether to prepare a distinct fixed-order comparison. No override is part of this scope."
+  },
+  "evidence_boundary": "Reuse the original four modes, original 512 token positions, exact BF16 layer/128 experts, RCCL topology and strict equality. Record source pins for the exact sequential expert/all-to-all route and the ordered input/output evidence. Only raw and normalized SHA, dtype, shape, byte extent and scalar metadata are stored. No whole model update, scaling, or throughput claims.",
+  "admission": "Verify both previous native failures and the original .4501 independent result by exact bytes. Require fresh complete physical placement, preserved holds, exact resource limits and no active/duplicate scope. No new accelerator invocation without publication and the coordinated launch.",
+  "new_gpu_dispatches": 0,
+  "source_generator": {
+    "path": "tools/build_qwen235b_original_layer_moe_boundary.py",
+    "sha256": "9f1a5e5f7eeaf8f579dfcf59a26f2ad37b5f740b37b5ac37013daf24c91f1cb1",
+    "argv": [
+      "python3",
+      "-B",
+      "tools/build_qwen235b_original_layer_moe_boundary.py",
+      "--source",
+      "tools",
+      "--output",
+      "local-only/qwen235b-layer2-moe-boundaries-v3"
+    ]
+  }
+}

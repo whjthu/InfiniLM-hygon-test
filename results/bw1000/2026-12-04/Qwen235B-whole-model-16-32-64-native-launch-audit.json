@@ -1,0 +1,318 @@
+{
+  "model": "Qwen3-235B-A22B-Instruct-2507",
+  "expected_layers": 94,
+  "accounting_scope": {
+    "owned_parents": [
+      "1103606",
+      "1194900"
+    ],
+    "filter": "Qwen/235 in matching job names; identify actual card count from AllocTRES",
+    "observation_utc": "2026-12-04T00:26:24.240380+00:00",
+    "request": "b5fd40bba2cc4996bcb4ae3aac5406c4",
+    "wrapper_sha256": "3f5d7798b782c6986bead44ee46be3481162042ea77c67f7ef27cd1e9c50a7fd",
+    "verified_32_card_original_launches": 0,
+    "verified_64_card_original_launches": 0
+  },
+  "actual_16_card_runs": [
+    {
+      "AllocTRES%1024": "cpu=2,gres/dcu=16,mem=250G,node=2",
+      "ElapsedRaw": "241",
+      "ExitCode": "1:0",
+      "JobIDRaw": "1194900.4465",
+      "JobName%128": "qwen235b-instruct-2507-local-bf16-tp4-pp4-ep4-16dcu-one-update-v1",
+      "NodeList": "f13r4n[14-15]",
+      "State": "FAILED"
+    },
+    {
+      "AllocTRES%1024": "cpu=2,gres/dcu=16,mem=250G,node=2",
+      "ElapsedRaw": "536",
+      "ExitCode": "1:0",
+      "JobIDRaw": "1194900.4477",
+      "JobName%128": "qwen235b-instruct-2507-local-bf16-tp4-pp4-ep4-16dcu-readonly-helper-v3",
+      "NodeList": "f13r4n[14-15]",
+      "State": "FAILED"
+    }
+  ],
+  "actual_failures": {
+    "1194900.4465": {
+      "first_failure": "Dataset helper link output on original read-only provider.",
+      "verified_load_ranks": 0,
+      "verified_updates": 0
+    },
+    "1194900.4477": {
+      "first_failure": "Persistent LayerNorm assertion on original local provider before rank load.",
+      "verified_load_ranks": 0,
+      "verified_updates": 0,
+      "native_helper_init_seconds": 0.399,
+      "megatron_initialization_seconds": 277.951
+    }
+  },
+  "sources": {
+    "tools/run_qwen235b_local_megatron_sft.py": "ea509b4c1a5cd5d52638534b47a2f7203360d97ca9f43833ac977bb869ab4c72",
+    "tools/launch_qwen235b_original_megatron_technical.py": "5273834e5e13a4206dcc16f40d39d67f163d34b29cff4bb9fad3d4db0ddd1369",
+    "tools/primus_qwen235b_hf_partition.py": "10f80476aa689bfeb022dc1338ea6555d0203a7a98074905026ee02d4aca7eeb",
+    "tools/read_qwen235b_technical_rank_results.py": "f5ed75fef2b6fe55adcb14dbb6cc37f85a2425455b54922536a51292b824b1cf",
+    "results/bw1000/2026-12-04/Qwen235B-original-16dcu-readonly-helper-v3-terminal.json": "2aacff12171ee45c45b1d06788c38c8bdb76b8f2c9141f5a7cacd83d5d9db75d",
+    "results/bw1000/2026-12-04/Qwen235B-local-rmsnorm-sequence-parallel-native-cpu.json": "fa83c6702c63d5ea690e7ec968953ed4a2e7cdb1ddb9117ac10e89145bf3512c"
+  },
+  "qualified_dependencies": {
+    "zero_GRES_provider_import": "1194900.4471",
+    "zero_GRES_patched_BF16_SP_RMSNorm": "1194900.4481",
+    "one_DCU_original_training_args_with_local_rope": "1194900.4459",
+    "zero_GRES_two_node_same_DTK_TCP_NFS": "1194900.4463",
+    "NFS_checkpoint_config_sha256": "ad59a339665ee1c68cbff06ac72c9e59f5183ebfaf3698c98737e003a870e9e2",
+    "NFS_checkpoint_index_sha256": "821d06bca7fdd15b787dfd5ac169815ecaf0fa0b6952e143fff472df26072f03"
+  },
+  "static_layouts_no_weight_read_or_gpu": [
+    {
+      "cards": 16,
+      "nodes": 2,
+      "tp": 4,
+      "pp": 4,
+      "dp": 1,
+      "ep": 4,
+      "etp": 1,
+      "rank_base_logical_bytes_range": [
+        28938726912,
+        29872238592
+      ],
+      "per_replica_logical_bytes": 470487756800,
+      "aggregate_logical_bytes": 470487756800,
+      "stage_spans": [
+        [
+          0,
+          23
+        ],
+        [
+          23,
+          47
+        ],
+        [
+          47,
+          71
+        ],
+        [
+          71,
+          94
+        ]
+      ]
+    },
+    {
+      "cards": 32,
+      "nodes": 4,
+      "tp": 4,
+      "pp": 4,
+      "dp": 2,
+      "ep": 4,
+      "etp": 1,
+      "rank_base_logical_bytes_range": [
+        28938726912,
+        29872238592
+      ],
+      "per_replica_logical_bytes": 470487756800,
+      "aggregate_logical_bytes": 940975513600,
+      "stage_spans": [
+        [
+          0,
+          23
+        ],
+        [
+          23,
+          47
+        ],
+        [
+          47,
+          71
+        ],
+        [
+          71,
+          94
+        ]
+      ]
+    },
+    {
+      "cards": 64,
+      "nodes": 8,
+      "tp": 4,
+      "pp": 4,
+      "dp": 4,
+      "ep": 4,
+      "etp": 1,
+      "rank_base_logical_bytes_range": [
+        28938726912,
+        29872238592
+      ],
+      "per_replica_logical_bytes": 470487756800,
+      "aggregate_logical_bytes": 1881951027200,
+      "stage_spans": [
+        [
+          0,
+          23
+        ],
+        [
+          23,
+          47
+        ],
+        [
+          47,
+          71
+        ],
+        [
+          71,
+          94
+        ]
+      ]
+    },
+    {
+      "cards": 32,
+      "nodes": 4,
+      "tp": 4,
+      "pp": 8,
+      "dp": 1,
+      "ep": 4,
+      "etp": 1,
+      "rank_base_logical_bytes_range": [
+        14002607616,
+        14936119296
+      ],
+      "per_replica_logical_bytes": 470487756800,
+      "aggregate_logical_bytes": 470487756800,
+      "stage_spans": [
+        [
+          0,
+          11
+        ],
+        [
+          11,
+          23
+        ],
+        [
+          23,
+          35
+        ],
+        [
+          35,
+          47
+        ],
+        [
+          47,
+          59
+        ],
+        [
+          59,
+          71
+        ],
+        [
+          71,
+          83
+        ],
+        [
+          83,
+          94
+        ]
+      ]
+    },
+    {
+      "cards": 64,
+      "nodes": 8,
+      "tp": 4,
+      "pp": 16,
+      "dp": 1,
+      "ep": 4,
+      "etp": 1,
+      "rank_base_logical_bytes_range": [
+        6534547968,
+        7468059648
+      ],
+      "per_replica_logical_bytes": 470487756800,
+      "aggregate_logical_bytes": 470487756800,
+      "stage_spans": [
+        [
+          0,
+          5
+        ],
+        [
+          5,
+          11
+        ],
+        [
+          11,
+          17
+        ],
+        [
+          17,
+          23
+        ],
+        [
+          23,
+          29
+        ],
+        [
+          29,
+          35
+        ],
+        [
+          35,
+          41
+        ],
+        [
+          41,
+          47
+        ],
+        [
+          47,
+          53
+        ],
+        [
+          53,
+          59
+        ],
+        [
+          59,
+          65
+        ],
+        [
+          65,
+          71
+        ],
+        [
+          71,
+          77
+        ],
+        [
+          77,
+          83
+        ],
+        [
+          83,
+          89
+        ],
+        [
+          89,
+          94
+        ]
+      ]
+    }
+  ],
+  "static_layout_scope": "BF16 source-slice volume, including replicated tensors. Excludes allocator, runtime, gradients, optimizer, activations, scratch and checkpoint I/O. The 32/64 ranks are alternative diagrams, with no native job evidence.",
+  "shortest_real_update_path": [
+    {
+      "stage": "compose_new_immutable_whole_model_provider",
+      "work": "Derive from the exact qualified prebuilt helper provider, keeping helper SHA. Add the actually qualified 4481 patched RMSNorm overlay and pass --no-persist-layer-norm with original --sequence-parallel. The originally installed launcher accepts only the old provider at its hard-coded path, so update that exact launcher binding under a new scope."
+    },
+    {
+      "stage": "native_admission",
+      "work": "Materialize the composed provider under the same read-only DTK bind; check full GPT layer specification, padded vocabulary and all four PP stage cuts against the original partition loader. Preserve f13r4n14/n15 only if fresh PCI/HBM, job ownership, name/TCP and NFS checks pass. Keep TP4/PP4/EP4/ETP1/DP1, at most 45 minutes, four frozen GSM8K rows, sequence 512, one optimizer update."
+    },
+    {
+      "stage": "single_bf16_load_and_update",
+      "work": "Use one original rank-local streamed safe_open load with actual original shape/dtype and device headroom, then one train step. Compare each rank receipt with its exact static source slice budget, combine original layer coverage, require native finite lm loss and changed LoRA B on all 16 ranks plus Slurm COMPLETED 0:0. No checkpoint in first proof."
+    },
+    {
+      "stage": "before_promoting_scale",
+      "work": "Treat the 4-card MoE pre/post localization as parallel diagnostic evidence, not a whole-model update. If actual MoE numerics remain unqualified, resolve or explicitly classify before production. After the 16-card update and measured HBM/host/P2P cost, admit 32/64 only under a new real topology and independent recovery/dose recipe. PP increases split per rank while DP alone preserves rank footprint."
+    }
+  ],
+  "full_model_optimizer_updates_verified": 0,
+  "new_accelerator_dispatches": 0
+}

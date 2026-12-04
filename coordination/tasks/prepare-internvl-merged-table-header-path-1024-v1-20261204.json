@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "internvl-merged-table-header-path-1024-v1",
+  "stage": "native-original-materialization",
+  "lineage": {
+    "path": "datasets/multimodal-releases/synth-table-cells-v1/receipt.json",
+    "sha256": "da66cb957c52130e04f54ce7ca658ed46285ed3c429ab97e3681235c0ecc52ae",
+    "observed_source_rows": 4096,
+    "use": "Project-original media rendered from seeds."
+  },
+  "proposal": {
+    "file": "domain-model-intake-20261204/board/proposal-queue-wave3.json",
+    "sha256": "6df8fa08ae97a9dd6cdb529251b6110c637af650f896241dff44e418a7f23184",
+    "candidate": "Predict one full parent and leaf header path for the cell containing a unique visible value.",
+    "control": "Predict the leaf header only. Use the same training images, image order and swapped option structure.",
+    "locked_evaluation": "The two-order exact-choice rate on disjoint layouts for both arms. Compare over paired layout groups with a five-point target; independently measure retention of single-layer row/column localization."
+  },
+  "materialization": {
+    "render": "domain-model-intake-20261204/wave3/vision_prepare.py",
+    "render_sha256": "2946d7a5537b20a989825717287e53bc61a5776fbb2b8a10661e80be8363c98d",
+    "isolation": "tools/vlm_long_training/freeze_table_path_training_views.py",
+    "isolation_sha256": "4f92f95b3de8cf5623096370b89191c5181c9eb74460ac4dacb2d898b6b6ad6c",
+    "font": "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+    "font_sha256": "cf1bcb6a072db6523ccddff6a8f9f7692600652877ca42739f5a64d7ea594ae7",
+    "layout_groups": [1500, 100, 100],
+    "charts_per_group": 16,
+    "rows": [48000, 3200, 3200],
+    "requested_cards": 0,
+    "expected_bundle": "results/internvl-merged-table-header-path-1024-v1/release",
+    "gate": "Both source renders must complete. Verify exact image SHA and identical blind prompts and gold between the two arms, then publish separate native training views and private evaluation responses."
+  },
+  "formal_training": {
+    "target_cards": 64,
+    "training_updates_per_arm": 1024,
+    "effective_batch": 128,
+    "exposures_per_arm": 131072,
+    "entry": "tools/vlm_long_training/launch.py",
+    "required_next_evidence": "Expanded dataset did not itself validate model runtime. The workers must mount only train/dev media and the frozen base, complete paired real updates and independently reload full state before exact full-dose acceptance."
+  }
+}
