@@ -1,0 +1,50 @@
+{
+  "id": "glm53-native-bf16-pair-hip-backward2051",
+  "state": "ACTUAL_SHARED_ORIGINAL_WEIGHTS_AND_CPU_FORWARD_PROOF_AVAILABLE",
+  "model": "zai-org/GLM-5.3-BF16",
+  "snapshot": {
+    "directory": "datasets/models/GLM-5.3-BF16/abf42e6c0e53bc29a875511301e7b7fcd220315b",
+    "manifest_sha256": "046b841b0cc7942f76e0515da9581861e98d54bf41725a874b9a7846bc78435b",
+    "shards": 282,
+    "archive": "datasets/models/GLM-5.3-BF16/.archive-abf42e6c-v1",
+    "consumed_original_shards": [
+      38,
+      79
+    ],
+    "component_tensors": 19,
+    "component_weight_bytes": 678832640
+  },
+  "previous": {
+    "official_cpu_natural_pruning": "1194900.4493",
+    "hardware_forward_backward_synthetic_qkv": "1103606.7506",
+    "actual_282_header_inventory_sha256": "37eebb35ed8a34c7b8eb8b7a26e1119249ac97ede9bcd07ddfc80bdc2ac15b4d"
+  },
+  "source": {
+    "install": "incoming/glm53-native-bf16-pair-hip-backward2051-v1",
+    "files": {
+      "tools/check_glm53_original_bf16_pair_hip_backward2051.py": "539b40f4de494a7c2a5cb6bbcd2123e6a3ca799f42a5c2943e5d56f13cea076a",
+      "tools/check_glm53_original_bf16_indexshare_pair.py": "461f46f4661698a9a1a97f27c408495eb64cd07bf297e3e9ae333848e9917999",
+      "tools/check_primus_dtk_provider.py": "d2b94fcdc79f346ca50d7573ff59e3e0be879aedda5467b3a24e9b64b6d3f909"
+    },
+    "entry": "tools/check_glm53_original_bf16_pair_hip_backward2051.py",
+    "provider": "incoming/100b-glm53-official-bf16-first-attention-cpu-8f2c074d-v1/site",
+    "provider_transformers": "5.15.0",
+    "provider_modeling_sha256": "0e0689a786aef2a846c30f77c4c021e1dfd5748dba6f3511b5f61acbde44f7fc",
+    "metadata": "control/glm53-official-bf16-r1/publisher-metadata",
+    "framework": "results/training-qwen-a68952c-swift-initial-CPU-v1/framework",
+    "container": "containers/dtk26-sandbox-r1"
+  },
+  "resources": {
+    "parent": "1194900",
+    "preferred_node_not_reserved": "f13r4n17",
+    "devices": 1,
+    "minutes": 20,
+    "memory_mib": 16384,
+    "label": "glm53-native-bf16-pair-hip-backward2051-v1",
+    "output": "results/glm53-native-bf16-pair-hip-backward2051-v1"
+  },
+  "validation": "Native HIP provider with exact original layer 2 full and layer 3 shared weights computes causal 2050-position prefix. Match terminal typed original 2048 selection, read the same owner indices, compare to all 2051 keys, and verify three omissions exactly zero in sparse and positive in dense control. Prefix is frozen; last-query autograd through both actual layers, four LoRA q_b/o projections, rank8 alpha16. One bounded AdamW step, nonzero finite B-gradients, frozen base untouched, zero-initial-adapter same forward, report peak and timing.",
+  "not_a_full_update": "Controlled BF16 hidden inputs, no language-model embedding/head, no official MTP call or expert routing, no checkpoint restart coverage, eager masked math without treating it as fused sparse throughput.",
+  "requirements": "Check two exact archive receipts and model snapshot, real node, held-reservation nonoverlap and label uniqueness. Bind only staged Python, trusted runtime, official small metadata and the original pair shard directories. New actual step once after published review and exact node check.",
+  "gpu_submitted": false
+}
