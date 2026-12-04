@@ -1,0 +1,55 @@
+{
+  "actual_cfg_builder_source_sha256": "4abf3e5e5571c5aa025dd8f716f483c6984fa7dbcf89931574d79fed728dc130",
+  "actual_setup_source_sha256": "d968ef8216f63d6373372190ac895fc905234c116bba3e804d2951876e6ad98c",
+  "actual_worker_log_sha256": {
+    "worker-f12r3n02.stderr": "99be6897f8d270be544313ce75f43503f97b28d4ca31702bb5ee800c86b955bc",
+    "worker-f12r3n02.stdout": "540305b1657d447e71e108276adbdcaf9d58d14ff3a1eb4af87e2e1a1132e3d0",
+    "worker-f12r3n04.stderr": "2bfd26d403b1145e2eaa9261857a15dd5daac86cf54f1714f7dbf5543f716b3c",
+    "worker-f12r3n04.stdout": "b2fe9d4497fba1014d50cdd3d1a6d3a54b3e8d17591e6d9cb6a144287272549a",
+    "worker-f12r3n05.stderr": "68cb3e31d5ba5e3ededbcbe9586c50492382aa61e926f210f74c4e6dece6dc53",
+    "worker-f12r3n05.stdout": "8cf7b324b18c7323d4155b1a097ed5d8b10ffda2d7dae1ab1b59ed7af09d232e",
+    "worker-f12r3n06.stderr": "aef14fea725b869a3a414735d6a7f471253da7d960fcaac5ff9b1a3fa615f573",
+    "worker-f12r3n06.stdout": "17778246393bc7f274be32b1dc10337a507c89803c165fffd5f219b3954c2d02"
+  },
+  "before_load_rank_proofs": 0,
+  "failure": "The non-null cfg_container.model had native precedence over the supplied model_provider callback. All 32 ranks allocated the default model optimizer and failed in optimizer.py:1012 before any original checkpoint callback or verified update.",
+  "fix": "Pass model_cfg=None to the actual configuration constructor; fail immediately if its model member is non-null. Keep optimizer and distributed recipe, then verify the actual original-shard load path and attention LoRA.",
+  "full_model_optimizer_update_confirmed": false,
+  "initialized_megatron": true,
+  "observed_original_optimizer_updates": 0,
+  "old_scope": "qwen235b-original-32dcu-static-startup-v1",
+  "oom_pytorch_allocated_gib_range": [
+    63.24,
+    63.33
+  ],
+  "oom_ranks": 32,
+  "original_payload_reads_confirmed": 0,
+  "private_first_projections": {
+    "actual_binding_precedence": {
+      "request": "75384a231dcd48b3982b3a7f1c68bde2",
+      "wrapper_sha256": "ae18d1de3c64a22c437fa9d85d1f71cdd0ad5a9918fd06aa6b456c9b729fa677"
+    },
+    "actual_terminal": {
+      "request": "5b9e92aadeba4dedabc140b53d06403e",
+      "wrapper_sha256": "804a8be215132aadbe8b9b57d398a18045fbcf20f6db25a9269b39db52570617"
+    },
+    "all_oom_ranks": {
+      "request": "b991be75f6354781821719d423bd80af",
+      "wrapper_sha256": "8ce1ed3b5acf099febf631abbadc4678c12a06098e146080d5fc86d2bc30f3be"
+    },
+    "first_error": {
+      "request": "7ae9fb43b89b41bd95b5d13cd083db91",
+      "wrapper_sha256": "e1c7255c0151fd85e9ef050cd617992a76021b00cfdcfa39c9266fb8c4cbe375"
+    }
+  },
+  "schema": "infinilm.qwen235b-32dcu-native-default-model-callback-failure/v1",
+  "terminal": [
+    "1194900.4562",
+    "qwen235b-original-32dcu-static-startup-v1",
+    "FAILED",
+    "1:0",
+    "620",
+    "cpu=4,gres/dcu=32,mem=500G,node=4",
+    "f12r3n[02,04-06]"
+  ]
+}
