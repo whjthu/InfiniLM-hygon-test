@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "state": "REAL_INPUTS_AND_CPU_TEMPLATE_PASS_SCOPED_TRAINING_SOURCE_PENDING_NATIVE",
+  "task": "minicpm-gbif-near-species-retrieval-768-v1",
+  "purpose": "Compare one reference photograph with two near-species candidates from the same genus, under the same short A/B constraint on base and trained arms.",
+  "use": {
+    "required_decision": "authorized_internal_gbif_three_image_sft",
+    "training_view": "results/minicpm-gbif-three-image-train-dev-v1",
+    "view": "dba6f22716e1e735c95a3659f608dab33e864cb2ef9a7ec07381ba89087f37a9",
+    "native_processor": "837dd09d17607125a72ee045a3f257c7480c0180487a90ae1554f4ffee9e4532",
+    "cpu_qualification": "1103606.7719 COMPLETED 0:0",
+    "native_three_image_rows": "four original and candidate-swapped physically decoded rows, 669–685 native tokens, single ordinary A=32 and B=33",
+    "train_rows": 4808,
+    "development_rows": 200,
+    "test_rows_in_worker": 0,
+    "external_blind_receipt": "datasets/multimodal-releases/gbif-near-species-photo-retrieval-v1/receipt.json",
+    "external_blind_receipt_sha256": "49e30af34edadfc61c82d8f0cff4fcc95400759b6e6d5a95f221da318ffd9573",
+    "external_blind_rows": 127,
+    "external_blind_groups": 39,
+    "original_permission": "The original data publisher has not authorized formal training through its release flag. The actual CPU view scope only permits internal data preparation and native processor checking. Use a separate project/publisher approved training dose pin for two updates, and then for the longer original-scale run."
+  },
+  "native_scope": {
+    "tools/gen_long_training/gbif_scoped_v1/minicpm.py": "661b3f26412b08934ad372c098388d8a4f6fe8859ed054d41f213880dce68855",
+    "tools/gen_long_training/gbif_scoped_v1/minicpm_progress.py": "453dd182b125a3f6c5471576124fcaa57f46113f68d429712fd7e4abc23f34ea",
+    "tools/gen_long_training/gbif_scoped_v1/scope.py": "134f3389e449760dfbb9561d9744f577bea3e562256cafd8fa5cb0ecaf0cf403",
+    "reused_dataset": "tools/gen_long_training/dataset.py",
+    "model": "Original MiniCPM-V-4.6 BF16/SDPA, unchanged pretrained base before LoRA",
+    "isolation": "The host verifies external held-out receipt counts. The actual Apptainer command binds only supervised dataset, attempt, authorized prior checkpoint when resuming, existing original base and runtime. No full project, source archive or blind directory mount.",
+    "math": "Same baseline MiniCPM original Swift AdamW/cosine/five warmup/LoRA strength and language-only trainable scope. Qualification uses fixed two actual optimizer updates, 8 cards, batch32, full 768 horizon, 64 actual ordered triple prompts and 192 presented image slots. Original architecture, 4096 token maximum and 262144 pixel setting.",
+    "native_workbench": "Inherited native step and progress registration, with original 3-image tuple fingerprint counted as a single training draw",
+    "rules": "Formal 768 and its train-scope decision require native two-update/independent checkpoint evidence. Keep real physical test count zero from this mounted view, while the host contract pins external test identity. CLI uses static IPv4 loopback and strict no-drop preprocessing."
+  },
+  "local_checks": "Loaded Python AST / exact fixed 2×32 and 768 contract, refused formal without qualification and invalid global batch; slot order changes digest, native direct Torchrun static argv and train/dev-only bind validated.",
+  "native_submitted": false
+}
