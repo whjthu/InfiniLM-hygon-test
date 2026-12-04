@@ -1,0 +1,69 @@
+{
+  "id": "glm53-native-bf16-pp2-ep32-all-rank-residency-v1",
+  "state": "ACTUAL_PUBLISHED_CHECKPOINT_PLUS_NATIVE_SUPPORT_READY_FOR_NO_SUBMISSION_HOST_PREPARATION",
+  "model": "zai-org/GLM-5.3-BF16",
+  "immutable": {
+    "snapshot": "datasets/models/GLM-5.3-BF16/abf42e6c0e53bc29a875511301e7b7fcd220315b",
+    "snapshot_sha256": "046b841b0cc7942f76e0515da9581861e98d54bf41725a874b9a7846bc78435b",
+    "official_header_sha256": "37eebb35ed8a34c7b8eb8b7a26e1119249ac97ede9bcd07ddfc80bdc2ac15b4d",
+    "rank_plan": "results/glm53-original-bf16-pp2-ep32-rank-manifest-v1/manifest.json",
+    "rank_plan_sha256": "5a762168a7a61bd86da8c6d66b36595ab30874d6e201491fed644d23b6bb19c7",
+    "logical_weights": 59585,
+    "original_mtp_weights": 791,
+    "original_storage_bytes": 1506659919872,
+    "min_max_raw_bytes_per_rank": [
+      39902763520,
+      43780804096
+    ]
+  },
+  "source": {
+    "install": "incoming/glm53-pp2-ep32-original-bf16-residency64-v1",
+    "files": {
+      "tools/render_glm53_pp2_ep32_real_weight_load.py": "c39b5917e954f97733163cbd37fe2558743942f8be2aad49bb36c151baf695fb",
+      "tools/materialize_glm53_pp2_ep32_rank_weights.py": "afaeb30e3436b9e0b01557f3bde15e3662ba396f29bbd131a4759cffb0ef4bfa",
+      "tools/validate_native_llm_multinode_collectives.py": "ab26a6aea3f3fd3d2a9a019aa03cd3c49b546af264d93145aaea13f29e1841b2"
+    },
+    "rank_loading_new": "tools/materialize_glm53_pp2_ep32_rank_weights.py",
+    "native_argv": "tools/render_glm53_pp2_ep32_real_weight_load.py",
+    "collective_reference": "Original separate 1194900.4547 static 64-rank RCCL preflight passed"
+  },
+  "layout": {
+    "tp": 1,
+    "pp": 2,
+    "dp_with_experts": 32,
+    "ep": 32,
+    "expert_dp": 1,
+    "stage_boundaries": [
+      0,
+      38,
+      78
+    ],
+    "minimum_runtime_free_bytes": 8589934592,
+    "physical_nodes_last_checked": "32d76cb8d1e740f89237f5c4108d8712",
+    "approved_parent_pending": "1103606",
+    "plan_args": {
+      "config": {
+        "parent": "1103606",
+        "nodes": [
+          "f13r2n01",
+          "f13r2n02",
+          "f13r2n03",
+          "f13r2n04",
+          "f13r2n05",
+          "f13r2n06",
+          "f13r2n07",
+          "f13r2n08"
+        ],
+        "port": 44983,
+        "memory_mib": 160000,
+        "minutes": 120
+      },
+      "sha256": "ab6d81f4670cee04c5a62613f233615fa973f22a865a3ab953e246994899b351",
+      "serialization": "UTF-8 compact sorted JSON plus LF",
+      "remote_path": "incoming/glm53-pp2-ep32-original-bf16-residency64-v1/residency-binding.json"
+    }
+  },
+  "validation": "First same-rank hardware/route identity plus global RCCL all-reduce, then exactly each original owned BF16/F32 tensor crosses into its physical DCU. Verify source name/shape/dtype/bytes, sampled endpoints, retain tensors until all 64 rank reports have gathered, preserve 8 GiB driver free floor and measured peak/cost. Failures retain rank progress and native accounting.",
+  "output": "results/glm53-native-original-bf16-pp2-ep32-residency-v1",
+  "boundary": "This tests original full raw-weight residency/storage and network reachability, with no provider model constructor, activation-memory measurement, optimizer, training data or model forward. Non-BF16 metadata preserved. No device step before native root approval."
+}
