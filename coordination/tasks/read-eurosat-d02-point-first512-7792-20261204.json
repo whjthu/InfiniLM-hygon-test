@@ -1,0 +1,104 @@
+{
+  "id": "read-eurosat-d02-point-first512-7792",
+  "state": "ORIGINAL_STAGE_COMPLETED_AWAITING_INDEPENDENT_ZERO_DCU_CHECKPOINT_RELOAD",
+  "original": {
+    "slurm": "1103606.7792",
+    "state": "COMPLETED 0:0",
+    "elapsed_seconds": 549,
+    "dcu": 8,
+    "node": "f12r2n11",
+    "request": "64d26332ab4341c9af35915a5cf3f4a0",
+    "terminal_observation": "9024fcb471af47ffacba2bcee54833c6",
+    "scope": "results/eurosat-geo-d02-point-formal512-v1/continuous",
+    "terminal_sha256": "ca07f783c9805ee0165edb86cefc22f4f87f76a08252d99f7ee8d5777ca4b9d4",
+    "recipe_sha256": "87fd3922f5e898577056623ded93d5e36657ba00cb52d810be08a3d64f83c4df",
+    "data_use_sha256": "036a1b882930f7717981da11401b6f23ba87749b438c293f33169428d138ad5b",
+    "actual_updates": 512,
+    "actual_presentations": 32768,
+    "stage_final_loss": 0.10566932708024979,
+    "cp256": {
+      "checkpoint_sha256": "8728652af8e3a2bded97915c37339d741b464104fac9824c2d8105cc51dd2519",
+      "development": {
+        "blocks": 108,
+        "failures": 0,
+        "geographic_macro_mae": {
+          "point": [
+            0.16213409922670408,
+            0.1692131655278811,
+            0.10426382980104915
+          ],
+          "rgb_ridge": [
+            0.19656956563638198,
+            0.2034118865791866,
+            0.11744396036658557
+          ]
+        },
+        "rows": 3069
+      },
+      "last_update": null,
+      "point_minus_ridge": [
+        -0.036193283287186115,
+        -0.018294895409661047
+      ],
+      "sha256": "dbe0736bd5e7bd10316a1b8ebc8853fc8c183e55f83c406445db4f05fe4b8b10",
+      "state": null,
+      "step": 256
+    },
+    "cp512": {
+      "checkpoint_sha256": "c6bd7df54ad8d807c19fd89db2826dc7b58f72fda3999375b21706cd04981cf4",
+      "development": {
+        "blocks": 108,
+        "failures": 0,
+        "geographic_macro_mae": {
+          "point": [
+            0.15544107552919909,
+            0.16386630847456357,
+            0.10381734148730536
+          ],
+          "rgb_ridge": [
+            0.19656956563638198,
+            0.2034118865791866,
+            0.11744396036658557
+          ]
+        },
+        "rows": 3069
+      },
+      "last_update": null,
+      "point_minus_ridge": [
+        -0.041854967952471,
+        -0.02122519550792849
+      ],
+      "sha256": "33ea4d4af3fc1fbf89aae24d7428bb5b8dfc9dd07fe49f6f94acab4e1418a60c",
+      "state": null,
+      "step": 512
+    }
+  },
+  "independent": {
+    "source": "tools/geometry_long_training/eurosat_dense_point_pilot_v4/read_point_first512.py",
+    "source_sha256": "fa63185cd06a2e20f41777454f4cc9d2e6789242594ac493945f925ff7813c1f",
+    "install_dir": "incoming/eurosat-d02-point-first512-cp512-independent-v1",
+    "result": "results/eurosat-geo-d02-point-formal512-v1/continuous/independent-first512-readback.json",
+    "container": "containers/dtk26-sandbox-r1",
+    "parent": "1103606",
+    "preferred_node": "f12r2n11",
+    "dcu": 0,
+    "memory_mib": 8192,
+    "minutes": 5,
+    "label": "eurosat-dense-point-7792-cp512-read-v1",
+    "accounting_columns": [
+      "JobIDRaw",
+      "State",
+      "ExitCode"
+    ],
+    "accounting_exact": [
+      [
+        "1103606.7792",
+        "COMPLETED",
+        "0:0"
+      ]
+    ]
+  },
+  "acceptance": "Validate the original 512 actual step rows and state on CPU. Both CPs pin 12 AdamW states with exact step, all eight CPU/DCU RNG members, and sampling cursor. Read the native development metrics once without opening images or blind labels. No model updates and no dip into continuation.",
+  "boundary": "Geographical 3069/108 is development; results do not establish blind effect or completing all 1536 planned updates. Any continuation remains tied to independently verified original CP512.",
+  "checks": "Guard fixtures covered two valid and eight invalid account, step/dose, blind and denominator branches. Native load has not yet run."
+}

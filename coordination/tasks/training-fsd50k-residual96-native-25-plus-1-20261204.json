@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "id": "fsd50k-native-band-restoration-residual96-v1",
+  "state": "EXACT_NATIVE_SCOPE_DATA_AND_EXECUTION_REVIEW_REQUIRED",
+  "parent": "1103606",
+  "node": "f13r2n10",
+  "cards": 4,
+  "nodes": 1,
+  "max_minutes_per_phase": 60,
+  "cpu": "Slurm default, no explicit CPU request",
+  "worker_threads": 1,
+  "dataloader_workers": 0,
+  "shared_memory_mib": 64000,
+  "hip": "6.3.26113",
+  "port": 40943,
+  "release": "datasets/multimodal-releases/fsd50k-recorded-bandwidth-restoration-v1",
+  "release_sha256": "f28d930dd2b7b4eeea8fa3b18ddc72ebdbb51613d9aaadaa87d2fb69de691c3b",
+  "train_sha256": "d1c06cba84e73a5ee7bb9320e6bd06615f33bccb9d05c0554147ac519bd4fbb6",
+  "dev_sha256": "a8dc5852ae1854eb5c5d2804903e2be4a85b8692f46db131e4d0b42885d12358",
+  "shared_source": "incoming/domain-audio-handoff-20261204-v1/fsd50k-dtk",
+  "staged_sources": {
+    "release.py": "b18e58b21c8ae71ccd27429c85471d674cd23b761caab06e41b2bb3624fa3650",
+    "network.py": "49b5e8651cca95b07b3e248fdd33d17a1aa241ce89f142c5f250e7409bc6e274",
+    "train.py": "e19c4d74c7d46dd44db24e90b1bb3c0cc591dac50882768b09c75e0ce3ab6051",
+    "evaluate.py": "2f321ff940b1fff361357d67163fc39a502ae87537b0b29535bb78974986ee0e"
+  },
+  "worker": "tools/vlm_long_training/run_fsd50k_residual96_step.py",
+  "worker_sha256": "7051ef4198eeaa256694023c6b1c197b460a23729ef723f7d0700605c01d7637",
+  "training_output": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/fsd50k-native-band-restoration-residual96-v1-native25-26-v1/model",
+  "control_output": "/public/home/aclsylqidf/hygon-inference-refactor-20261014/results/fsd50k-native-band-restoration-residual96-v1-native25-26-v1",
+  "phases": [
+    {
+      "id": "fresh25",
+      "label": "fsd50k-residual96-native25-v1",
+      "stop_at": 25,
+      "optimizer_updates": 25,
+      "waveform_presentations": 800
+    },
+    {
+      "id": "resume26",
+      "label": "fsd50k-residual96-restart26-v1",
+      "stop_at": 26,
+      "optimizer_updates": 1,
+      "waveform_presentations": 32,
+      "conditions": "Original native fresh25 COMPLETED 0:0, immutable shared CP25 byte archive, same ordered physical PCI/Slurm DCUs, new process and exact original AdamW and cosine/data cursor state."
+    }
+  ],
+  "optimizer": {
+    "global_batch": 32,
+    "per_rank_batch": 8,
+    "seed": 61204,
+    "model_start": "original 96-channel identity residual initial state",
+    "learning_rate": 0.0003,
+    "epochs_for_schedule": 24,
+    "schedule_total_updates": 11112,
+    "train_unique_rows": 14819,
+    "short_scope_total_updates": 26,
+    "short_scope_total_exposures": 832
+  },
+  "preflight": {
+    "proven_forward_step": "1103606.7765",
+    "proven_forward_sha256": "b80e981a344e5f195aba5f2e8640be660ad0f7bebabb8e252efdba592961ba46",
+    "proven_container_training_entry_import_step": "1103606.7778 rank0 FSD test, original whole step had separate KSC dependency failure",
+    "dataset_rights": "CC0 1.0 or CC BY 3.0 per original recording. Exact 800 + 32 paired-sample internal use requested. Formal long training and held-out scoring are separate.",
+    "test_payload_mounted": false
+  },
+  "required_approval": {
+    "decision": "approved_fsd50k_25_plus_1_only",
+    "authorized_phases": {
+      "fresh25": 25,
+      "resume26": 1
+    },
+    "actual_total_waveform_presentations": 832,
+    "current_approved": false
+  }
+}

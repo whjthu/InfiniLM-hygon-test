@@ -107,18 +107,26 @@ def metrics_file(root, run, metric, point_limit):
     raw_seen = defaultdict(dict)
     conflicts = set()
     bad = 0
+    fields = {
+        "loss": label(metric.get("loss_field", "loss"), 96),
+        "eval_loss": label(metric.get("eval_loss_field", "eval_loss"), 96),
+        "step_wall_s": label(metric.get("step_wall_field", "step_wall_s"), 96),
+    }
     for row in rows:
         if not isinstance(row, dict):
             bad += 1
             continue
-        if row.get("rank", 0) != 0 or not ("loss" in row or "eval_loss" in row):
+        if row.get("rank", 0) != 0 or not (fields["loss"] in row or fields["eval_loss"] in row):
             continue
         try:
             step = count(row[metric.get("step_field", "global_step" if mode == "jsonl" else "step")])
-            for key in ("loss", "eval_loss"):
-                if key not in row:
+            for key, field in fields.items():
+                if field not in row:
                     continue
-                value = row[key]
+                value = row[field]
+                if key == "step_wall_s" and (fields["loss"] not in row or type(value) not in (int, float)
+                                              or not 0 < value < float("inf")):
+                    continue
                 if type(value) not in (int, float) or not math.isfinite(value):
                     raise ValueError("Non-finite loss")
                 if (key, step) in conflicts:
@@ -133,11 +141,16 @@ def metrics_file(root, run, metric, point_limit):
             bad += 1
     series = {}
     for key, values in raw_seen.items():
+        if key == "step_wall_s":
+            continue
         ordered = sorted(values.items())
         if len(ordered) > point_limit:
             last = len(ordered) - 1
             ordered = [ordered[i * last // (point_limit - 1)] for i in range(point_limit)]
         series[key] = ordered
+    timings = raw_seen.get("step_wall_s", {})
+    if timings:
+        series["step_seconds"] = [(step, timings[step]) for step, _ in series.get("loss", []) if step in timings]
     return dict(path=path.relative_to(root).as_posix(), series=series, skipped=bad, tail=truncated,
                 modified=datetime.fromtimestamp(info.st_mtime, timezone.utc).isoformat())
 
