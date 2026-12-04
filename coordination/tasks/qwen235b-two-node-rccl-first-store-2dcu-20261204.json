@@ -1,0 +1,65 @@
+{
+  "full_model_updates": 0,
+  "gpu_runs_started": 0,
+  "launch_gate": "Actual Slurm owner, both current user/InfiniOps holds clear, no active overlap, 8+8 original PCI inventory and free port, one irreversible intent and unique named result. Never retry a failed or unknown source.",
+  "measured_ranks": {
+    "distinguishing_rule": "If both peer ranks truly obtain the helper sentinel but a default-group barrier still fails, RCCL communicator setup becomes the narrower boundary. If there is no rankzero helper return, last per-rank phase is the stopping point. A passing 1+1 run is not a 16-rank GPU collective test.",
+    "expected_phases": [
+      "entered",
+      "torch_ready",
+      "process_group_ready",
+      "c10d_helper_key_verified",
+      "first_default_barrier_pass",
+      "complete"
+    ],
+    "expected_sum": 3,
+    "rank0_extra": [
+      "helper_enter",
+      "helper_return"
+    ]
+  },
+  "published_prerequisite": {
+    "native_step": "1194900.4535",
+    "path": "results/bw1000/2026-12-04/Qwen235B-4535-two-node-c10d-helper-gloo-original.json",
+    "sha256": "cebfac6256aef2133855b67f69464eed5ee5c0dbfd87e5cd8c34ba23070a4330"
+  },
+  "resources": {
+    "dcu_per_node": 1,
+    "memory_mib_per_node": 16384,
+    "nodes": [
+      "f13r4n14",
+      "f13r4n15"
+    ],
+    "parent": "1194900",
+    "rendezvous_owner_node": "f13r4n14",
+    "rendezvous_port": 44088,
+    "time_minutes": 6,
+    "total_dcu": 2
+  },
+  "runtime": {
+    "compiled_exact_helper_sha256": "1a09c475d7698a466aaa006dcdd8cbb30f139f5334ea8018a3d050a2d9dd08bf",
+    "dtk": "26.04",
+    "helper_provider": "incoming/qwen235b-megatron-local-rmsnorm-sp-v1/provider",
+    "hip": "6.3.26113",
+    "rendezvous_address_policy": "Each fresh zero-GRES task in the exact DTK resolves the same numeric IPv4 for f13r4n14; worker 0 proves bound address ownership, peer uses a bidirectional nonce. Exact numeric endpoint is private; public outputs use only its digest.",
+    "run_mode": "rccl",
+    "same_project_ro_dtksandbox": true,
+    "torchrun_args": [
+      "--nnodes=2",
+      "--nproc_per_node=1",
+      "--rdzv_backend=c10d",
+      "--rdzv_endpoint=<validated-f13r4n14-IPv4>:44088",
+      "--rdzv_id=qwen235b-two-node-2rank-rccl-first-store-v1",
+      "--rdzv-conf=timeout=100",
+      "--max_restarts=0"
+    ],
+    "world": 2
+  },
+  "schema": "infinilm.qwen235b.rendezvous.rccl.v1",
+  "scope": "qwen235b-two-node-2rank-rccl-first-store-v1",
+  "source": {
+    "path": "tools/check_qwen235b_native_rendezvous.py",
+    "sha256": "6cd029dfebee8104f9344e80637a9d86b62578be87abeefde559fbb43cf6aef4"
+  },
+  "state": "PREPARED_PENDING_PUBLISHED_2DCU_AUTHORIZATION"
+}

@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "llm-dtk-default-group-64dcu-v1",
+  "purpose": "Establish an actual eight-node RCCL communication floor for larger Qwen3-235B, DeepSeek-V4-Pro and GLM-5.3 work.",
+  "script": "tools/validate_native_llm_multinode_collectives.py",
+  "script_sha256": "ab26a6aea3f3fd3d2a9a019aa03cd3c49b546af264d93145aaea13f29e1841b2",
+  "placement": {
+    "parent": "1194900",
+    "nodes": ["f12r3n02", "f12r3n04", "f12r3n05", "f12r3n06", "f12r3n07", "f12r3n08", "f12r3n12", "f12r3n13"],
+    "devices_per_node": 8,
+    "gpu_ranks": 64,
+    "walltime_minutes": 8,
+    "memory_mib_per_node": 48000,
+    "reference_live_observation_request": "3bc19fff3c4742c5bf2f619b95453fc5",
+    "check_fresh_owner_hold_and_steps": true
+  },
+  "runtime": {
+    "image": "containers/dtk26-sandbox-r1",
+    "rendezvous": "Use the first selected node's private IPv4 and TCP 44176; each node must establish the real non-loopback route.",
+    "process_group": "Native default nccl with HIP/RCCL; collect output separately for all 64 ranks.",
+    "synthetic_only": true
+  },
+  "gates": {
+    "physical_layout": "Eight distinct scheduler nodes and eight actual local ranks at each node.",
+    "first_communicator": "All 64 enter the default barrier and receive the exact numeric reduction sum 2080.",
+    "measured_payload": "Three BF16 all-reductions on a 16 MiB payload; every resulting element equals 160. Preserve duration per rank.",
+    "training_credit": "Communication qualification only. No weights, gradients, optimizer, quality, or formal training inventory."
+  }
+}
