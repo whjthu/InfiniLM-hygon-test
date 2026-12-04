@@ -1,0 +1,75 @@
+{
+  "id": "eurosat-d02-point-original-cp512-continue-513-1536",
+  "state": "ACTUAL_ORIGINAL_CP512_VERIFIED_EXECUTION_PREVIEW_ONLY",
+  "statistical_scope": "Original one-node 4,451-elements RGB point model; match spatial independently before comparing blind. Need same first 512 dev stage on spatial before continuation dispatch.",
+  "original": {
+    "training": "1103606.7792",
+    "readback": "1103606.7802",
+    "sample_cursor": {
+      "step": 512,
+      "epoch": 1,
+      "offset": 250,
+      "updates_per_epoch": 262
+    },
+    "checkpoint_sha256": "c6bd7df54ad8d807c19fd89db2826dc7b58f72fda3999375b21706cd04981cf4",
+    "readback_sha256": "7e7c41292d50d7193e97ea0aed2224c22cbe0bebe3e5996c5eae00e3b1ec2bfe",
+    "full_use_sha256": "036a1b882930f7717981da11401b6f23ba87749b438c293f33169428d138ad5b"
+  },
+  "dose": {
+    "start": 513,
+    "end": 1536,
+    "actual_new_updates": 1024,
+    "horizon": 1536,
+    "global_batch": 64,
+    "new_image_presentations": 65536,
+    "cumulative_presentations": 98304,
+    "same_checkpoints": [
+      768,
+      1024,
+      1280,
+      1536
+    ]
+  },
+  "source": {
+    "install": "incoming/eurosat-d02-point-continue1536-v1",
+    "worker": {
+      "path": "tools/geometry_long_training/eurosat_dense_point_pilot_v4/point_continue_native.py",
+      "sha256": "1d460ebd55b95f5941bc418610f2d56ed265c74f17aaa7aa05b5cf9533208932"
+    },
+    "launcher": {
+      "path": "tools/geometry_long_training/eurosat_dense_point_pilot_v4/point_continue_srun.py",
+      "sha256": "6cc331483f63ebc74f5a43432cbea216b33b32685a2bb4dddda0dbe353a0c714"
+    },
+    "first512_reuse": {
+      "path": "tools/geometry_long_training/eurosat_dense_point_pilot_v4/next_scopes_native.py",
+      "sha256": "0e647d704f57bd494801c4f44edbafc0fc5d042338489f96a03854bd4a316d0d",
+      "install_as": "first512_native.py"
+    },
+    "provider": "incoming/eurosat-dense-point-two-update-static-v4",
+    "reuse_pins": {
+      "data_view.py": "eb2f99077d37b6433dd0a2bfeb91863e98524c1ed18af909563d4e97dc175b4f",
+      "dense.py": "56bff1d01b5c1b0bec0873a6aef3783860275b51f535e836694eac3d44570a44",
+      "alignment.py": "e87d11aee41ed3ba78a6e18846642bcf4cda01c16f181ebefece3cee677c5d51"
+    }
+  },
+  "recipe": {
+    "path": "incoming/eurosat-d02-point-continue1536-v1/point-continue.json",
+    "sha256": "931f80d013be028342f22fa47f8e7a355baa51bf5f64e383a4a1dc53e49033f6",
+    "from_json": {
+      "parent": "1103606",
+      "node": "f12r2n11",
+      "label": "eurosat-dense-point-continue-513-1536-v1",
+      "memory_mib": 96000,
+      "minutes": 180,
+      "port": 49068,
+      "control": "incoming/eurosat-dense-point-two-update-static-v4/tools/run_eurosat_dense_rgb_baseline.py",
+      "view": "datasets/eurosat-geo-d02-supervised-only-v2",
+      "view_sha256": "3abcbb0c6582db5969e2fe6274d47aa8bc0d2293a12a31c337d4224e2b4d2768",
+      "use": "control/multimodal-data-observation/usage-audits/eurosat-geo-d02-point-full-use-v1.json"
+    },
+    "serialization": "UTF-8 sorted compact JSON and a terminating LF"
+  },
+  "output": "results/eurosat-geo-d02-point-continue1536-v1/continuous",
+  "evaluation": "Three paired geographical development MAEs relative to fixed training-only RGB ridge; compare same doses. No held-out reads. Preserve original first 512, RNG and optimizer provenance.",
+  "launch_authorized": false
+}

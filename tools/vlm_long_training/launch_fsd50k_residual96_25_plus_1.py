@@ -254,8 +254,8 @@ def run(project, stage, data_path, preflight_path, approval_path, helpers_path, 
 
 def main():
     parser=ArgumentParser(description=__doc__)
-    for argument in ("project","stage","data-use","preflight","execution-approval","helpers"):
-        parser.add_argument(argument,type=Path)
+    for argument in ("project","stage","data_use","preflight","execution_approval","helpers"):
+        parser.add_argument(argument,type=Path,metavar=argument.replace("_","-"))
     for argument in ("plan","data-use","preflight","execution-approval"):
         parser.add_argument(f"--{argument}-sha256",required=True)
     args=parser.parse_args()
