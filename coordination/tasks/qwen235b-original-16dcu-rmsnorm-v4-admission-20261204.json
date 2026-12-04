@@ -1,0 +1,65 @@
+{
+  "admission_policy": "Same owned Slurm parent and two physical eight-DCU nodes. Pin both earlier native qualifications and preserve original .4477 failure. Require a new bounded zero-GRES dispatch with actual DTK parser/import, same data/shard identity, TCP, physical cards, no KFD owner. Training must recheck live architecture and all real native RCCL group tests before any weight loads.",
+  "data_and_training": "94 layers of the original BF16 complete checkpoint. Use the four frozen original GSM8K examples, context 512, unchanged global batch 4/microbatch1, masks intact, single real attention LoRA update. Zero base checkpoint output. Dataloader uses no prefetch workers so sampled row identity is observable.",
+  "generated_worker_sha256": "4bbdc13ef261e4ba94df7d5953eeb8f00a345687510a4931f3934b1f32c3cdfb",
+  "hold_files": {
+    "infiniops-slurm-node-hold.json": "417a81b80b826677a00e636d75879bb51ae03a9c97b4dfff31cfd371bd5dd779",
+    "user-slurm-node-holds.json": "96b757b338e00c80c092ccc67550355bc6f15986ada79d0d0420a3c9e79155c5"
+  },
+  "new_gpu_dispatches": 0,
+  "plan_sha256": "ff91fbc34c28df829b821a3acb7b8775c3069f2b8dd4dcf5a9de02fd37f804d0",
+  "previous_native_cpu_aggregation_failure": {
+    "physical_step": "1194900.4508 COMPLETED 0:0",
+    "preflight_step": "1194900.4509 COMPLETED 0:0 /12s",
+    "previous_claim_sha256": "be09becbeafbe8b517c3e7fa83143ac9fe6dc37b4aa855b1f1bd8f69169d4458",
+    "reason": "Both native tasks exited successfully, but Slurm shared stdout interleaved their long JSON lines. Output was not reinterpreted as a valid two-node receipt. Each native task now produces its own persistent output file.",
+    "stderr_sha256": "b2d8cb666a50d706547509a046b68718e426de04e5e99fec132c6feda9ac1036"
+  },
+  "qualified_dependencies": {
+    "identical_native_dataset_helper": "1194900.4471",
+    "patched_bf16_rmsnorm_with_sp": "1194900.4481"
+  },
+  "reader": {
+    "path": "tools/read_qwen235b_full_megatron_v4.py",
+    "sha256": "3653864e533f3bec1b5dfae8c2610a83aa4309781370f5ebf1f59a6dda309149"
+  },
+  "resources": {
+    "cards": 16,
+    "memory_mib_per_node": 128000,
+    "nodes": [
+      "f13r4n14",
+      "f13r4n15"
+    ],
+    "parent": "1194900",
+    "port": 44088,
+    "time_minutes": 45
+  },
+  "schema": "bw1000.qwen235b.original-whole-model-technical-admission/v4",
+  "scope": "qwen235b-instruct-2507-local-bf16-tp4-pp4-ep4-16dcu-rmsnorm-v4-rank-logs",
+  "separate_failed_cpu_preflight": {
+    "correction_source_evidence_sha256": "e14477436e3b0760c4b37101746af56690e496478bf615bf06d4b6c46ea10bda",
+    "original_scope": "qwen235b-instruct-2507-local-bf16-tp4-pp4-ep4-16dcu-rmsnorm-v4",
+    "physical_step": "1194900.4506 COMPLETED 0:0",
+    "reason": "The CPU parser check read derived GPTModelConfig persist_layer_norm on raw argparse Namespace. The actual native input is no_persist_layer_norm.",
+    "state": "FAILED 1:0",
+    "stderr_sha256": "895e290895fa5a358f5bfe039e6d1cfb6ce5d407a8a5874fb31f8c101af86cde",
+    "step": "1194900.4507"
+  },
+  "source_generator": {
+    "path": "tools/build_qwen235b_full_megatron_v4.py",
+    "prior_plan": "coordination/tasks/qwen235b-original-megatron-16dcu-one-update-prebuilt-helper-v3-20261204.json",
+    "prior_plan_sha256": "c79186e86de0acad95fbdbb454db1d7f251af3048b016b54d9b942bc3526736e",
+    "sha256": "2f825df8aa78b201a1fe39f0f754e4a27e22f022a8acb5e339edf9bd9b29bc47"
+  },
+  "stage_sources": {
+    "check_qwen235b_v4_native_setup.py": "84e0a65a32e2dacbce7b730b39ec95fab2033fc9d1cc84b79bef2d5e1b95d8dd",
+    "launch_glm53_dsa_hip_backward.py": "09155c4545489a91d8c2796e82154d8d99b37205172d45d32f1e58cd39fb0b6e",
+    "launch_qwen235b_original_layer_tp4.py": "120b9b13b62bfc822859b8f657b5bb0b6c4af2ca6664c1900ab2ea86ce20d04e",
+    "launch_qwen235b_original_megatron_rmsnorm_v4.py": "afdc6ffebb6925fd11efa7ebb8463a415ff3616f80a2baf3d21f020496ac8ad3",
+    "launch_qwen235b_original_megatron_technical.py": "5273834e5e13a4206dcc16f40d39d67f163d34b29cff4bb9fad3d4db0ddd1369",
+    "qwen235b_technical_two_node_probe.py": "e74e551633b573eacd95f18dd04a9af1bac42a26ce436633366e778a45d181a4",
+    "qwen235b_v4_technical_contract.py": "b7d0bf94d34583f8760c89746ddbef407eb2bc111bb6542acc36950024ed3df0"
+  },
+  "state": "PACKAGE_PREPARED_PENDING_ACTUAL_NO_GRES_PREFLIGHT_AND_GPU_REVIEW",
+  "validation_boundary": "No GPU use or full-model update is attributed to this package until receipt from the actual 16-rank technical run; parser validation on CPU does not execute runtime-only GPU architecture checks."
+}

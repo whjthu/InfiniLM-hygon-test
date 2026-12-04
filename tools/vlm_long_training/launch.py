@@ -156,7 +156,12 @@ def effective_context_limit(project, runtime):
 def training_runtime(project, path, model, *, verify_weights):
     runtime = runtime_at(project, path, optional_fields=(
         "training_initializer", "training_max_length", "training_context_receipt", "training_continuous_dose",
+        "isolated_training_view",
     ))
+    if "isolated_training_view" in runtime:
+        from isolated_training_mounts import training_view
+
+        training_view(project, runtime)
     if "training_continuous_dose" in runtime:
         members = ("continuous_sft_batches.py", "gemma_gsm8k_full_dose_progress.py", "progress.py")
         pins = runtime["training_continuous_dose"]
@@ -172,7 +177,7 @@ def training_runtime(project, path, model, *, verify_weights):
     return runtime, initializer
 
 
-def validate_dataset(model, run, project, nodes, steps):
+def validate_dataset(model, run, project, nodes, steps, runtime=None):
     project = project.resolve()
     data = run / "data"
     digest_path = data / "data.json"
@@ -183,9 +188,15 @@ def validate_dataset(model, run, project, nodes, steps):
     media = data / "media.json"
     need(file_hash(media) == ready["media_sha256"], "Media manifest changed")
     manifest = read(media)
+    permitted = project
+    if runtime is not None and "isolated_training_view" in runtime:
+        from isolated_training_mounts import training_view
+
+        permitted, _ = training_view(project, runtime)
     for name, item in manifest.items():
         path = Path(name).resolve(strict=True)
-        need(path.is_relative_to(project) and file_hash(path) == item["sha256"], f"Shared media bytes differ: {path.name}")
+        need(path.is_relative_to(permitted) and file_hash(path) == item["sha256"],
+             f"Shared media bytes or scope differ: {path.name}")
     batch = nodes * 8 * ACCUMULATION_BY_NODES[nodes]
     maximum = MODELS[model][2] * 128
     need(steps * batch <= maximum, "Training exposure exceeds the approved production data budget")
@@ -275,7 +286,7 @@ def train(model, run, project, runtime_path, parent, nodes, steps, minutes, port
           initial_checkpoint=None, checkpoint_interval=None, runtime_attestation=None, validation_updates=None):
     need(not set(nodes) & user_held_nodes(REPO), "User/InfiniOps hold intersects the selected nodes")
     runtime, initializer = training_runtime(project, runtime_path, model, verify_weights=True)
-    data, data_digest = validate_dataset(model, run, project, len(nodes), steps)
+    data, data_digest = validate_dataset(model, run, project, len(nodes), steps, runtime)
     if validation_updates is not None:
         need(type(validation_updates) is int and checkpoint_interval is not None
              and 0 < validation_updates <= 5 and validation_updates < checkpoint_interval <= steps
@@ -392,18 +403,32 @@ def worker(model, run, project, runtime_path, nodes, steps, port, lr, attempt, r
     if validation_updates is not None:
         env["VLM_VALIDATION_UPDATES"] = validation_updates
     cmd = swift_argv(model, runtime, run, nodes, steps, lr, resume, checkpoint_interval, initializer)
-    reserved = [f"{project}:{project}:ro", f"{run}:{run}:rw", "/opt/hyhal:/opt/hyhal:ro"]
-    bind = reserved + [f"{host}:{guest}:ro" for host, guest in runtime["bind_ro"].items()]
+    apptainer_options = ["exec", "--rocm", "--no-home"]
+    preflight_shell = ""
+    if "isolated_training_view" in runtime:
+        from isolated_training_mounts import bindings
+
+        needs = [Path(initializer["path"])] if initializer and not resume else []
+        if resume and not Path(resume).is_relative_to(run):
+            needs.append(Path(resume))
+        bind, evaluation = bindings(project, run, runtime, HERE, needs)
+        apptainer_options.extend(["--no-mount", "hostfs,cwd,bind-paths"])
+        preflight_shell = "test ! -e " + shlex.quote(str(evaluation)) + "; "
+    else:
+        bind = [f"{project}:{project}:ro", f"{run}:{run}:rw"]
+        bind.extend(f"{host}:{guest}:ro" for host, guest in runtime["bind_ro"].items())
+    bind.append("/opt/hyhal:/opt/hyhal:ro")
     need(all("," not in value for value in bind), "Unexpected punctuation in bind paths")
-    body = "set -e; source /opt/dtk/env.sh; exec " + shlex.join(["env", *(f"{k}={v}" for k, v in env.items()), *cmd])
+    body = "set -e; " + preflight_shell + "source /opt/dtk/env.sh; exec "
+    body += shlex.join(["env", *(f"{k}={v}" for k, v in env.items()), *cmd])
     apptainer = str(runtime["apptainer"])
-    os.execv(apptainer, [apptainer, "exec", "--rocm", "--no-home", "--bind", ",".join(bind), str(runtime["container"]),
+    os.execv(apptainer, [apptainer, *apptainer_options, "--bind", ",".join(bind), str(runtime["container"]),
                         "/bin/bash", "-c", body])
 
 
 def preflight(model, run, project, runtime_path, nodes, steps, lr):
     runtime, initializer = training_runtime(project, runtime_path, model, verify_weights=True)
-    data, digest = validate_dataset(model, run, project, nodes, steps)
+    data, digest = validate_dataset(model, run, project, nodes, steps, runtime)
     validate_runtime_bytes(runtime, project)
     write_snapshot(run / "preflight.json", {"schema": 1, "data_sha256": digest, "rows": data["rows"],
                    "nodes": nodes, "runtime_sha256": file_hash(runtime_path),
