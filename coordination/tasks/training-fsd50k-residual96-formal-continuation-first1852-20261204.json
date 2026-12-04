@@ -1,0 +1,124 @@
+{
+  "schema": "bw1000.fsd50k-native-formal-continuation/v1",
+  "id": "fsd50k-native-band-restoration-residual96-v1",
+  "goal": "从真实低频带环境声中恢复被削弱的高频内容，交付固定输入可推理的 Residual96 模型和按上传者配对的独立效果证据。",
+  "state": "EXACT_FIRST_FOUR_EPOCHS_PENDING_DATA_USE_SIGNATURE",
+  "original_training": {
+    "initial_step": "1103606.7823",
+    "resume_step": "1103606.7830",
+    "independent_checkpoint_readbacks": [
+      "1103606.7827",
+      "1103606.7834"
+    ],
+    "original_result": "results/fsd50k-native-band-restoration-residual96-v1-native25-26-v1/reconciled-result.json",
+    "original_result_sha256": "ca7c51f2b97b7a9ea51be6289ecf523935711e1e805104f7590543a67e062871",
+    "known_base_sha256": "0076c011a131eee42038b0d2c18cd0ae328b9d9b8fd32d575f500eb8ba6aedf0",
+    "checkpoint26_sha256": "b345e8c223e37b1e509378856a483c73e0b6fe2d34f2252bfd54f27760929db4",
+    "original_updates": 26,
+    "original_waveform_presentations": 832,
+    "original_gpu_steps_repeated": false
+  },
+  "data": {
+    "release": "datasets/multimodal-releases/fsd50k-recorded-bandwidth-restoration-v1",
+    "release_sha256": "f28d930dd2b7b4eeea8fa3b18ddc72ebdbb51613d9aaadaa87d2fb69de691c3b",
+    "train_sha256": "d1c06cba84e73a5ee7bb9320e6bd06615f33bccb9d05c0554147ac519bd4fbb6",
+    "dev_sha256": "a8dc5852ae1854eb5c5d2804903e2be4a85b8692f46db131e4d0b42885d12358",
+    "attribution_ledger_sha256": "65e2d501eaac63900499858290a9e1d16115c28e0a390353af853a827f3ba32b",
+    "train": {
+      "recordings": 14819,
+      "uploader_groups": 2298
+    },
+    "development": {
+      "recordings": 40,
+      "uploader_groups": 38,
+      "role": "evaluation_only"
+    },
+    "independent_test": {
+      "recordings": 41,
+      "uploader_groups": 39,
+      "role": "separately_authorized_scoring_only",
+      "mount_in_trainer": false
+    },
+    "rights": "Per-recording CC0 1.0 or CC BY 3.0, retain original attribution and transform notice. Request this first four-epoch training segment only; independent test is not mounted."
+  },
+  "dose": {
+    "architecture": "913928-parameter original Residual96",
+    "seed": 61204,
+    "rate_hz": 16000,
+    "cutoffs_hz": [
+      2400,
+      3400,
+      4200
+    ],
+    "steps_per_epoch": 463,
+    "epochs": 24,
+    "total_updates": 11112,
+    "remaining_updates": 1826,
+    "total_waveform_presentations": 355584,
+    "requested_additional_waveform_presentations": 58432,
+    "global_batch": 32,
+    "cards": 4,
+    "per_rank_batch": 8,
+    "learning_rate": 0.0003,
+    "cosine_min": 1e-05,
+    "checkpoints": "Restore original CP26 at epoch 0 / batch 26 with optimizer and scheduler. Materialize read-only source links in new output and always advance from next cursor. Save every 200 updates and each complete epoch.",
+    "stopping_update": 1852,
+    "checkpoint_total_presentations": 59264,
+    "segment_epochs": 4
+  },
+  "launch": {
+    "parent": "1103606",
+    "candidate_node": "f13r2n10",
+    "nodes": 1,
+    "cards": 4,
+    "original_pci_order": [
+      "0000:09:00.0",
+      "0000:36:00.0",
+      "0000:55:00.0",
+      "0000:77:00.0"
+    ],
+    "node_proof": "Both actual training phases bind Slurm indices 0,1,2,3 to exactly these devices. Refresh placement, actual process inventory, port and signed lifetime before formal start.",
+    "max_minutes": 120,
+    "memory_mib": 64000,
+    "cpu_flag": "none; Slurm default",
+    "runtime": "Exact native DTK Torch 2.10.0 / HIP 6.3.26113 and separate cold static 127.0.0.1:40943 rendezvous.",
+    "output": "results/fsd50k-native-residual96-first1852-continue-cp26-v1",
+    "source": "incoming/domain-audio-handoff-20261204-v1/fsd50k-dtk/train.py",
+    "source_sha256": "e19c4d74c7d46dd44db24e90b1bb3c0cc591dac50882768b09c75e0ce3ab6051",
+    "native_boundary": "Restore immutable CP26 and its optimizer and sample cursor in a new output, with original training args plus --resume --pause-after 1852. Keep 24 epochs for cosine horizon 11112.",
+    "launcher": "tools/vlm_long_training/run_fsd50k_residual96_formal.py",
+    "launcher_sha256": "c8447bfc217f0e2e3af2017fc5068ea7018b59dde1bfe01c8729022859cfb90c"
+  },
+  "timing": {
+    "observed_warm_slowest_rank_seconds_per_update": 0.16138909966684878,
+    "observed_resume_1_wall_seconds": 169,
+    "warm_projection_minutes": 4.91,
+    "projection_includes_data_full_epochs_and_checkpoints": false,
+    "observed_engineering_peak_allocated_bytes_per_rank": 385690112,
+    "scale_policy": "Qualify 4-card model first. An 8-card/two-node benchmark must hold batch 32 and use same intended shared workload. Advance to 16 cards only if at least 3.2-fold throughput over 4 under the same timing boundary; a 64-card experiment requires a new larger matched batch and separate training evidence.",
+    "segment_cap_card_hours": 8
+  },
+  "quality_gate": {
+    "baseline": "Original untouched base state, bitwise passthrough of the low-pass input.",
+    "primary": "On all 41 independent examples improve high-band log spectral distance at least 1.0 dB; mean by uploader groups and require the lower endpoint of a paired bootstrap 95% interval to exceed 0.",
+    "protection": "Low-band reconstruction error may worsen at most 3.0 dB, with all 41 outcomes accounted for, and report each cutoff, high-band error and waveform MAE.",
+    "no_claim_before_scoring": true
+  },
+  "revision": {
+    "predecessor": "coordination/tasks/training-fsd50k-residual96-formal-continuation-11112-20261204.json",
+    "sha256": "79af7d5d4f9a542205a9301190d02f97fe05c43d24731b10d5a7f03a6590d6a5",
+    "preserves_total_horizon": 11112,
+    "scope_preflight_sha256": "584fd2883c9bf1b3566bb5d1c65cd9e4adad21eb2f8001c9b11afb1d47be9db0"
+  },
+  "first_stage_evaluation": {
+    "test_mounted": false,
+    "development_recordings": 40,
+    "development_uploader_groups": 38,
+    "compare": [
+      "unaltered low-pass input",
+      "original CP26",
+      "same run CP1852"
+    ],
+    "promotion_rule": "high-band LSD reduction at least 1.0 dB paired by uploader, 95% lower endpoint above 0, and low-band error deterioration at most 3.0 dB; decide subsequent dose separately"
+  }
+}
