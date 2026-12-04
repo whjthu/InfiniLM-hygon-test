@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "id": "qwen-art02-visual-grounding-single-node640-v1",
+  "state": "TWO_UPDATE_QUALIFICATION_COMPLETE_FORMAL_RUNTIME_PENDING",
+  "objective": "Deliver Qwen3-VL-8B-Instruct LoRA to locate and count a named color in classroom diagrams, preserving count and flipping location for reflected inputs.",
+  "qualification": {
+    "dataset_step": "1103606.7695",
+    "training_step": "1103606.7706",
+    "independent_cp2_step": "1103606.7729",
+    "independent_cp2_sha256": "bba49ff70efbc943297bf3f00702182d58a5ad812877272c24c6660b53ed8649",
+    "actual_rank_inputs_per_update": [128, 128],
+    "verified_adapter_and_optimizer_tensors": 504,
+    "cpu_readback_c0_seconds": 7
+  },
+  "source": {
+    "directory": "incoming/qwen-art02-grounding-single-node640-v1/tools",
+    "changed": {
+      "tools/vlm_long_training/art02_grounding_formal_v1/m01_training.py": "e051b269f2f3553e7f8ecfcef249b7b20c9d10055244e70b690ff48a066f7953",
+      "tools/vlm_long_training/art02_grounding_formal_v1/m01_training_log.py": "cb7928fed2201c19ed29c9e7e6edb58bbb493b471b61c866c7daa8eff13cd90b",
+      "tools/vlm_long_training/art02_grounding_formal_v1/train_formal_one_node.py": "ab0dc98945fb2681517ed0e75ac83dc7104159559a63dbd69f17d73177fc8d4d"
+    },
+    "reuse_exact_qualification_worker": "incoming/qwen-art02-grounding-pilot640-v1/tools",
+    "reuse_dependency_pins": {
+      "vlm_long_training/progress.py": "53d32a85a4f592aefdc75b55dbca4c93501a72c6e43f8a824b22d3ec2e62deab",
+      "cluster_node_heartbeat.py": "f6d6730b0fd122b73f01c249e171e6278ab9fd4a414250a36c8b0c195c5403f8",
+      "cluster_workbench_training.py": "2742b7be0104421576fdc29b85af86ee060794dfe9eb78796e0ddebe01949b43",
+      "collect_cluster_workbench_slurm.py": "1d8790bf3fdaaf3d34d79f1c2865d956b1541033dfbabb9c10b13cbffb21725f",
+      "prepare_m01_textvqa.py": "131aa376f6f162c961e61fde3f397c30850186665ff89ef8961718b5d4826892",
+      "run_training_flow.py": "22b3e7e942f346ae69973f16cc34784ba065f5c2301b98cc756b0a9b310ae75b",
+      "training_pipeline_contracts.py": "ca4dd13d145befae55e2a9d2b518ca89fbd1d2bab0ae8956f37f7c3af40c4058"
+    },
+    "hold_snapshot_install_paths": ["coordination/training/user-slurm-node-holds.json", "coordination/training/infiniops-slurm-node-hold.json"],
+    "original_model_config_sha256": "5cd452860dc1e9c29dd71cc3cef7f39b338b7a40793f7a260655c2d3568f3661",
+    "swift_sft_sha256": "97162d10eb5b82cdfadf1ec30a0eac50cc0bc9646140b8342806df9e8e6e07f0"
+  },
+  "data": {
+    "view": "results/qwen-art02-visual-grounding-input-v1",
+    "manifest_sha256": "e5e568cf14299eff7e9bf69c3893cb78edbe063a2ed4542f2d4a2eec19b706d5",
+    "data_contract_sha256": "d592680f48d5e166490ceaf81353ee46fc48d75b7281167fa82bff43655988e4",
+    "image_rows": {"train": 12800, "dev": 1024},
+    "weighting": "Same eligible train pairs and development targets as the proved two updates. Equal one-original/one-mirror exposure per source before deterministic sampler order.",
+    "rights": "Original release is project-original-internal-research. For this exact closed internal train+holdout scientific purpose no third-party samples are required. An external release of the adapter or images is a separate rights decision.",
+    "original_rights_observation": "3bd931295350497b884c3476cb87f568"
+  },
+  "execution": {
+    "parent": "1103606",
+    "observed_candidate_node": "f12r2n13",
+    "observed_spare_memory_mib": 784403,
+    "nodes": 1,
+    "dcu": 8,
+    "memory_mib": 224000,
+    "horizon": 640,
+    "fresh_seed": 42,
+    "per_rank_batch": 1,
+    "accumulation": 16,
+    "global_batch": 128,
+    "planned_exposures": 81920,
+    "passes": 6.4,
+    "updates_per_data_epoch": 100,
+    "batch_tail": "The frozen 12,800 rows divide exactly by 128. Each actual rank optimizer update records 16 returned training steps with supervised tokens and image tensors; the leg closes only if all rank witnesses equal the planned exposure. No padding or empty tail is presumed.",
+    "learning_rate": 0.00005,
+    "schedule": "cosine over original 640 with 20 warmup updates",
+    "output": "results/qwen-art02-visual-grounding-single-node640-v1",
+    "first_stage": "leg-080",
+    "interval_updates": 80,
+    "timeout_minutes_per_leg": 480,
+    "budget_basis": "Two-update qualification took 720 seconds including launch, model loading, warmup and save. Eight-hour leg cap is a planning ceiling, not a measured 80-update runtime. Use measured completed first-leg timing before scheduling additional nodes or narrowing later limits.",
+    "wrapper": "python3 -B train_formal_one_node.py render|launch|advance <exact project> <fresh owned node> 80",
+    "advance": "Optional automation covers legs 80,160,...640 on the approved same-layout node, revalidating each actual Slurm completion, checkpoint bytes, scheduler/optimizer horizon and the original dataset before a restore. A failed or unknown precondition stops on its original receipt.",
+    "controls": "Static local IPv4, Swift delete+strict, no NaN suppression, full original 4096-token and 262144-pixel caps, per-rank observed steps. At each leg boundary retain all 8 RNG, optimizer, scheduler and checkpoint with overall dataset/schedule unchanged."
+  },
+  "blind_evaluation": {
+    "public_input": "results/qwen-art02-visual-grounding-blind-input-v1",
+    "private_key": "control/multimodal-data-observation/art02-grounding-independent-key-v1",
+    "original_test_gold_sha256_only_from_source_receipt": "36140c406104c675096dc83230edc0a3704bfbe66efa238a3250a2980703aa67",
+    "source_images": 512,
+    "layout_families": 32,
+    "original_and_reflected_rows": 1024,
+    "entry": "tools/vlm_long_training/art02_visual_grounding.py prepare-blind",
+    "trained_reader_change_needed": "Bind prediction runtime to formal leg-640 terminal and its checkpoint SHA. Do not bind the key. Score in a separate CPU process with the original 512-pair denominator.",
+    "effect_gate": "At least eight points pair-exact macro gain over original matched base and paired layout bootstrap lower bound above zero, count accuracy drop no more than two points, followed by original TextVQA retention check.",
+    "blind_files_opened_in_preparation": false,
+    "native_effect_measured": false
+  },
+  "local_verified": "Exact native 1-node/8-DCU and walltime argv, reject existing launch label; simulated fresh updates 1–80 and resumed 81–160 with 16 row exposures per rank, fixed 640 horizon and registered save/development boundaries.",
+  "formal_native_submitted": false
+}
