@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "owner": "bw1000",
+  "id": "internvl-merged-table-header-path-1024-v1",
+  "revision": "native64-two-update-qualification-v1",
+  "baseline": "Same frozen original InternVL3.5-8B-HF weights, paired table images and sample order. Only the supervised answer differs between fresh candidate and control arms.",
+  "release_sha256": "1401fdc7e1f02e724495d6764e3ae83ac885e670cede18bee62164e934d6944b",
+  "data_use_sha256": "2c8b5db64bda2ca37e1dae7274fe9a77e89b62f7ae64230d536077dbde6aa35e",
+  "launch": {
+    "parent": "1103606",
+    "nodes": ["f13r1n01", "f13r1n02", "f13r1n03", "f13r1n04", "f13r1n05", "f13r1n07", "f13r1n08", "f13r1n09"],
+    "cards": 64,
+    "cards_per_node": 8,
+    "memory_mib_per_node": 224000,
+    "minutes_per_arm": 45,
+    "port_by_arm": {"candidate": 44212, "control": 44214},
+    "steps_per_arm": 2,
+    "per_rank_batch": 1,
+    "gradient_accumulation": 2,
+    "global_batch": 128,
+    "horizon": 1024,
+    "learning_rate": "1e-4",
+    "checkpoint_interval": 128,
+    "initial_checkpoint": null,
+    "blind_inputs_mounted": false,
+    "formal_training": false
+  },
+  "input_mount_preflight": {
+    "step": "1103606.7866",
+    "state": "COMPLETED 0:0",
+    "node_count": 8,
+    "cards": 0,
+    "train_and_dev_visible_on_every_node": true,
+    "blind_roots_hidden_on_every_node": true,
+    "stdout_sha256": "58296944b2d9054951c408acbd464b3831825ee31147fb04613d8a11c92e570e",
+    "failed_predecessor": "1194900.4565",
+    "repair": "Hardlink only the frozen train/dev/data manifests into each private run directory. This avoids the symlink to an unmounted parent in the failed worker. Validate paths inside every worker before launch."
+  },
+  "runtime": {
+    "renderer_sha256": "ec1abe00f35c29864b1331b3dc77cd6ff92352b4bdc27de242975369d8706d26",
+    "launcher_sha256": "6904449599f0b0f0b38fef305b047f29c7012f3ba70b8f61979e9bfc1fe17b2c",
+    "launcher": "incoming/internvl-table-path-paired-native64-v1/tools/vlm_long_training/launch.py",
+    "output": "results/internvl-table-path-paired-native64-v1"
+  },
+  "acceptance": "Submit the candidate arm at most once. Preserve the same physical layout for the control arm and wait for an independent read of the candidate's CP2 before dispatch. Require exactly two updates independently verified with 64 rank RNG states per arm. A full 1024-step training dose is separate."
+}
