@@ -113,8 +113,25 @@ def parity(model, output):
         old = second.cache
         second.transform(first.transform(torch.tensor([[1, 25, 36, 48]], device=device), 0), 0)
         assert second.cache is not old and second.seen == 4
+        prompt = torch.tensor([[1, 23, 17, 32, 81, 74, 95, 98]], device=device)
+        appended = torch.tensor([[14]], device=device)
+        whole = second.transform(first.transform(prompt, 0), 0)
+        expected_decode = second.transform(first.transform(appended, 8), 8)
+        for start, end in ((0, 3), (3, 6), (6, 8)):
+            chunked = second.transform(first.transform(prompt[:, start:end], start), start)
+        torch.testing.assert_close(chunked, whole, rtol=0.1, atol=0.065)
+        first.single_token_moe = second.single_token_moe = True
+        candidate = second.transform(first.transform(appended, 8), 8)
+        torch.testing.assert_close(candidate, expected_decode, rtol=0.1, atol=0.065)
+        first.single_token_moe = second.single_token_moe = False
+        second.transform(first.transform(prompt, 0), 0)
+        first.single_token_moe = second.single_token_moe = True
+        fast = second.transform(first.transform(appended, 8), 8)
+        torch.testing.assert_close(fast, expected_decode, rtol=0, atol=0)
         result = {"scope": "reduced random GLM-5.3-Flash, official reference and split stages on GPU",
-                  "errors": errors, "reset_passed": True}
+                  "errors": errors, "reset_passed": True, "single_token_moe_max_abs":
+                  (fast - expected_decode).abs().max().item(), "chunked_prefill_max_abs":
+                  (chunked - whole).abs().max().item()}
         (output / "parity.json").write_text(json.dumps(result, indent=2) + "\n")
 
 
@@ -186,7 +203,7 @@ def http_probe(model, pipeline, output, limit, trace):
                 raise TimeoutError("InfiniLM HTTP server did not close")
 
 
-def full(model, output, limit):
+def full(model, output, limit, corpus=None):
     rank, world, device, trace = rendezvous(output)
     try:
         pipeline = Pipeline(model, rank, world, device, trace)
@@ -209,7 +226,12 @@ def full(model, output, limit):
             pipeline.worker()
             return
         try:
-            http_probe(model, pipeline, output, limit, trace)
+            if corpus is None:
+                http_probe(model, pipeline, output, limit, trace)
+            else:
+                from benchmark import run_benchmark
+
+                run_benchmark(model, pipeline, output, trace, corpus)
         finally:
             pipeline.exchange(close=True)
     finally:
@@ -219,7 +241,7 @@ def full(model, output, limit):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("parity", "full"))
+    parser.add_argument("mode", choices=("parity", "full", "bench"))
     parser.add_argument("model", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--limit", type=int, default=16)
@@ -227,4 +249,5 @@ if __name__ == "__main__":
     if args.mode == "parity":
         parity(args.model, args.output)
     else:
-        full(args.model, args.output, args.limit)
+        corpus = Path(__file__).with_name("workload.json") if args.mode == "bench" else None
+        full(args.model, args.output, args.limit, corpus)

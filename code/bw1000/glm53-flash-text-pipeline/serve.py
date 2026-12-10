@@ -8,7 +8,7 @@ import torch.distributed as dist
 from pipeline import Pipeline, rendezvous
 
 
-def serve(model, output, host, port, max_context, max_tokens):
+def serve(model, output, host, port, max_context, max_tokens, prefill_chunk):
     output.mkdir(parents=True, exist_ok=True)
     rank, world, device, trace = rendezvous(output)
     try:
@@ -24,7 +24,8 @@ def serve(model, output, host, port, max_context, max_tokens):
         try:
             from provider import FlashInferenceServer
 
-            server = FlashInferenceServer(model, pipeline, port=port, max_context=max_context, max_tokens=max_tokens)
+            server = FlashInferenceServer(model, pipeline, port=port, max_context=max_context, max_tokens=max_tokens,
+                                          prefill_chunk=prefill_chunk)
             server.host = host
             server.start()
         finally:
@@ -42,7 +43,8 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--max-context", type=int, default=128)
     parser.add_argument("--max-tokens", type=int, default=16)
+    parser.add_argument("--prefill-chunk", type=int, default=128)
     args = parser.parse_args()
-    if not 0 < args.max_tokens < args.max_context <= 128:
-        parser.error("Expected 0 < max-tokens < max-context <= 128")
-    serve(args.model, args.output, args.host, args.port, args.max_context, args.max_tokens)
+    if not 0 < args.max_tokens < args.max_context or args.prefill_chunk < 0:
+        parser.error("Expected 0 < max-tokens < max-context and a nonnegative prefill-chunk")
+    serve(args.model, args.output, args.host, args.port, args.max_context, args.max_tokens, args.prefill_chunk)

@@ -43,7 +43,7 @@ def run(mode, bundle, checksum, request_path):
             (scratch / component).mkdir()
         with zipfile.ZipFile(bundle) as archive:
             for member in archive.namelist():
-                if not member.endswith(".py") or Path(member).name != member:
+                if (not member.endswith(".py") and member != "workload.json") or Path(member).name != member:
                     raise ValueError(f"Unexpected member {member!r}")
                 (scratch / "tmp/code" / member).write_bytes(archive.read(member))
         # Stage the frozen wheel once per node. Retain the verified installed tree
@@ -91,8 +91,9 @@ def run(mode, bundle, checksum, request_path):
         log = output / f"launcher-{rank}.log"
         with log.open("wb") as stream:
             try:
+                timeout = {"parity": 235, "full": 1100, "bench": 3780}[mode]
                 process = subprocess.run(base + [setup, "flash-pipeline", str(overlay), str(offline), str(root)] + args,
-                                         stdout=stream, stderr=stream, timeout=235 if mode == "parity" else 1100)
+                                         stdout=stream, stderr=stream, timeout=timeout)
                 rc = process.returncode
             except subprocess.TimeoutExpired:
                 rc = 124
@@ -109,7 +110,8 @@ def run(mode, bundle, checksum, request_path):
                     break
                 time.sleep(1)
         files = sorted(output.glob("*.jsonl"))
-        observed = (output / ("parity.json" if mode == "parity" else "answers.json"))
+        result_file = {"parity": "parity.json", "full": "answers.json", "bench": "benchmark.json"}[mode]
+        observed = output / result_file
         peer = [json.loads(peer_path.read_bytes())] if peer_path.is_file() else []
         passed = observed.is_file() and len(peer) == nodes - 1 and all(item["rc"] == 0 for item in [node, *peer])
         report = {"mode": mode, "passed": passed, "nodes": [node, *peer],
@@ -135,7 +137,7 @@ def run(mode, bundle, checksum, request_path):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=("parity", "full"))
+    p.add_argument("mode", choices=("parity", "full", "bench"))
     p.add_argument("bundle", type=Path)
     p.add_argument("checksum")
     p.add_argument("request", type=Path)

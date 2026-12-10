@@ -13,7 +13,7 @@ from transformers import AutoTokenizer
 
 
 class FlashProvider:
-    def __init__(self, model, pipeline, max_context):
+    def __init__(self, model, pipeline, max_context, prefill_chunk=0):
         self.pipeline = pipeline
         self.tokenizer = AutoTokenizer.from_pretrained(str(model), local_files_only=True)
         template = Path(model) / "chat_template.jinja"
@@ -21,6 +21,11 @@ class FlashProvider:
             self.tokenizer.chat_template = template.read_text(encoding="utf-8")
         self.lock = asyncio.Lock()
         self.max_context = max_context
+        self.prefill_chunk = prefill_chunk
+        self.direct_return = False
+        self.single_token_moe = False
+        self.step_timeout = None
+        self.request_timeout = None
         self.accepting = True
 
     def is_healthy(self):
@@ -61,8 +66,10 @@ class FlashProvider:
         if not request.is_finished():
             request.mark_finished(reason)
 
-    async def _exchange(self, ids, position, timeout):
-        task = asyncio.create_task(asyncio.to_thread(self.pipeline.exchange, ids, position))
+    async def _exchange(self, ids, position, timeout, *, prefill=False):
+        task = asyncio.create_task(asyncio.to_thread(self.pipeline.exchange, ids, position,
+                                                     prefill=prefill, direct_return=self.direct_return,
+                                                     single_token_moe=self.single_token_moe))
         try:
             return await asyncio.wait_for(asyncio.shield(task), timeout)
         except (asyncio.TimeoutError, asyncio.CancelledError):
@@ -72,23 +79,32 @@ class FlashProvider:
 
     async def stream_request(self, request, timeout, request_timeout):
         trace = self.pipeline.timeline
+        timeout = self.step_timeout or timeout
+        request_timeout = self.request_timeout or request_timeout
         deadline = time.monotonic() + request_timeout
         async with self.lock:
             if not self.accepting:
                 raise RuntimeError("Flash provider is unavailable")
-            trace.record("http_request_dispatched", request=request.request_id)
+            trace.record("http_request_dispatched", request=request.request_id, first_call=self.pipeline.call + 1)
             token_ids = []
             emitted = ""
             prompt = list(request.prompt_token_ids)
             limit = request.get_max_tokens()
             try:
+                chunk = self.prefill_chunk or len(prompt)
+                for position in range(0, len(prompt), chunk):
+                    remain = deadline - time.monotonic()
+                    if remain <= 0:
+                        raise asyncio.TimeoutError
+                    token = await self._exchange(prompt[position:position + chunk], position,
+                                                 min(timeout, remain), prefill=True)
                 for index in range(limit):
                     remain = deadline - time.monotonic()
                     if remain <= 0:
                         raise asyncio.TimeoutError
-                    token = await self._exchange(prompt if index == 0 else [token_ids[-1]],
-                                                 0 if index == 0 else len(prompt) + index - 1,
-                                                 min(timeout, remain))
+                    if index:
+                        token = await self._exchange([token_ids[-1]], len(prompt) + index - 1,
+                                                     min(timeout, remain))
                     token_ids.append(token)
                     request.append_generated_token_id(token)
                     eos = token in self.pipeline.eos and not request.sampling_params.ignore_eos
@@ -123,14 +139,15 @@ class FlashProvider:
                 if not request.is_finished():
                     request.mark_finished(FinishReason.CANCELED)
                 trace.record("http_request_return", request=request.request_id,
-                             finish=request.finish_reason.value, output_tokens=len(token_ids))
+                             finish=request.finish_reason.value, output_tokens=len(token_ids),
+                             last_call=self.pipeline.call)
 
 
 class FlashInferenceServer(InferenceServer):
-    def __init__(self, model, pipeline, *, port, max_context=128, max_tokens=16):
+    def __init__(self, model, pipeline, *, port, max_context=128, max_tokens=16, prefill_chunk=0):
         super().__init__(model_path=str(model), device="hygon", dtype="bfloat16", max_tokens=max_tokens,
                          top_k=1, top_p=1.0, temperature=0.0, port=port, host="127.0.0.1")
-        self.engine = FlashProvider(model, pipeline, max_context)
+        self.engine = FlashProvider(model, pipeline, max_context, prefill_chunk)
         self.model_id = "GLM-5.3-Flash-BF16"
 
     def _create_app(self):

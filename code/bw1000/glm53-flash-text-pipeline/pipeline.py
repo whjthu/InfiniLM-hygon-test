@@ -4,11 +4,13 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+from threading import Lock
 import time
 
 import torch
 import torch.distributed as dist
 from torch import nn
+from torch.nn import functional as F
 from transformers.cache_utils import DynamicCache
 from transformers.models.glm5_next.modeling_glm5_next import (
     Glm5NextTextDecoderLayer, Glm5NextTextHyperHead, Glm5NextTextRMSNorm,
@@ -19,14 +21,28 @@ from checkpoint import Copy, TEXT, layer_plan, load_config, parameters, read_ind
 
 class Timeline:
     def __init__(self, path, rank):
-        self.path = path
         self.rank = rank
+        self.stream = path.open("a", encoding="utf-8", buffering=1)
+        self.lock = Lock()
 
     def record(self, event, **values):
-        row = {"event": event, "rank": self.rank, "mono_ns": time.monotonic_ns(),
-               "utc": datetime.now(timezone.utc).isoformat(), **values}
-        with self.path.open("a", encoding="utf-8") as out:
-            out.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
+        with self.lock:
+            row = {"event": event, "rank": self.rank, "mono_ns": time.monotonic_ns(),
+                   "utc": datetime.now(timezone.utc).isoformat(), **values}
+            self.stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
+
+
+def single_token_experts(experts, hidden, indices, weights):
+    """Run the same expert order with one route readback on the decode fast path."""
+    output = torch.zeros_like(hidden)
+    route = indices[0].tolist()
+    for slot, expert in sorted(enumerate(route), key=lambda entry: entry[1]):
+        if expert == experts.num_experts:
+            continue
+        intermediate = experts._apply_gate(F.linear(hidden, experts.gate_up_proj[expert]))
+        result = F.linear(intermediate, experts.down_proj[expert]) * weights[0, slot]
+        output.add_(result.to(output.dtype))
+    return output
 
 
 class Stage(nn.Module):
@@ -46,6 +62,21 @@ class Stage(nn.Module):
                 self.lm_head = nn.Linear(config.hidden_size, config.vocab_size, bias=False)
         self.cache = None
         self.seen = 0
+        self.single_token_moe = False
+        for layer in self.layers:
+            experts = getattr(layer.mlp, "experts", None)
+            if experts is not None:
+                self.install_expert_dispatch(experts)
+
+    def install_expert_dispatch(self, experts):
+        eager = experts.forward
+
+        def dispatch(hidden, indices, weights):
+            if self.single_token_moe and hidden.shape[0] == 1:
+                return single_token_experts(experts, hidden, indices, weights)
+            return eager(hidden, indices, weights)
+
+        experts.forward = dispatch
 
     def load(self, directory, weight_map, device, trace=None):
         assignments = [(layer, layer_plan(f"{TEXT}layers.{index}.", parameters(layer), weight_map, self.config))
@@ -116,6 +147,11 @@ class Pipeline:
         self.eos = set(self.cfg.eos_token_id if isinstance(self.cfg.eos_token_id, list) else [self.cfg.eos_token_id])
         indices = split_layers(self.cfg.num_hidden_layers, world_size, rank)
         self.stage = Stage(self.cfg, indices, rank == 0, rank == world_size - 1, "meta")
+        if device.type == "cuda":
+            prop = torch.cuda.get_device_properties(device)
+            timeline.record("device", name=prop.name, memory_bytes=prop.total_memory,
+                            compute_units=prop.multi_processor_count, arch=getattr(prop, "gcnArchName", None),
+                            torch=torch.__version__, hip=torch.version.hip)
         timeline.record("weights_enter", layers=list(indices), device=str(device))
         loaded = self.stage.load(directory, read_index(directory), device, timeline)
         if device.type == "cuda":
@@ -142,31 +178,35 @@ class Pipeline:
             self.timeline.record("warmup_return", length=length)
 
     @torch.inference_mode()
-    def exchange(self, ids=None, start=0, *, close=False):
+    def exchange(self, ids=None, start=0, *, close=False, prefill=False, direct_return=False,
+                 single_token_moe=False):
         """Issue a step from rank zero, or receive the next step on a worker."""
-        header = torch.zeros(2, dtype=torch.long)
+        header = torch.zeros(5, dtype=torch.long)
         if self.rank == 0:
             if not close and not ids:
                 raise ValueError("A Flash step requires at least one token")
-            header[:] = torch.tensor([-1 if close else len(ids), start])
+            header[:] = torch.tensor([-1 if close else len(ids), start, prefill, direct_return, single_token_moe])
         if self.world_size > 1:
             dist.broadcast(header, 0)
-        length, start = header.tolist()
+        length, start, prefill, direct_return, single_token_moe = header.tolist()
         if length == -1:
             return None
         if self.device.type == "cuda":
             torch.cuda.set_device(self.device)
         self.call += 1
-        phase = "prefill" if start == 0 else "decode"
+        phase = "prefill" if prefill or start == 0 else "decode"
         self.timeline.record("step_enter", call=self.call, phase=phase, position=start, length=length)
         if self.rank == 0:
             inputs = torch.tensor([ids], dtype=torch.long, device=self.device)
         else:
             carrier = torch.empty((1, length, self.cfg.hc_mult, self.cfg.hidden_size * 2), dtype=torch.uint8)
+            self.timeline.record("boundary_recv_enter", call=self.call, bytes=carrier.nbytes)
             dist.recv(carrier, self.rank - 1)
             self.timeline.record("boundary_recv", call=self.call, bytes=carrier.nbytes)
             inputs = carrier.view(torch.bfloat16).to(self.device)
+            self.timeline.record("boundary_upload_submit", call=self.call)
         device_intervals = [] if self.device.type == "cuda" else None
+        self.stage.single_token_moe = bool(single_token_moe and phase == "decode")
         output = self.stage.transform(inputs, start, self.timeline, self.call, device_intervals)
         self.timeline.record("stage_submit_return", call=self.call)
         answer = torch.zeros(1, dtype=torch.int64)
@@ -186,9 +226,16 @@ class Pipeline:
             self.timeline.record("layer_device_elapsed", layer=index, call=self.call, phase=phase,
                                  milliseconds=begin.elapsed_time(end))
         if self.world_size > 1:
-            dist.broadcast(answer, self.world_size - 1)
+            self.timeline.record("token_return_enter", call=self.call, direct=bool(direct_return))
+            if not direct_return:
+                dist.broadcast(answer, self.world_size - 1)
+            elif self.rank == self.world_size - 1:
+                dist.send(answer, 0)
+            elif self.rank == 0:
+                dist.recv(answer, self.world_size - 1)
+            self.timeline.record("token_return_exit", call=self.call, direct=bool(direct_return))
         token = answer.item()
-        if token < 0:
+        if token < 0 and (self.rank == 0 or not direct_return):
             raise RuntimeError("Flash produced non-finite logits")
         self.timeline.record("step_return", call=self.call, phase=phase, token=token)
         return token
