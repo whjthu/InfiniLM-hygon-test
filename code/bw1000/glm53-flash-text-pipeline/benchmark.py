@@ -126,7 +126,7 @@ def suite(base, server, output, corpus, trace, full_only):
                 raise ValueError(f"Complete document {case['id']} exceeds the context limit: {count}")
             full = {"id": case["id"], "dataset": case["dataset"], "row": case["row"], "domain": case["domain"],
                     "prompt": prompt, "input_tokens": count, "excerpt": False, "answer": case["answer"]}
-            group("long_quality_subset", "single_token_moe", [full], 8, chunk=512)
+            group("long_quality_subset", "single_token_moe", [full], 8, chunk=256)
         return
     for variant in ("baseline", "single_token_moe"):
         group("operator_sample", variant, chat[:1], 3)
