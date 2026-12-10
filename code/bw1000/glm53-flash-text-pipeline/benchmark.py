@@ -90,6 +90,7 @@ def suite(base, server, output, corpus, trace):
         engine = server.engine
         engine.direct_return, engine.single_token_moe = settings[variant]
         engine.prefill_chunk = chunk
+        engine.profile_submodules = name == "operator_sample"
         with ThreadPoolExecutor(max_workers=workers) as pool, log.open("a", encoding="utf-8", buffering=1) as stream:
             def run(entry):
                 return call_http(base, entry, limit)
@@ -118,6 +119,8 @@ def suite(base, server, output, corpus, trace):
 
     if not all(row["success"] for row in group("warmup", "baseline", chat[:1], 2)):
         raise RuntimeError("Benchmark HTTP warmup failed")
+    for variant in ("baseline", "single_token_moe"):
+        group("operator_sample", variant, chat[:1], 3)
     # Same inputs and token budget, alternating order across two prompt fixtures.
     for fixture, order in zip(chat[:2], (("baseline", "direct_return", "single_token_moe", "both"),
                                          ("both", "single_token_moe", "direct_return", "baseline"))):

@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+from secrets import randbits
 from threading import Lock
 import time
 
@@ -30,6 +31,24 @@ class Timeline:
             row = {"event": event, "rank": self.rank, "mono_ns": time.monotonic_ns(),
                    "utc": datetime.now(timezone.utc).isoformat(), **values}
             self.stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
+
+
+def startup_ready(directory, rank, world, trace, timeout_seconds=2160):
+    """Wait for local weight loading and warmup outside the Gloo timeout window."""
+    markers = [directory / f"startup-{trace.startup_id:016x}-{peer:02d}.ready" for peer in range(world)]
+    markers[rank].touch(exist_ok=False)
+    trace.record("communication_ready_wait_enter")
+    remaining = set(range(world))
+    deadline = time.monotonic() + timeout_seconds
+    while remaining:
+        remaining = {peer for peer in remaining if not markers[peer].is_file()}
+        if not remaining:
+            break
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"Stages still loading or warming up: {sorted(remaining)}")
+        time.sleep(0.5)
+    dist.barrier()
+    trace.record("communication_ready_wait_return")
 
 
 def single_token_experts(experts, hidden, indices, weights):
@@ -63,6 +82,7 @@ class Stage(nn.Module):
         self.cache = None
         self.seen = 0
         self.single_token_moe = False
+        self.profile_intervals = None
         for layer in self.layers:
             experts = getattr(layer.mlp, "experts", None)
             if experts is not None:
@@ -77,6 +97,31 @@ class Stage(nn.Module):
             return eager(hidden, indices, weights)
 
         experts.forward = dispatch
+
+    def profile_submodules(self):
+        def attach(module, layer_index, name):
+            pending = []
+
+            def enter(_module, _inputs):
+                if self.profile_intervals is not None:
+                    start = torch.cuda.Event(enable_timing=True)
+                    start.record()
+                    pending.append(start)
+
+            def exit_(_module, _inputs, _result):
+                if self.profile_intervals is not None:
+                    end = torch.cuda.Event(enable_timing=True)
+                    end.record()
+                    self.profile_intervals.append((layer_index, name, pending.pop(), end))
+
+            module.register_forward_pre_hook(enter)
+            module.register_forward_hook(exit_)
+
+        for index, layer in zip(self.indices, self.layers):
+            attach(layer.self_attn, index, "attention")
+            attach(layer.mlp, index, "mlp")
+            if hasattr(layer.mlp, "experts"):
+                attach(layer.mlp.experts, index, "routed_experts")
 
     def load(self, directory, weight_map, device, trace=None):
         assignments = [(layer, layer_plan(f"{TEXT}layers.{index}.", parameters(layer), weight_map, self.config))
@@ -136,7 +181,7 @@ class Stage(nn.Module):
 
 
 class Pipeline:
-    def __init__(self, directory, rank, world_size, device, timeline):
+    def __init__(self, directory, rank, world_size, device, timeline, *, profile_submodules=False):
         self.rank = rank
         self.world_size = world_size
         self.device = device
@@ -147,6 +192,8 @@ class Pipeline:
         self.eos = set(self.cfg.eos_token_id if isinstance(self.cfg.eos_token_id, list) else [self.cfg.eos_token_id])
         indices = split_layers(self.cfg.num_hidden_layers, world_size, rank)
         self.stage = Stage(self.cfg, indices, rank == 0, rank == world_size - 1, "meta")
+        if profile_submodules:
+            self.stage.profile_submodules()
         if device.type == "cuda":
             prop = torch.cuda.get_device_properties(device)
             timeline.record("device", name=prop.name, memory_bytes=prop.total_memory,
@@ -179,16 +226,17 @@ class Pipeline:
 
     @torch.inference_mode()
     def exchange(self, ids=None, start=0, *, close=False, prefill=False, direct_return=False,
-                 single_token_moe=False):
+                 single_token_moe=False, profile_submodules=False):
         """Issue a step from rank zero, or receive the next step on a worker."""
-        header = torch.zeros(5, dtype=torch.long)
+        header = torch.zeros(6, dtype=torch.long)
         if self.rank == 0:
             if not close and not ids:
                 raise ValueError("A Flash step requires at least one token")
-            header[:] = torch.tensor([-1 if close else len(ids), start, prefill, direct_return, single_token_moe])
+            header[:] = torch.tensor([-1 if close else len(ids), start, prefill, direct_return, single_token_moe,
+                                      profile_submodules])
         if self.world_size > 1:
             dist.broadcast(header, 0)
-        length, start, prefill, direct_return, single_token_moe = header.tolist()
+        length, start, prefill, direct_return, single_token_moe, profile_submodules = header.tolist()
         if length == -1:
             return None
         if self.device.type == "cuda":
@@ -206,8 +254,13 @@ class Pipeline:
             inputs = carrier.view(torch.bfloat16).to(self.device)
             self.timeline.record("boundary_upload_submit", call=self.call)
         device_intervals = [] if self.device.type == "cuda" else None
+        submodule_intervals = [] if profile_submodules and device_intervals is not None else None
+        self.stage.profile_intervals = submodule_intervals
         self.stage.single_token_moe = bool(single_token_moe and phase == "decode")
-        output = self.stage.transform(inputs, start, self.timeline, self.call, device_intervals)
+        try:
+            output = self.stage.transform(inputs, start, self.timeline, self.call, device_intervals)
+        finally:
+            self.stage.profile_intervals = None
         self.timeline.record("stage_submit_return", call=self.call)
         answer = torch.zeros(1, dtype=torch.int64)
         if self.rank + 1 == self.world_size:
@@ -224,6 +277,9 @@ class Pipeline:
             self.timeline.record("boundary_send_return", call=self.call)
         for index, begin, end in device_intervals or ():
             self.timeline.record("layer_device_elapsed", layer=index, call=self.call, phase=phase,
+                                 milliseconds=begin.elapsed_time(end))
+        for index, name, begin, end in submodule_intervals or ():
+            self.timeline.record("submodule_device_elapsed", layer=index, name=name, call=self.call, phase=phase,
                                  milliseconds=begin.elapsed_time(end))
         if self.world_size > 1:
             self.timeline.record("token_return_enter", call=self.call, direct=bool(direct_return))
@@ -253,4 +309,8 @@ def rendezvous(output):
     device = torch.device("cuda", local)
     torch.cuda.set_device(device)
     dist.init_process_group("gloo", timeout=timedelta(minutes=12))
-    return rank, world, device, Timeline(Path(output) / f"rank-{rank:02d}.jsonl", rank)
+    startup_id = torch.tensor([randbits(62) if rank == 0 else 0], dtype=torch.long)
+    dist.broadcast(startup_id, src=0)
+    trace = Timeline(Path(output) / f"rank-{rank:02d}.jsonl", rank)
+    trace.startup_id = startup_id.item()
+    return rank, world, device, trace

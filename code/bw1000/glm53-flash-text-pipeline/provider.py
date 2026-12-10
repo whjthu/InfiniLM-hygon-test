@@ -24,6 +24,7 @@ class FlashProvider:
         self.prefill_chunk = prefill_chunk
         self.direct_return = False
         self.single_token_moe = False
+        self.profile_submodules = False
         self.step_timeout = None
         self.request_timeout = None
         self.accepting = True
@@ -69,7 +70,8 @@ class FlashProvider:
     async def _exchange(self, ids, position, timeout, *, prefill=False):
         task = asyncio.create_task(asyncio.to_thread(self.pipeline.exchange, ids, position,
                                                      prefill=prefill, direct_return=self.direct_return,
-                                                     single_token_moe=self.single_token_moe))
+                                                     single_token_moe=self.single_token_moe,
+                                                     profile_submodules=self.profile_submodules))
         try:
             return await asyncio.wait_for(asyncio.shield(task), timeout)
         except (asyncio.TimeoutError, asyncio.CancelledError):

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import torch.distributed as dist
 
-from pipeline import Pipeline, rendezvous
+from pipeline import Pipeline, rendezvous, startup_ready
 
 
 def serve(model, output, host, port, max_context, max_tokens, prefill_chunk):
@@ -16,7 +16,7 @@ def serve(model, output, host, port, max_context, max_tokens, prefill_chunk):
             raise ValueError("The complete BF16 checkpoint expects 16 pipeline ranks")
         pipeline = Pipeline(model, rank, world, device, trace)
         pipeline.warmup([min(16, max_context - max_tokens)])
-        dist.barrier()
+        startup_ready(output, rank, world, trace)
         trace.record("engine_ready", world=world)
         if rank:
             pipeline.worker()

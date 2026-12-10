@@ -1,0 +1,194 @@
+"""Join benchmark SSE evidence with startup, rank, and token timelines."""
+
+import argparse
+from collections import defaultdict
+import csv
+import hashlib
+import json
+from pathlib import Path
+import statistics
+
+from summarize import ms, quantile
+
+
+def percentiles(values):
+    return {f"p{p}": quantile(values, p / 100) for p in (50, 95, 99)}
+
+
+def trace_files(directory):
+    report_file = directory / "report.json"
+    report = json.loads(report_file.read_bytes()) if report_file.exists() else None
+    def read(path):
+        data = path.read_bytes()
+        if report is not None:
+            digest = report["timeline"][path.name]
+            if len(data) != digest["bytes"] or hashlib.sha256(data).hexdigest() != digest["sha256"]:
+                raise ValueError(f"Trace integrity failed for {path.name}")
+        if data and not data.endswith(b"\n"):
+            if report is not None:
+                raise ValueError(f"Incomplete terminal JSONL record in {path.name}")
+            data = data.rsplit(b"\n", 1)[0] if b"\n" in data else b""
+        return [json.loads(line) for line in data.splitlines()]
+    timeline = [row for path in sorted(directory.glob("rank-*.jsonl")) for row in read(path)]
+    http_file = directory / "benchmark-http.jsonl"
+    http = read(http_file) if http_file.exists() else []
+    return timeline, http, report
+
+
+def startup_metrics(rows):
+    ranks = defaultdict(dict)
+    for item in rows:
+        event = item["event"]
+        if event in {"device", "weights_enter", "weights_return", "warmup_enter", "warmup_return", "engine_ready"}:
+            ranks[item["rank"]][event] = item
+    result = []
+    for rank, events in sorted(ranks.items()):
+        start = events.get("weights_enter", {})
+        end = events.get("weights_return", {})
+        ready = events.get("engine_ready", {})
+        result.append({"rank": rank, "layers": start.get("layers"), "device": events.get("device"),
+                       "weight_start_utc": start.get("utc"), "weight_done_utc": end.get("utc"),
+                       "weight_bytes": end.get("source_tensor_bytes"), "allocation_bytes": end.get("device_allocated_bytes"),
+                       "weight_seconds": (end["mono_ns"] - start["mono_ns"]) / 1e9 if start and end else None,
+                       "ready_utc": ready.get("utc")})
+    return result
+
+
+def requests_metrics(timeline, http):
+    server = defaultdict(dict)
+    steps = {}
+    layers = defaultdict(list)
+    submodules = defaultdict(list)
+    transfer = defaultdict(dict)
+    for row in timeline:
+        event = row["event"]
+        rank = row["rank"]
+        call = row.get("call")
+        if row.get("request") is not None and event.startswith("http_"):
+            current = server[row["request"]]
+            if event == "http_token_emit":
+                current.setdefault("tokens", []).append(row)
+            else:
+                current[event] = row
+        if event == "step_enter" and rank == 0:
+            steps[call] = row
+        if event == "layer_device_elapsed":
+            layers[call].append(row)
+        if event == "submodule_device_elapsed":
+            submodules[call].append(row)
+        if event in ("boundary_send_enter", "boundary_send_return", "token_return_enter", "token_return_exit"):
+            transfer[call, rank][event] = row
+
+    output = []
+    for client in http:
+        events = server[client["request"]]
+        tokens = events.get("tokens", [])
+        admitted = events.get("http_request_admitted")
+        dispatched = events.get("http_request_dispatched")
+        returned = events.get("http_request_return")
+        row = {key: value for key, value in client.items() if key not in ("text", "chunks")}
+        if admitted and row["input_tokens"] != admitted["input_tokens"]:
+            raise ValueError(f"Client and server tokenization differ for {client['id']}")
+        if returned and len(tokens) != returned["output_tokens"]:
+            raise ValueError(f"Incomplete token timeline for {client['id']}")
+        gaps = [ms(b["mono_ns"] - a["mono_ns"]) for a, b in zip(tokens, tokens[1:])]
+        row.update(tokens=[item["token"] for item in tokens], output_tokens=len(tokens), server_itl_ms=percentiles(gaps),
+                   decode_tokens_per_second=1000 / statistics.mean(gaps) if gaps else None,
+                   server_queue_ms=ms(dispatched["mono_ns"] - admitted["mono_ns"]) if dispatched and admitted else None,
+                   server_ttft_ms=ms(tokens[0]["mono_ns"] - admitted["mono_ns"]) if tokens and admitted else None,
+                   client_first_sse_ms=ms(client["chunks"][0]["elapsed_ns"]) if client["chunks"] else None,
+                   client_finished_ms=ms(client["done_ns"] - client["sent_ns"]))
+        if not dispatched or not returned:
+            output.append(row)
+            continue
+        by_layer = defaultdict(list)
+        by_submodule = defaultdict(list)
+        boundary = defaultdict(list)
+        chunks = []
+        for call in range(dispatched["first_call"], returned["last_call"] + 1):
+            call_record = steps.get(call)
+            if call_record is None:
+                continue
+            phase = call_record["phase"]
+            if phase == "prefill":
+                chunks.append(call_record["length"])
+            for event in layers[call]:
+                kind = "DSA" if event["layer"] % 4 == 3 else "KDA"
+                by_layer[phase, kind].append(event["milliseconds"])
+            for event in submodules[call]:
+                name = event["name"]
+                if name == "attention":
+                    name = "dsa" if event["layer"] % 4 == 3 else "kda"
+                by_submodule[phase, name].append(event["milliseconds"])
+            for rank in range(16):
+                span = transfer[call, rank]
+                sent = span.get("boundary_send_enter")
+                completed = span.get("boundary_send_return")
+                if sent and completed:
+                    boundary[phase, "cross_node" if rank == 7 else "same_node"].append(
+                        ms(completed["mono_ns"] - sent["mono_ns"]))
+                if rank == 15 and "token_return_enter" in span and "token_return_exit" in span:
+                    boundary[phase, "final_rank_token_return"].append(
+                        ms(span["token_return_exit"]["mono_ns"] - span["token_return_enter"]["mono_ns"]))
+        row["prefill_chunks"] = chunks
+        row["layer_event_ms"] = {f"{phase}_{kind}": {"n": len(values), "sum": sum(values), **percentiles(values)}
+                                 for (phase, kind), values in by_layer.items()}
+        row["submodule_event_ms"] = {f"{phase}_{name}": {"n": len(values), "sum": sum(values), **percentiles(values)}
+                                     for (phase, name), values in by_submodule.items()}
+        row["transport_ms"] = {f"{phase}_{kind}": {"n": len(values), **percentiles(values)}
+                               for (phase, kind), values in boundary.items()}
+        if row["success"] and sum(chunks) != row["input_tokens"]:
+            raise ValueError(f"Missing prefill chunks for {client['id']}")
+        output.append(row)
+    return output
+
+
+def workload_summary(requests, devices):
+    groups = defaultdict(list)
+    for req in requests:
+        groups[req["group"], req["variant"], req["prefill_chunk"]].append(req)
+    result = []
+    for (name, variant, chunk), samples in sorted(groups.items()):
+        ok = [row for row in samples if row["success"]]
+        starts, ends = sorted((row["sent_ns"], row["done_ns"]) for row in samples), []
+        for begin, end in starts:
+            if ends and begin <= ends[-1][1]:
+                ends[-1] = (ends[-1][0], max(ends[-1][1], end))
+            else:
+                ends.append((begin, end))
+        active = sum(end - begin for begin, end in ends) / 1e9
+        rates = [row["decode_tokens_per_second"] for row in ok if row["decode_tokens_per_second"] is not None]
+        output = sum(row["output_tokens"] for row in ok)
+        result.append({"group": name, "variant": variant, "chunk": chunk, "ok": len(ok), "attempted": len(samples),
+                       "active_seconds": active, "output_tokens": output, "output_tokens_per_second": output / active,
+                       "output_tokens_per_second_per_dcu": output / active / devices,
+                       "decode_tokens_per_second": percentiles(rates),
+                       "client_first_sse_ms": percentiles([row["client_first_sse_ms"] for row in ok]),
+                       "queue_ms": percentiles([row["server_queue_ms"] for row in ok]),
+                       "requests_above_15_decode_tokens_per_second": sum(rate > 15 for rate in rates)})
+    return result
+
+
+def main(directory, destination):
+    timeline, clients, report = trace_files(directory)
+    startup = startup_metrics(timeline)
+    requests = requests_metrics(timeline, clients)
+    summary = {"native": report["native"] if report else None, "terminal_evidence_verified": report is not None,
+               "passed": report["passed"] if report else None, "startup": startup, "requests": requests,
+               "groups": workload_summary(requests, 16)}
+    destination.mkdir(parents=True, exist_ok=True)
+    (destination / "benchmark-summary.json").write_text(json.dumps(summary, ensure_ascii=False, allow_nan=False, indent=2),
+                                                        encoding="utf-8")
+    if timeline:
+        with (destination / "timeline.csv").open("w", encoding="utf-8-sig", newline="") as out:
+            writer = csv.DictWriter(out, sorted({key for row in timeline for key in row}))
+            writer.writeheader()
+            writer.writerows(sorted(timeline, key=lambda row: (row["utc"], row["rank"])))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("evidence", type=Path)
+    parser.add_argument("output", type=Path)
+    arguments = parser.parse_args()
+    main(arguments.evidence, arguments.output)
