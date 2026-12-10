@@ -124,6 +124,24 @@ class Pipeline:
         timeline.record("weights_return", **loaded)
 
     @torch.inference_mode()
+    def warmup(self, lengths):
+        """Compile the local stage concurrently with the other stages."""
+        for length in dict.fromkeys(lengths):
+            self.timeline.record("warmup_enter", length=length)
+            if self.rank == 0:
+                prompt = torch.zeros((1, length), dtype=torch.long, device=self.device)
+                next_token = torch.zeros((1, 1), dtype=torch.long, device=self.device)
+            else:
+                shape = (1, length, self.cfg.hc_mult, self.cfg.hidden_size)
+                prompt = torch.zeros(shape, dtype=torch.bfloat16, device=self.device)
+                next_token = prompt[:, :1].contiguous()
+            self.stage.transform(prompt, 0)
+            self.stage.transform(next_token, length)
+            torch.cuda.synchronize(self.device)
+            self.stage.reset()
+            self.timeline.record("warmup_return", length=length)
+
+    @torch.inference_mode()
     def exchange(self, ids=None, start=0, *, close=False):
         """Issue a step from rank zero, or receive the next step on a worker."""
         header = torch.zeros(2, dtype=torch.long)

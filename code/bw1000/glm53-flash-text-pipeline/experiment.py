@@ -12,11 +12,15 @@ import torch
 import torch.distributed as dist
 print("FLASH_RUNTIME importing transformers GLM5Next", flush=True)
 from safetensors.torch import save_file
+from transformers import AutoTokenizer
 from transformers.models.glm5_next.modeling_glm5_next import Glm5NextTextModel
 print("FLASH_RUNTIME importing pipeline", flush=True)
 
 from checkpoint import TEXT, load_config, raw_name, read_index, split_layers
 from pipeline import Pipeline, Stage, Timeline, rendezvous
+
+
+QUESTIONS = ["请用一句话回答：2 加 2 等于几？", "What is the capital of France? Answer briefly."]
 
 
 def tiny_raw(directory):
@@ -143,9 +147,8 @@ def http_probe(model, pipeline, output, limit, trace):
             else:
                 raise TimeoutError("InfiniLM HTTP server did not become ready")
             trace.record("http_ready", port=server.port)
-            questions = ["请用一句话回答：2 加 2 等于几？", "What is the capital of France? Answer briefly."]
             answers = []
-            for question in questions:
+            for question in QUESTIONS:
                 payload = {"messages": [{"role": "user", "content": question}],
                            "max_tokens": limit, "temperature": 0.0, "top_k": 1, "stream": True}
                 req = Request(base + "/v1/chat/completions", data=json.dumps(payload).encode(),
@@ -173,7 +176,7 @@ def http_probe(model, pipeline, output, limit, trace):
                                             "request": row["id"], "sse_chunks": chunks,
                                             "request_elapsed_ns": time.monotonic_ns() - started})
                             trace.record("http_client_return", request=row["id"], chunks=len(chunks))
-            if len(answers) != len(questions) or not all(x["text"].strip() for x in answers):
+            if len(answers) != len(QUESTIONS) or not all(x["text"].strip() for x in answers):
                 raise RuntimeError(f"Missing Flash HTTP completions: {answers}")
             (output / "answers.json").write_text(json.dumps(answers, ensure_ascii=False, indent=2) + "\n")
         finally:
@@ -187,6 +190,19 @@ def full(model, output, limit):
     rank, world, device, trace = rendezvous(output)
     try:
         pipeline = Pipeline(model, rank, world, device, trace)
+        lengths = torch.zeros(len(QUESTIONS), dtype=torch.long)
+        if rank == 0:
+            tokenizer = AutoTokenizer.from_pretrained(str(model), local_files_only=True)
+            if not tokenizer.chat_template and (model / "chat_template.jinja").is_file():
+                tokenizer.chat_template = (model / "chat_template.jinja").read_text(encoding="utf-8")
+            for index, question in enumerate(QUESTIONS):
+                formatted = tokenizer.apply_chat_template([{"role": "user", "content": question}], tokenize=False,
+                                                          enable_thinking=False, add_generation_prompt=True)
+                lengths[index] = len(tokenizer.encode(formatted, add_special_tokens=False))
+        dist.broadcast(lengths, src=0)
+        if not all(1 <= length <= 128 - limit for length in lengths.tolist()):
+            raise ValueError("Warmup prompt does not fit the qualification context")
+        pipeline.warmup(lengths.tolist())
         dist.barrier()
         trace.record("engine_ready", world=world)
         if rank:
