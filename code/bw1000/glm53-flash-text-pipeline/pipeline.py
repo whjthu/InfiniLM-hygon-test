@@ -59,7 +59,7 @@ def single_token_experts(experts, hidden, indices, weights):
         if expert == experts.num_experts:
             continue
         intermediate = experts._apply_gate(F.linear(hidden, experts.gate_up_proj[expert]))
-        result = F.linear(intermediate, experts.down_proj[expert]) * weights[0, slot]
+        result = F.linear(intermediate, experts.down_proj[expert]) * weights[:, slot:slot + 1]
         output.add_(result.to(output.dtype))
     return output
 

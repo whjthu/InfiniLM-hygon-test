@@ -169,13 +169,30 @@ def workload_summary(requests, devices):
     return result
 
 
+def paired_decode(requests):
+    rows = [row for row in requests if row["group"] == "decode_ab" and row["success"]]
+    baseline = {row["id"]: row for row in rows if row["variant"] == "baseline"}
+    pairs = []
+    for row in rows:
+        other = baseline.get(row["id"])
+        if other is None or row["variant"] == "baseline":
+            continue
+        left = other["decode_tokens_per_second"]
+        right = row["decode_tokens_per_second"]
+        pairs.append({"id": row["id"], "variant": row["variant"], "same_tokens": row["tokens"] == other["tokens"],
+                      "speedup": right / left if left and right else None,
+                      "baseline_tok_s": left, "variant_tok_s": right,
+                      "baseline_tokens": other["output_tokens"], "variant_tokens": row["output_tokens"]})
+    return pairs
+
+
 def main(directory, destination):
     timeline, clients, report = trace_files(directory)
     startup = startup_metrics(timeline)
     requests = requests_metrics(timeline, clients)
     summary = {"native": report["native"] if report else None, "terminal_evidence_verified": report is not None,
                "passed": report["passed"] if report else None, "startup": startup, "requests": requests,
-               "groups": workload_summary(requests, 16)}
+               "groups": workload_summary(requests, 16), "paired_decode": paired_decode(requests)}
     destination.mkdir(parents=True, exist_ok=True)
     (destination / "benchmark-summary.json").write_text(json.dumps(summary, ensure_ascii=False, allow_nan=False, indent=2),
                                                         encoding="utf-8")
