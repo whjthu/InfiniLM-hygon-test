@@ -1,0 +1,116 @@
+{
+  "task": {
+    "created_at": "2026-12-10T18:09:16.254556+00:00",
+    "initial_manifest_digest": "05d1b02894faaefb9233c7d8de012a9078670b6941d9b3ee9de7df5312452a10",
+    "issues": {},
+    "label_revision": 1,
+    "labels": {
+      "domain": "inference",
+      "lane": "parity",
+      "model": "glm53-flash"
+    },
+    "name": "GLM-5.3-Flash InfiniLM pipeline parity v2",
+    "next_stage": null,
+    "owner": "local-business",
+    "project": "code-training",
+    "request_digest": "444a619d1bb385a7d9315dcf8236020d8ee26547fd4607c89dd682dcad91d039",
+    "resource_decisions": [],
+    "revision": 1,
+    "stages": {
+      "check": {
+        "attempt_id": "mp-ec81a5f3e3904ac69288c120361b0bd8",
+        "cluster": "hpc",
+        "finished_at": "2026-12-10T18:13:23.940723+00:00",
+        "index": 1,
+        "native_id": "1371782.589",
+        "state": "succeeded",
+        "terminal": true
+      }
+    },
+    "state": "succeeded",
+    "task_id": "t-444a619d1bb385a7d9315dcf8236020d",
+    "task_type": "technical",
+    "updated_at": "2026-12-10T18:13:23.997113+00:00"
+  },
+  "placement": {
+    "attempt_id": "mp-ec81a5f3e3904ac69288c120361b0bd8",
+    "expired_node_recovery": {},
+    "nodes": [
+      "f14r3n16"
+    ],
+    "observed_epoch": 1796926183.7782836,
+    "parent": "1371782",
+    "resources": {
+      "cpus_per_node": 64,
+      "devices_per_node": 8,
+      "minutes": 5,
+      "nodes": 1
+    }
+  },
+  "receipt": {
+    "schema_version": 1,
+    "attempt_id": "mp-ec81a5f3e3904ac69288c120361b0bd8",
+    "stage": "check",
+    "outcome": "succeeded",
+    "artifacts": [
+      {
+        "id": "verification-report",
+        "version": "v1",
+        "sha256": "10c5e708a23d4c33219e0030baf80370051b9ac84e2d2560ead3bc3d5a79051e"
+      }
+    ],
+    "conclusion": "Flash parity check passed: True"
+  },
+  "report": {
+    "mode": "parity",
+    "passed": true,
+    "nodes": [
+      {
+        "rank": 0,
+        "hostname": "f14r3n16",
+        "rc": 0,
+        "elapsed_seconds": 184.11714785452932,
+        "log_tail": "WARNING: Could not find any rocm files on this host!\nWARNING: /opt/hyhal/lib/cmake/rocm_smi doesn't exist, please install the latest driver(version >= 6.3.15)\nThe rocm_smi_lib will be used in default\nFLASH_RUNTIME importing torch\nFLASH_RUNTIME importing transformers GLM5Next\nCurrent Python version 3.10 is below the recommended 3.11 version. It is recommended to upgrade to Python 3.11 or higher for the best experience.\nFLASH_RUNTIME importing pipeline\n"
+      }
+    ],
+    "result": {
+      "scope": "reduced random GLM-5.3-Flash, official reference and split stages on GPU",
+      "errors": [
+        {
+          "position": 0,
+          "tokens": 8,
+          "stage_vs_reference_max_abs": 0.0,
+          "cache_vs_recomputed_max_abs": 0.0,
+          "argmax": 52
+        },
+        {
+          "position": 8,
+          "tokens": 1,
+          "stage_vs_reference_max_abs": 0.0,
+          "cache_vs_recomputed_max_abs": 0.015625,
+          "argmax": 52
+        },
+        {
+          "position": 9,
+          "tokens": 1,
+          "stage_vs_reference_max_abs": 0.0,
+          "cache_vs_recomputed_max_abs": 0.0126953125,
+          "argmax": 248
+        }
+      ],
+      "reset_passed": true
+    },
+    "timeline": {
+      "parity-events.jsonl": {
+        "sha256": "070229f73f9633f9003a59e76f18d752aa3eb07ed43a1d69d96391c6342e4838",
+        "bytes": 1174
+      }
+    },
+    "native": "1371782.589",
+    "bundle_sha256": "cdfcab23889745f66a42363274fac8c986bef30be312fd197bd0259c323485b0"
+  },
+  "slurm": "1371782.589|COMPLETED|0:0|2026-12-11T02:09:44|2026-12-11T02:12:48|184|1|f14r3n16|cpu=64,gres/dcu=8,mem=240000M,node=1",
+  "trace_portable": {
+    "parity-events.jsonl": "{\"event\": \"parity_enter\", \"rank\": 0, \"mono_ns\": 6946609566396382, \"utc\": \"2026-12-10T18:10:48.680605+00:00\"}\n{\"event\": \"tiny_reference_construct\", \"rank\": 0, \"mono_ns\": 6946609601876405, \"utc\": \"2026-12-10T18:10:48.716083+00:00\"}\n{\"event\": \"tiny_archive_enter\", \"rank\": 0, \"mono_ns\": 6946609836142047, \"utc\": \"2026-12-10T18:10:48.950351+00:00\"}\n{\"event\": \"tiny_comparison_enter\", \"rank\": 0, \"mono_ns\": 6946609925608161, \"utc\": \"2026-12-10T18:10:49.039818+00:00\"}\n{\"event\": \"tiny_comparison_return\", \"rank\": 0, \"mono_ns\": 6946722573959466, \"utc\": \"2026-12-10T18:12:41.688174+00:00\", \"position\": 0, \"tokens\": 8, \"stage_vs_reference_max_abs\": 0.0, \"cache_vs_recomputed_max_abs\": 0.0, \"argmax\": 52}\n{\"event\": \"tiny_comparison_return\", \"rank\": 0, \"mono_ns\": 6946723832684901, \"utc\": \"2026-12-10T18:12:42.946894+00:00\", \"position\": 8, \"tokens\": 1, \"stage_vs_reference_max_abs\": 0.0, \"cache_vs_recomputed_max_abs\": 0.015625, \"argmax\": 52}\n{\"event\": \"tiny_comparison_return\", \"rank\": 0, \"mono_ns\": 6946723969069082, \"utc\": \"2026-12-10T18:12:43.083279+00:00\", \"position\": 9, \"tokens\": 1, \"stage_vs_reference_max_abs\": 0.0, \"cache_vs_recomputed_max_abs\": 0.0126953125, \"argmax\": 248}\n"
+  }
+}

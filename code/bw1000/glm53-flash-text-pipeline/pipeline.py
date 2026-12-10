@@ -1,0 +1,191 @@
+"""Distributed BF16 text provider for the InfiniLM serving process."""
+
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import time
+
+import torch
+import torch.distributed as dist
+from torch import nn
+from transformers.cache_utils import DynamicCache
+from transformers.models.glm5_next.modeling_glm5_next import (
+    Glm5NextTextDecoderLayer, Glm5NextTextHyperHead, Glm5NextTextRMSNorm,
+)
+
+from checkpoint import Copy, TEXT, layer_plan, load_config, parameters, read_index, split_layers, stream_weights
+
+
+class Timeline:
+    def __init__(self, path, rank):
+        self.path = path
+        self.rank = rank
+
+    def record(self, event, **values):
+        row = {"event": event, "rank": self.rank, "mono_ns": time.monotonic_ns(),
+               "utc": datetime.now(timezone.utc).isoformat(), **values}
+        with self.path.open("a", encoding="utf-8") as out:
+            out.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
+
+
+class Stage(nn.Module):
+    def __init__(self, config, indices, first, last, construction_device):
+        super().__init__()
+        self.config = config
+        self.indices = indices
+        self.first = first
+        self.last = last
+        with torch.device(construction_device):
+            self.layers = nn.ModuleList(Glm5NextTextDecoderLayer(config, index) for index in indices)
+            if first:
+                self.embed = nn.Embedding(config.vocab_size, config.hidden_size, config.pad_token_id)
+            if last:
+                self.hc_head = Glm5NextTextHyperHead()
+                self.norm = Glm5NextTextRMSNorm(config.hidden_size, eps=config.rms_norm_eps)
+                self.lm_head = nn.Linear(config.hidden_size, config.vocab_size, bias=False)
+        self.cache = None
+        self.seen = 0
+
+    def load(self, directory, weight_map, device, trace=None):
+        assignments = [(layer, layer_plan(f"{TEXT}layers.{index}.", parameters(layer), weight_map, self.config))
+                       for index, layer in zip(self.indices, self.layers)]
+        if self.first:
+            assignments.append((self.embed, [Copy(f"{TEXT}embed_tokens.weight", "weight")]))
+        if self.last:
+            assignments.extend([(self.norm, [Copy(f"{TEXT}norm.weight", "weight")]),
+                                (self.lm_head, [Copy("lm_head.weight", "weight")])])
+        def progress(shard, count, total):
+            trace.record("weight_shard_return", shard=shard, bytes=count, cumulative_bytes=total)
+
+        result = stream_weights(directory, weight_map, assignments, device, progress if trace is not None else None)
+        for name, target in parameters(self).items():
+            if target.device != device:
+                raise RuntimeError(f"{name} remained on {target.device}")
+        self.eval()
+        return result
+
+    def reset(self):
+        self.cache = DynamicCache(config=self.config)
+        self.seen = 0
+
+    def transform(self, input_tensor, start, trace=None, call=None, device_intervals=None):
+        if start == 0:
+            self.reset()
+        if self.cache is None or start != self.seen:
+            raise ValueError(f"Cache position {self.seen}, received {start}")
+        if self.first:
+            embedding = self.embed(input_tensor)
+            hidden = embedding.unsqueeze(2).expand(-1, -1, self.config.hc_mult, -1).contiguous()
+        else:
+            hidden = input_tensor
+        length = hidden.shape[1]
+        position = torch.arange(start, start + length, device=hidden.device).unsqueeze(0)
+        valid = torch.ones(hidden.shape[:2], dtype=torch.bool, device=hidden.device)
+        previous = None
+        for index, layer in zip(self.indices, self.layers):
+            if trace is not None:
+                trace.record("layer_submit_start", layer=index, call=call, position=start, length=length)
+            if device_intervals is not None:
+                begin, end = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+                begin.record()
+            hidden, previous = layer(hidden, attention_mask=valid, position_ids=position,
+                                     position_embeddings=None, past_key_values=self.cache,
+                                     use_cache=True, prev_topk_indices=previous)
+            if device_intervals is not None:
+                end.record()
+                device_intervals.append((index, begin, end))
+            if trace is not None:
+                trace.record("layer_submit_end", layer=index, call=call, position=start, length=length)
+        self.seen += length
+        if self.last:
+            hidden = self.norm(self.hc_head(hidden[:, -1:]))
+            return self.lm_head(hidden).float()[0, 0]
+        return hidden
+
+
+class Pipeline:
+    def __init__(self, directory, rank, world_size, device, timeline):
+        self.rank = rank
+        self.world_size = world_size
+        self.device = device
+        self.timeline = timeline
+        self.call = 0
+        cfg = load_config(directory)
+        self.cfg = cfg.text_config
+        self.eos = set(self.cfg.eos_token_id if isinstance(self.cfg.eos_token_id, list) else [self.cfg.eos_token_id])
+        indices = split_layers(self.cfg.num_hidden_layers, world_size, rank)
+        self.stage = Stage(self.cfg, indices, rank == 0, rank == world_size - 1, "meta")
+        timeline.record("weights_enter", layers=list(indices), device=str(device))
+        loaded = self.stage.load(directory, read_index(directory), device, timeline)
+        if device.type == "cuda":
+            torch.cuda.synchronize(device)
+            loaded["device_allocated_bytes"] = torch.cuda.memory_allocated(device)
+        timeline.record("weights_return", **loaded)
+
+    @torch.inference_mode()
+    def exchange(self, ids=None, start=0, *, close=False):
+        """Issue a step from rank zero, or receive the next step on a worker."""
+        header = torch.zeros(2, dtype=torch.long)
+        if self.rank == 0:
+            if not close and not ids:
+                raise ValueError("A Flash step requires at least one token")
+            header[:] = torch.tensor([-1 if close else len(ids), start])
+        if self.world_size > 1:
+            dist.broadcast(header, 0)
+        length, start = header.tolist()
+        if length == -1:
+            return None
+        if self.device.type == "cuda":
+            torch.cuda.set_device(self.device)
+        self.call += 1
+        phase = "prefill" if start == 0 else "decode"
+        self.timeline.record("step_enter", call=self.call, phase=phase, position=start, length=length)
+        if self.rank == 0:
+            inputs = torch.tensor([ids], dtype=torch.long, device=self.device)
+        else:
+            carrier = torch.empty((1, length, self.cfg.hc_mult, self.cfg.hidden_size * 2), dtype=torch.uint8)
+            dist.recv(carrier, self.rank - 1)
+            self.timeline.record("boundary_recv", call=self.call, bytes=carrier.nbytes)
+            inputs = carrier.view(torch.bfloat16).to(self.device)
+        device_intervals = [] if self.device.type == "cuda" else None
+        output = self.stage.transform(inputs, start, self.timeline, self.call, device_intervals)
+        self.timeline.record("stage_submit_return", call=self.call)
+        answer = torch.zeros(1, dtype=torch.int64)
+        if self.rank + 1 == self.world_size:
+            if torch.isfinite(output).all().item():
+                answer[0] = output.argmax().item()
+            else:
+                answer[0] = -1
+        else:
+            if output.dtype != torch.bfloat16:
+                raise ValueError(f"Expected BF16 pipeline boundary, got {output.dtype}")
+            carrier = output.contiguous().cpu().view(torch.uint8)
+            self.timeline.record("boundary_send_enter", call=self.call, bytes=carrier.nbytes)
+            dist.send(carrier, self.rank + 1)
+            self.timeline.record("boundary_send_return", call=self.call)
+        for index, begin, end in device_intervals or ():
+            self.timeline.record("layer_device_elapsed", layer=index, call=self.call, phase=phase,
+                                 milliseconds=begin.elapsed_time(end))
+        if self.world_size > 1:
+            dist.broadcast(answer, self.world_size - 1)
+        token = answer.item()
+        if token < 0:
+            raise RuntimeError("Flash produced non-finite logits")
+        self.timeline.record("step_return", call=self.call, phase=phase, token=token)
+        return token
+
+    def worker(self):
+        while self.exchange() is not None:
+            pass
+
+
+def rendezvous(output):
+    from datetime import timedelta
+
+    torch.set_num_threads(2)
+    rank, world, local = (int(os.environ[key]) for key in ("RANK", "WORLD_SIZE", "LOCAL_RANK"))
+    device = torch.device("cuda", local)
+    torch.cuda.set_device(device)
+    dist.init_process_group("gloo", timeout=timedelta(minutes=12))
+    return rank, world, device, Timeline(Path(output) / f"rank-{rank:02d}.jsonl", rank)
