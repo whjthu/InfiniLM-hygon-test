@@ -3,6 +3,7 @@
 import argparse
 from collections import defaultdict
 import csv
+from datetime import datetime, timedelta
 import hashlib
 import json
 from pathlib import Path
@@ -146,9 +147,10 @@ def requests_metrics(timeline, http):
 def workload_summary(requests, devices):
     groups = defaultdict(list)
     for req in requests:
-        groups[req["group"], req["variant"], req["prefill_chunk"]].append(req)
+        band = req.get("budget") or (req["input_tokens"] if req["group"] == "long_quality_subset" else 0)
+        groups[req["group"], req["variant"], req["prefill_chunk"], band].append(req)
     result = []
-    for (name, variant, chunk), samples in sorted(groups.items()):
+    for (name, variant, chunk, band), samples in sorted(groups.items()):
         ok = [row for row in samples if row["success"]]
         starts, ends = sorted((row["sent_ns"], row["done_ns"]) for row in samples), []
         for begin, end in starts:
@@ -159,7 +161,8 @@ def workload_summary(requests, devices):
         active = sum(end - begin for begin, end in ends) / 1e9
         rates = [row["decode_tokens_per_second"] for row in ok if row["decode_tokens_per_second"] is not None]
         output = sum(row["output_tokens"] for row in ok)
-        result.append({"group": name, "variant": variant, "chunk": chunk, "ok": len(ok), "attempted": len(samples),
+        result.append({"group": name, "variant": variant, "chunk": chunk, "input_band": band or None,
+                       "ok": len(ok), "attempted": len(samples),
                        "active_seconds": active, "output_tokens": output, "output_tokens_per_second": output / active,
                        "output_tokens_per_second_per_dcu": output / active / devices,
                        "decode_tokens_per_second": percentiles(rates),
@@ -186,17 +189,54 @@ def paired_decode(requests):
     return pairs
 
 
+def paired_prefill(requests):
+    cases = defaultdict(dict)
+    for row in requests:
+        if row["group"] == "long_prefill" and row["success"]:
+            cases[row["id"]][row["prefill_chunk"]] = row
+    pairs = []
+    for identifier, sizes in sorted(cases.items()):
+        if 256 in sizes and 512 in sizes:
+            left, right = sizes[256], sizes[512]
+            start, end = left["client_first_sse_ms"], right["client_first_sse_ms"]
+            pairs.append({"id": identifier, "input_tokens": left["input_tokens"], "ttft_256_ms": start,
+                          "ttft_512_ms": end, "speedup": start / end, "same_tokens": left["tokens"] == right["tokens"]})
+    return pairs
+
+
+def client_events(timeline, clients):
+    if not clients:
+        return []
+    anchor = next(row for row in timeline if row["rank"] == 0)
+    utc = datetime.fromisoformat(anchor["utc"])
+    def event(client, name, mono_ns, **values):
+        stamp = utc + timedelta(microseconds=(mono_ns - anchor["mono_ns"]) / 1000)
+        return {"event": name, "rank": 0, "mono_ns": mono_ns, "utc": stamp.isoformat(),
+                "request": client["request"], "case": client["id"], "group": client["group"], **values}
+    rows = []
+    for client in clients:
+        rows.append(event(client, "client_request_send", client["sent_ns"]))
+        for index, chunk in enumerate(client["chunks"]):
+            rows.append(event(client, "client_sse_content", client["sent_ns"] + chunk["elapsed_ns"],
+                              chunk_index=index, characters=chunk.get("characters")))
+        rows.append(event(client, "client_request_end", client["done_ns"], finish=client.get("finish"),
+                          terminal=client.get("terminal"), success=client["success"]))
+    return rows
+
+
 def main(directory, destination):
     timeline, clients, report = trace_files(directory)
     startup = startup_metrics(timeline)
     requests = requests_metrics(timeline, clients)
     summary = {"native": report["native"] if report else None, "terminal_evidence_verified": report is not None,
                "passed": report["passed"] if report else None, "startup": startup, "requests": requests,
-               "groups": workload_summary(requests, 16), "paired_decode": paired_decode(requests)}
+               "groups": workload_summary(requests, 16), "paired_decode": paired_decode(requests),
+               "paired_prefill": paired_prefill(requests)}
     destination.mkdir(parents=True, exist_ok=True)
     (destination / "benchmark-summary.json").write_text(json.dumps(summary, ensure_ascii=False, allow_nan=False, indent=2),
                                                         encoding="utf-8")
     if timeline:
+        timeline.extend(client_events(timeline, clients))
         with (destination / "timeline.csv").open("w", encoding="utf-8-sig", newline="") as out:
             writer = csv.DictWriter(out, sorted({key for row in timeline for key in row}))
             writer.writeheader()

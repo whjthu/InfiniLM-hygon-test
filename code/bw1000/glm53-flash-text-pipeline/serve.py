@@ -8,7 +8,7 @@ import torch.distributed as dist
 from pipeline import Pipeline, rendezvous, startup_ready
 
 
-def serve(model, output, host, port, max_context, max_tokens, prefill_chunk):
+def serve(model, output, host, port, max_context, max_tokens, prefill_chunk, single_token_moe):
     output.mkdir(parents=True, exist_ok=True)
     rank, world, device, trace = rendezvous(output)
     try:
@@ -26,6 +26,7 @@ def serve(model, output, host, port, max_context, max_tokens, prefill_chunk):
 
             server = FlashInferenceServer(model, pipeline, port=port, max_context=max_context, max_tokens=max_tokens,
                                           prefill_chunk=prefill_chunk)
+            server.engine.single_token_moe = single_token_moe
             server.host = host
             server.start()
         finally:
@@ -44,7 +45,9 @@ if __name__ == "__main__":
     parser.add_argument("--max-context", type=int, default=128)
     parser.add_argument("--max-tokens", type=int, default=16)
     parser.add_argument("--prefill-chunk", type=int, default=128)
+    parser.add_argument("--single-token-moe", action="store_true", help="Reduce routing readbacks for one-token decode")
     args = parser.parse_args()
     if not 0 < args.max_tokens < args.max_context or args.prefill_chunk < 0:
         parser.error("Expected 0 < max-tokens < max-context and a nonnegative prefill-chunk")
-    serve(args.model, args.output, args.host, args.port, args.max_context, args.max_tokens, args.prefill_chunk)
+    serve(args.model, args.output, args.host, args.port, args.max_context, args.max_tokens, args.prefill_chunk,
+          args.single_token_moe)
