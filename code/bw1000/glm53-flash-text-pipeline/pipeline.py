@@ -1,6 +1,9 @@
 """Distributed BF16 text provider for the InfiniLM serving process."""
 
 from datetime import datetime, timezone
+from contextvars import ContextVar
+from functools import wraps
+from inspect import unwrap
 import json
 import os
 from pathlib import Path
@@ -13,11 +16,30 @@ import torch.distributed as dist
 from torch import nn
 from torch.nn import functional as F
 from transformers.cache_utils import DynamicCache
+from transformers.models.glm5_next import modeling_glm5_next as flash_model
 from transformers.models.glm5_next.modeling_glm5_next import (
     Glm5NextTextDecoderLayer, Glm5NextTextHyperHead, Glm5NextTextRMSNorm,
 )
 
 from checkpoint import Copy, TEXT, layer_plan, load_config, parameters, read_index, split_layers, stream_weights
+
+
+REFERENCE_CONV_CONTEXT = 8192
+use_reference_causal_conv = ContextVar("use_reference_causal_conv", default=False)
+
+
+def guarded_causal_conv(current):
+    reference = unwrap(current)
+
+    @wraps(current)
+    def dispatch(*args, **kwargs):
+        implementation = reference if use_reference_causal_conv.get() else current
+        return implementation(*args, **kwargs)
+
+    return dispatch
+
+
+flash_model.causal_conv1d_fn = guarded_causal_conv(flash_model.causal_conv1d_fn)
 
 
 class Timeline:
@@ -243,7 +265,9 @@ class Pipeline:
             torch.cuda.set_device(self.device)
         self.call += 1
         phase = "prefill" if prefill or start == 0 else "decode"
-        self.timeline.record("step_enter", call=self.call, phase=phase, position=start, length=length)
+        reference_conv = phase == "prefill" and length > 1 and start + length > REFERENCE_CONV_CONTEXT
+        self.timeline.record("step_enter", call=self.call, phase=phase, position=start, length=length,
+                             reference_causal_conv=reference_conv)
         if self.rank == 0:
             inputs = torch.tensor([ids], dtype=torch.long, device=self.device)
         else:
@@ -257,9 +281,11 @@ class Pipeline:
         submodule_intervals = [] if profile_submodules and device_intervals is not None else None
         self.stage.profile_intervals = submodule_intervals
         self.stage.single_token_moe = bool(single_token_moe and phase == "decode")
+        conv_dispatch = use_reference_causal_conv.set(reference_conv)
         try:
             output = self.stage.transform(inputs, start, self.timeline, self.call, device_intervals)
         finally:
+            use_reference_causal_conv.reset(conv_dispatch)
             self.stage.profile_intervals = None
         self.timeline.record("stage_submit_return", call=self.call)
         answer = torch.zeros(1, dtype=torch.int64)
@@ -294,6 +320,10 @@ class Pipeline:
         if token < 0 and (self.rank == 0 or not direct_return):
             raise RuntimeError("Flash produced non-finite logits")
         self.timeline.record("step_return", call=self.call, phase=phase, token=token)
+        if reference_conv and self.device.type == "cuda":
+            self.timeline.record("long_prefill_memory", call=self.call, position=start, length=length,
+                                 peak_allocated_bytes=torch.cuda.max_memory_allocated(self.device),
+                                 peak_reserved_bytes=torch.cuda.max_memory_reserved(self.device))
         return token
 
     def worker(self):

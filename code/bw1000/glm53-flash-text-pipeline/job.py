@@ -91,7 +91,7 @@ def run(mode, bundle, checksum, request_path):
         log = output / f"launcher-{rank}.log"
         with log.open("wb") as stream:
             try:
-                timeout = {"parity": 235, "full": 1100, "bench": 3780}[mode]
+                timeout = {"parity": 235, "full": 1100, "bench": 3780, "long": 2880}[mode]
                 process = subprocess.run(base + [setup, "flash-pipeline", str(overlay), str(offline), str(root)] + args,
                                          stdout=stream, stderr=stream, timeout=timeout)
                 rc = process.returncode
@@ -110,7 +110,8 @@ def run(mode, bundle, checksum, request_path):
                     break
                 time.sleep(1)
         files = sorted(output.glob("*.jsonl"))
-        result_file = {"parity": "parity.json", "full": "answers.json", "bench": "benchmark.json"}[mode]
+        result_file = {"parity": "parity.json", "full": "answers.json", "bench": "benchmark.json",
+                       "long": "benchmark.json"}[mode]
         observed = output / result_file
         peer = [json.loads(peer_path.read_bytes())] if peer_path.is_file() else []
         passed = observed.is_file() and len(peer) == nodes - 1 and all(item["rc"] == 0 for item in [node, *peer])
@@ -137,7 +138,7 @@ def run(mode, bundle, checksum, request_path):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=("parity", "full", "bench"))
+    p.add_argument("mode", choices=("parity", "full", "bench", "long"))
     p.add_argument("bundle", type=Path)
     p.add_argument("checksum")
     p.add_argument("request", type=Path)

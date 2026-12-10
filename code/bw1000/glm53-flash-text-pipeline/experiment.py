@@ -202,7 +202,7 @@ def http_probe(model, pipeline, output, limit, trace):
                 raise TimeoutError("InfiniLM HTTP server did not close")
 
 
-def full(model, output, limit, corpus=None):
+def full(model, output, limit, corpus=None, *, full_only=False):
     rank, world, device, trace = rendezvous(output)
     try:
         pipeline = Pipeline(model, rank, world, device, trace, profile_submodules=corpus is not None)
@@ -220,7 +220,7 @@ def full(model, output, limit, corpus=None):
             else:
                 from benchmark import run_benchmark
 
-                run_benchmark(model, pipeline, output, trace, corpus)
+                run_benchmark(model, pipeline, output, trace, corpus, full_only=full_only)
         finally:
             pipeline.exchange(close=True)
     finally:
@@ -230,7 +230,7 @@ def full(model, output, limit, corpus=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("parity", "full", "bench"))
+    parser.add_argument("mode", choices=("parity", "full", "bench", "long"))
     parser.add_argument("model", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--limit", type=int, default=16)
@@ -238,5 +238,5 @@ if __name__ == "__main__":
     if args.mode == "parity":
         parity(args.model, args.output)
     else:
-        corpus = Path(__file__).with_name("workload.json") if args.mode == "bench" else None
-        full(args.model, args.output, args.limit, corpus)
+        corpus = Path(__file__).with_name("workload.json") if args.mode in ("bench", "long") else None
+        full(args.model, args.output, args.limit, corpus, full_only=args.mode == "long")

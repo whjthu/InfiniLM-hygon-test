@@ -77,7 +77,7 @@ def call_http(base, entry, limit):
     return row
 
 
-def suite(base, server, output, corpus, trace):
+def suite(base, server, output, corpus, trace, full_only):
     tokenizer = server.engine.tokenizer
     chat = [{**row, "input_tokens": prompt_tokens(tokenizer, row["prompt"])} for row in corpus["chat"]]
     settings = {"baseline": (False, False), "direct_return": (True, False), "single_token_moe": (False, True),
@@ -119,6 +119,15 @@ def suite(base, server, output, corpus, trace):
 
     if not all(row["success"] for row in group("warmup", "baseline", chat[:1], 2)):
         raise RuntimeError("Benchmark HTTP warmup failed")
+    if full_only:
+        for case in corpus["long"]:
+            prompt, count, _ = long_prompt(tokenizer, case, None)
+            if count + 8 > server.engine.max_context:
+                raise ValueError(f"Complete document {case['id']} exceeds the context limit: {count}")
+            full = {"id": case["id"], "dataset": case["dataset"], "row": case["row"], "domain": case["domain"],
+                    "prompt": prompt, "input_tokens": count, "excerpt": False, "answer": case["answer"]}
+            group("long_quality_subset", "single_token_moe", [full], 8, chunk=512)
+        return
     for variant in ("baseline", "single_token_moe"):
         group("operator_sample", variant, chat[:1], 3)
     # Same inputs and token budget, alternating order across two prompt fixtures.
@@ -151,7 +160,7 @@ def suite(base, server, output, corpus, trace):
                          reason="full_document_exceeds_context_limit")
 
 
-def run_benchmark(model, pipeline, output, trace, corpus_file):
+def run_benchmark(model, pipeline, output, trace, corpus_file, *, full_only=False):
     import uvicorn
     from provider import FlashInferenceServer
 
@@ -182,7 +191,7 @@ def run_benchmark(model, pipeline, output, trace, corpus_file):
                 raise TimeoutError("InfiniLM benchmark server did not become ready")
             trace.record("benchmark_http_ready", corpus_sha256=hashlib.sha256(raw).hexdigest(),
                          context_limit=max_context)
-            suite(base, server, output, corpus, trace)
+            suite(base, server, output, corpus, trace, full_only)
             cases = (output / "benchmark-http.jsonl").read_bytes()
             results = [json.loads(row) for row in cases.splitlines()]
             status = {"cases": len(results), "successful": sum(row["success"] for row in results),

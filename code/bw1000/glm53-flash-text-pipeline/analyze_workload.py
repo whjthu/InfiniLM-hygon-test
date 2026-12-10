@@ -19,6 +19,17 @@ def percentiles(values):
 def trace_files(directory):
     report_file = directory / "report.json"
     report = json.loads(report_file.read_bytes()) if report_file.exists() else None
+    rank_paths = sorted(directory.glob("rank-*.jsonl"))
+    http_file = directory / "benchmark-http.jsonl"
+    if report is not None:
+        captured = {path.name for path in rank_paths}
+        if http_file.exists():
+            captured.add(http_file.name)
+        if captured != set(report["timeline"]):
+            raise ValueError(f"Captured trace files differ from the terminal report: {captured ^ set(report['timeline'])}")
+        if report["passed"] and len(rank_paths) != 16:
+            raise ValueError(f"A successful Flash benchmark needs all 16 rank traces, got {len(rank_paths)}")
+
     def read(path):
         data = path.read_bytes()
         if report is not None:
@@ -30,9 +41,12 @@ def trace_files(directory):
                 raise ValueError(f"Incomplete terminal JSONL record in {path.name}")
             data = data.rsplit(b"\n", 1)[0] if b"\n" in data else b""
         return [json.loads(line) for line in data.splitlines()]
-    timeline = [row for path in sorted(directory.glob("rank-*.jsonl")) for row in read(path)]
-    http_file = directory / "benchmark-http.jsonl"
+    timeline = [row for path in rank_paths for row in read(path)]
     http = read(http_file) if http_file.exists() else []
+    if report is not None and report["passed"]:
+        check = report["result"]
+        if len(http) != check["cases"] or sum(row["success"] for row in http) != check["successful"]:
+            raise ValueError("Terminal client totals differ from the benchmark report")
     return timeline, http, report
 
 
@@ -97,7 +111,7 @@ def requests_metrics(timeline, http):
                    decode_tokens_per_second=1000 / statistics.mean(gaps) if gaps else None,
                    server_queue_ms=ms(dispatched["mono_ns"] - admitted["mono_ns"]) if dispatched and admitted else None,
                    server_ttft_ms=ms(tokens[0]["mono_ns"] - admitted["mono_ns"]) if tokens and admitted else None,
-                   client_first_sse_ms=ms(client["chunks"][0]["elapsed_ns"]) if client["chunks"] else None,
+                   client_first_sse_ms=ms(client["chunks"][0]["elapsed_ns"]) if tokens and client["chunks"] else None,
                    client_finished_ms=ms(client["done_ns"] - client["sent_ns"]))
         if not dispatched or not returned:
             output.append(row)

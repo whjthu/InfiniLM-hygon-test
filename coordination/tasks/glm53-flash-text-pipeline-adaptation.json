@@ -1,6 +1,6 @@
 {
   "owner": "BW1000",
-  "state": "STARTUP_SYNC_REPRODUCED_AND_FIXED_RUN_ACTIVE",
+  "state": "REAL_WEIGHT_PERFORMANCE_MEASURED_LONG_CONTEXT_RECOVERY_READY",
   "model": "zai-org/GLM-5.3-Flash-BF16",
   "revision": "f9fed3bbc82291073373d67452e9f25317ef7577",
   "infiniLM_base": "6b9cfa6b00cc7ca7431bc18e6c97936c4276e83e",
@@ -32,7 +32,17 @@
       "started_at": "2026-12-11T03:15:58+08:00",
       "nodes": ["f14r3n02", "f14r3n03"],
       "bundle_sha256": "8b5c3edcff00031c0d776fec8d81e95a3e96f9aeae751c81fa023ba51c22a1be",
-      "status": "RUNNING"
+      "status": "MAIN_SUITE_PASSED_LONG_CONTEXT_FAILED",
+      "main_requests": {"attempted": 27, "successful": 27, "input_tokens": 30296, "output_tokens": 888},
+      "failure": "Rank 9 aborted with HIP VMFault under long prefill; queue dump identified causal_conv1d_fwd_kernel during the chunk starting at position 30976.",
+      "evidence_archive_sha256": "122a00eee632f3fc16e82d557c4fc2b7e81d79c72951e5feff74f549175f1131"
+    },
+    "long_context_recovery": {
+      "claim": "Re-run the two complete documents on the same two-node official BF16 text topology, using the pinned Transformers reference convolution for long multi-token prefill.",
+      "input_tokens": [35579, 42208],
+      "prefill_chunk": 512,
+      "reference_causal_conv_after_tokens": 8192,
+      "resource_limit": {"cluster": "hpc", "whole_nodes": 2, "dcus_per_node": 8, "minutes": 50}
     }
   }
 }
