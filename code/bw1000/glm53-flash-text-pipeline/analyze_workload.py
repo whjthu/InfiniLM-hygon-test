@@ -72,6 +72,7 @@ def startup_metrics(rows):
 def requests_metrics(timeline, http):
     server = defaultdict(dict)
     steps = {}
+    finished_steps = set()
     layers = defaultdict(list)
     submodules = defaultdict(list)
     transfer = defaultdict(dict)
@@ -87,6 +88,8 @@ def requests_metrics(timeline, http):
                 current[event] = row
         if event == "step_enter" and rank == 0:
             steps[call] = row
+        if event == "step_return" and rank == 0:
+            finished_steps.add(call)
         if event == "layer_device_elapsed":
             layers[call].append(row)
         if event == "submodule_device_elapsed":
@@ -120,6 +123,7 @@ def requests_metrics(timeline, http):
         by_submodule = defaultdict(list)
         boundary = defaultdict(list)
         chunks = []
+        completed_prefill = 0
         for call in range(dispatched["first_call"], returned["last_call"] + 1):
             call_record = steps.get(call)
             if call_record is None:
@@ -127,6 +131,8 @@ def requests_metrics(timeline, http):
             phase = call_record["phase"]
             if phase == "prefill":
                 chunks.append(call_record["length"])
+                if call in finished_steps:
+                    completed_prefill += call_record["length"]
             for event in layers[call]:
                 kind = "DSA" if event["layer"] % 4 == 3 else "KDA"
                 by_layer[phase, kind].append(event["milliseconds"])
@@ -146,13 +152,14 @@ def requests_metrics(timeline, http):
                     boundary[phase, "final_rank_token_return"].append(
                         ms(span["token_return_exit"]["mono_ns"] - span["token_return_enter"]["mono_ns"]))
         row["prefill_chunks"] = chunks
+        row["prefill_completed_tokens"] = completed_prefill
         row["layer_event_ms"] = {f"{phase}_{kind}": {"n": len(values), "sum": sum(values), **percentiles(values)}
                                  for (phase, kind), values in by_layer.items()}
         row["submodule_event_ms"] = {f"{phase}_{name}": {"n": len(values), "sum": sum(values), **percentiles(values)}
                                      for (phase, name), values in by_submodule.items()}
         row["transport_ms"] = {f"{phase}_{kind}": {"n": len(values), **percentiles(values)}
                                for (phase, kind), values in boundary.items()}
-        if row["success"] and sum(chunks) != row["input_tokens"]:
+        if row["success"] and (sum(chunks) != row["input_tokens"] or completed_prefill != row["input_tokens"]):
             raise ValueError(f"Missing prefill chunks for {client['id']}")
         output.append(row)
     return output
@@ -242,10 +249,16 @@ def main(directory, destination):
     timeline, clients, report = trace_files(directory)
     startup = startup_metrics(timeline)
     requests = requests_metrics(timeline, clients)
+    long_memory = defaultdict(lambda: {"peak_allocated_bytes": 0, "peak_reserved_bytes": 0})
+    for event in timeline:
+        if event["event"] == "long_prefill_memory":
+            peak = long_memory[event["rank"]]
+            for name in peak:
+                peak[name] = max(peak[name], event[name])
     summary = {"native": report["native"] if report else None, "terminal_evidence_verified": report is not None,
                "passed": report["passed"] if report else None, "startup": startup, "requests": requests,
                "groups": workload_summary(requests, 16), "paired_decode": paired_decode(requests),
-               "paired_prefill": paired_prefill(requests)}
+               "paired_prefill": paired_prefill(requests), "long_prefill_memory": dict(sorted(long_memory.items()))}
     destination.mkdir(parents=True, exist_ok=True)
     (destination / "benchmark-summary.json").write_text(json.dumps(summary, ensure_ascii=False, allow_nan=False, indent=2),
                                                         encoding="utf-8")
