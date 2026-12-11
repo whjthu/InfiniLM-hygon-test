@@ -1,0 +1,30 @@
+{
+  "owner": "bw1000",
+  "state": "CLAIMED",
+  "task": "Qualify original Qwen4-35B-A3B and Qwen3.8-Flash-Next BF16 weights with native InfiniLM TP8 and collect prefill/decode HIP timelines",
+  "upstream_commit": "6b9cfa6b00cc7ca7431bc18e6c97936c4276e83e",
+  "native_source_sha256": "4d7effc29f1be1900efad740683faf9ec5be8d4358c8187071ebddc84dd3685c",
+  "engine_sha256": "73fe8e8fc2c0dbfaad5fa70c46728e3f89b069d8a33a5afdc97775938fc855f6",
+  "constructor_task": "t-7d3147181d6b455e73dc3a8cd7aa0126",
+  "configuration": {
+    "nodes": 2,
+    "dcus_per_node": 8,
+    "tp": 8,
+    "pp": 1,
+    "dtype": "BF16",
+    "batch": 1,
+    "graph": false,
+    "prompt_tokens": [
+      13,
+      128
+    ],
+    "max_generated_tokens": 8,
+    "cache_tokens": 512,
+    "minute_cap_per_model": 20
+  },
+  "validation": [
+    "Check real safetensors publication, prefill and deterministic decoded IDs",
+    "Collect per-model runtime, HIP/RCCL timelines and compare with exact-card measured and theoretical limits",
+    "Only after the native baseline, run targeted performance changes using the same token workload"
+  ]
+}
