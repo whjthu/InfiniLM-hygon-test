@@ -1,0 +1,12 @@
+{
+  "owner": "BW1000",
+  "state": "NATIVE_CHECKPOINT_AND_HIP_COMPONENTS_IMPLEMENTED",
+  "model": "zai-org/GLM-5.3-Flash-BF16",
+  "revision": "f9fed3bbc82291073373d67452e9f25317ef7577",
+  "infiniLM_base": "6b9cfa6b00cc7ca7431bc18e6c97936c4276e83e",
+  "related": ["glm53-flash-text-pipeline-adaptation"],
+  "method": "Implement Flash as an independent native C++/HIP inference backend. Compile first with the existing DTK runtime and verify math independently of frontend dependencies.",
+  "acceptance": "Validate exact native checkpoint storage, the mHC transforms and FP32 recurrent KDA state. Integrate native NoPE DSA, MoE, cache and parallel execution, then load the complete BF16 checkpoint and generate through the InfiniLM backend without Transformers or PyTorch execution.",
+  "resources": {"cluster": "hpc", "whole_nodes": 1, "minutes": 7},
+  "first_component_gate": "Validate all real BF16 text shard headers and run native HIP mHC and cached KDA fixtures on the allocated DCUs."
+}
