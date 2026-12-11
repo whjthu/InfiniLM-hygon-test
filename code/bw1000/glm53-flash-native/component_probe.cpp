@@ -121,6 +121,41 @@ void check_kda(hipStream_t stream) {
                                        std::sqrt(key_norm_sq + 1e-6f))), .001f);
 }
 
+void check_dsa(hipStream_t stream) {
+    const std::vector<BFloat16> keys{narrow(0.f), narrow(2.f), narrow(4.f), narrow(6.f)};
+    const std::vector<BFloat16> zeros(4, narrow(0.f)), ape(2, narrow(0.f)), ones(1, narrow(1.f));
+    DeviceArray<BFloat16> k(keys), gate(zeros), a(ape), q(ones), weights(ones), pools(2);
+    DeviceArray<float> pool_scores(2);
+    hip_flash_dsa_scores(stream, k.get(), gate.get(), a.get(), q.get(), weights.get(),
+                          pools.get(), pool_scores.get(), 4, 1, 1, 1, 2);
+    check(hipStreamSynchronize(stream));
+    const auto observed = pool_scores.read();
+    close(observed[0], 1.f, 0.f);
+    close(observed[1], 5.f, 0.f);
+
+    DeviceArray<float> scores(std::vector<float>{1, 3, 2, 0, 1, 3, 2, 4});
+    DeviceArray<std::int32_t> indices(10);
+    hip_flash_dsa_select(stream, scores.get(), indices.get(), 6, 2, 2, 4);
+    check(hipStreamSynchronize(stream));
+    auto selected = indices.read();
+    std::sort(selected.begin(), selected.begin() + 5);
+    std::sort(selected.begin() + 5, selected.end());
+    if (selected != std::vector<std::int32_t>{2, 3, 4, 5, 6, -1, 2, 3, 6, 7}) {
+        throw std::runtime_error("Native DSA pool selection or visible tail mismatch");
+    }
+    std::vector<BFloat16> expanded;
+    for (int i = 0; i < 8; ++i) {
+        expanded.push_back(narrow(0.f));
+        expanded.push_back(narrow(static_cast<float>(i)));
+    }
+    DeviceArray<BFloat16> query(std::vector<BFloat16>(2, narrow(0.f))), kv(expanded), result(2);
+    hip_flash_nope_attention(stream, query.get(), kv.get(), indices.get(), result.get(), 2, 1, 1, 1, 5);
+    check(hipStreamSynchronize(stream));
+    const auto values = result.read();
+    close(widen(values[0]), 4.f, .02f);
+    close(widen(values[1]), 4.5f, 0.f);
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -132,13 +167,15 @@ int main(int argc, char **argv) {
         try {
             check_hc(stream);
             check_kda(stream);
+            check_dsa(stream);
         } catch (...) {
             hipStreamDestroy(stream);
             throw;
         }
         check(hipStreamDestroy(stream));
         std::cout << "device=" << device
-                  << " native_hip_components=passed hc_pre_post=passed kda_fp32_prefill_decode=passed\n";
+                  << " native_hip_components=passed hc_pre_post=passed kda_fp32_prefill_decode=passed"
+                  << " nope_dsa_pool_tail_attention=passed\n";
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';
         return 1;

@@ -8,5 +8,16 @@
   "method": "Implement Flash as an independent native C++/HIP inference backend. Compile first with the existing DTK runtime and verify math independently of frontend dependencies.",
   "acceptance": "Validate exact native checkpoint storage, the mHC transforms and FP32 recurrent KDA state. Integrate native NoPE DSA, MoE, cache and parallel execution, then load the complete BF16 checkpoint and generate through the InfiniLM backend without Transformers or PyTorch execution.",
   "resources": {"cluster": "hpc", "whole_nodes": 1, "minutes": 7},
-  "first_component_gate": "Validate all real BF16 text shard headers and run native HIP mHC and cached KDA fixtures on the allocated DCUs."
+  "first_component_gate": "Validate all real BF16 text shard headers and run native HIP mHC, cached KDA and sparse NoPE DSA fixtures on the allocated DCUs.",
+  "execution": {
+    "v1": {
+      "native": "1371782.1368",
+      "task": "t-929c517bf376c1dfb32d3320b95bfa02",
+      "state": "CHECKPOINT_HEADERS_PASSED_HIP_COMPILE_FAILED",
+      "checked_tensors": 37534,
+      "checked_bytes": 626654214392,
+      "cause": "DTK hipcc requires a device-callable bit copy for BF16 conversions",
+      "receipt_sha256": "b628f104408664f47ebe3173cc4a8147d8de78d1fcc45a53ba92190a84ab4b36"
+    }
+  }
 }

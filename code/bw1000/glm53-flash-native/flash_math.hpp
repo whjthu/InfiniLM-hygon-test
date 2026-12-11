@@ -20,13 +20,21 @@ constexpr std::size_t coefficients = 2 * streams + streams * streams;
 FLASH_HD inline float widen(BFloat16 value) {
     const auto bits = static_cast<std::uint32_t>(value) << 16;
     float result;
-    ::memcpy(&result, &bits, sizeof(result));
+#ifdef __HIP_DEVICE_COMPILE__
+    __builtin_memcpy(&result, &bits, sizeof(result));
+#else
+    std::memcpy(&result, &bits, sizeof(result));
+#endif
     return result;
 }
 
 FLASH_HD inline BFloat16 narrow(float value) {
     std::uint32_t bits;
-    ::memcpy(&bits, &value, sizeof(bits));
+#ifdef __HIP_DEVICE_COMPILE__
+    __builtin_memcpy(&bits, &value, sizeof(bits));
+#else
+    std::memcpy(&bits, &value, sizeof(bits));
+#endif
     if ((bits & 0x7fffffffU) > 0x7f800000U) {
         return static_cast<BFloat16>((bits >> 16) | 0x40U);
     }

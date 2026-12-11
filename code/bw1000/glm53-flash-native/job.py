@@ -40,7 +40,7 @@ source /opt/dtk/env.sh
 cd /tmp
 g++ -std=c++17 -O2 -I "$1" flash_checkpoint.cpp checkpoint_probe.cpp -lstdc++fs -o checkpoint_probe
 ./checkpoint_probe "$2" 16 > "$3/checkpoint.log"
-hipcc -std=c++17 -O2 --offload-arch=gfx936 flash_hip.cpp component_probe.cpp -o component_probe
+hipcc -std=c++17 -O2 --offload-arch=gfx936 flash_hip.cpp flash_dsa_hip.cpp component_probe.cpp -o component_probe
 ldd ./component_probe > "$3/linkage.log"
 for device in 0 1 2 3 4 5 6 7; do ./component_probe "$device"; done
 """
@@ -60,7 +60,7 @@ for device in 0 1 2 3 4 5 6 7; do ./component_probe "$device"; done
     checksum = write(output / "report.json", {
         "passed": code == 0, "returncode": code, "source_sha256": expected,
         "logs": {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(output.glob("*.log"))},
-        "scope": "C++ checkpoint header validation and native HIP mHC/KDA components"
+        "scope": "C++ checkpoint header validation and native HIP mHC/KDA/NoPE DSA components"
     })
     store = Path(request["object_root"]) / checksum
     if not store.exists():
